@@ -45,7 +45,7 @@ static void json_append_string(GString *out, const char *value) {
     g_string_append_c(out, '"');
 }
 
-static void emit_state(webview_ctx *ctx) {
+static void emit_state(const webview_ctx *ctx) {
     GString *line = g_string_new("{\"event\":\"state\",\"uri\":");
     json_append_string(line, webkit_web_view_get_uri(ctx->view));
     g_string_append(line, ",\"title\":");
@@ -60,7 +60,7 @@ static void emit_state(webview_ctx *ctx) {
     g_string_free(line, TRUE);
 }
 
-static void emit_favicon(webview_ctx *ctx) {
+static void emit_favicon(const webview_ctx *ctx) {
     GdkTexture *icon = webkit_web_view_get_favicon(ctx->view);
 
     if (icon == NULL) {
@@ -92,13 +92,13 @@ static void emit_favicon(webview_ctx *ctx) {
     g_bytes_unref(png);
 }
 
-static void on_notify_favicon(GObject *object, GParamSpec *spec, gpointer user_data) {
+static void on_notify_favicon(const GObject *object, const GParamSpec *spec, const gpointer user_data) {
     (void) object;
     (void) spec;
     emit_favicon(user_data);
 }
 
-static void on_clipboard_text(GObject *source, GAsyncResult *result, gpointer user_data) {
+static void on_clipboard_text(GObject *source, GAsyncResult *result, const gpointer user_data) {
     webview_ctx *ctx = user_data;
 
     char *text = gdk_clipboard_read_text_finish(GDK_CLIPBOARD(source), result, NULL);
@@ -123,7 +123,7 @@ static void on_clipboard_text(GObject *source, GAsyncResult *result, gpointer us
     g_free(text);
 }
 
-static void on_clipboard_changed(GdkClipboard *clipboard, gpointer user_data) {
+static void on_clipboard_changed(GdkClipboard *clipboard, const gpointer user_data) {
     gdk_clipboard_read_text_async(clipboard, NULL, on_clipboard_text, user_data);
 }
 
@@ -148,13 +148,13 @@ static void tame_bare_x_display(GdkDisplay *display) {
     if (!GDK_IS_X11_DISPLAY(display)) return;
 
     Display *xdisplay = gdk_x11_display_get_xdisplay(display);
-    Cursor pointer = XCreateFontCursor(xdisplay, XC_left_ptr);
+    const Cursor pointer = XCreateFontCursor(xdisplay, XC_left_ptr);
     XDefineCursor(xdisplay, DefaultRootWindow(xdisplay), pointer);
     XFreeCursor(xdisplay, pointer);
     XFlush(xdisplay);
 }
 
-static void follow_screen_size(webview_ctx *ctx) {
+static void follow_screen_size(const webview_ctx *ctx) {
     if (ctx->window == NULL) return;
 
     int width = WEBVIEW_DEFAULT_WIDTH;
@@ -176,18 +176,18 @@ static void follow_screen_size(webview_ctx *ctx) {
     gtk_widget_set_size_request(GTK_WIDGET(ctx->window), width, height);
 }
 
-static void on_monitors_changed(GListModel *monitors, guint position, guint removed,
-                                guint added, gpointer user_data) {
+static void on_monitors_changed(const GListModel *monitors, const guint position, const guint removed,
+                                const guint added, const gpointer user_data) {
     (void) monitors; (void) position; (void) removed; (void) added;
     follow_screen_size(user_data);
 }
 
-static void on_monitor_geometry(GObject *object, GParamSpec *spec, gpointer user_data) {
+static void on_monitor_geometry(const GObject *object, const GParamSpec *spec, const gpointer user_data) {
     (void) object; (void) spec;
     follow_screen_size(user_data);
 }
 
-static void on_load_changed(WebKitWebView *view, WebKitLoadEvent event, gpointer user_data) {
+static void on_load_changed(const WebKitWebView *view, const WebKitLoadEvent event, const gpointer user_data) {
     webview_ctx *ctx = user_data;
     (void) view;
 
@@ -208,7 +208,7 @@ static gchar *render_page(const char *template, const char *const *vars) {
 
         g_string_append_len(out, at, open - at);
 
-        gsize length = close - (open + 2);
+        const gsize length = close - (open + 2);
         for (int i = 0; vars[i] != NULL; i += 2) {
             if (strlen(vars[i]) == length && strncmp(vars[i], open + 2, length) == 0) {
                 g_string_append(out, vars[i + 1]);
@@ -222,7 +222,7 @@ static gchar *render_page(const char *template, const char *const *vars) {
     return g_string_free(out, FALSE);
 }
 
-static void load_blank_page(webview_ctx *ctx) {
+static void load_blank_page(const webview_ctx *ctx) {
     const char *const vars[] = {"STYLE", WEBVIEW_STYLE_CSS, NULL};
     gchar *html = render_page(WEBVIEW_BLANK_HTML, vars);
 
@@ -239,7 +239,7 @@ static void load_uri(webview_ctx *ctx, const char *uri) {
     webkit_web_view_load_uri(ctx->view, uri);
 }
 
-static const char *error_code_label(GError *error) {
+static const char *error_code_label(const GError *error) {
     if (error->domain == WEBKIT_NETWORK_ERROR) {
         switch (error->code) {
             case WEBKIT_NETWORK_ERROR_TRANSPORT: return "ERR_CONNECTION_FAILED";
@@ -256,8 +256,8 @@ static const char *error_code_label(GError *error) {
     return "ERR_FAILED";
 }
 
-static gboolean on_load_failed(WebKitWebView *view, WebKitLoadEvent event, gchar *uri, GError *error,
-                               gpointer user_data) {
+static gboolean on_load_failed(const WebKitWebView *view, const WebKitLoadEvent event, const gchar *uri, GError *error,
+                               const gpointer user_data) {
     webview_ctx *ctx = user_data;
     (void) view;
     (void) event;
@@ -284,8 +284,8 @@ static gboolean on_load_failed(WebKitWebView *view, WebKitLoadEvent event, gchar
     return TRUE;
 }
 
-static gboolean on_authenticate(WebKitWebView *view, WebKitAuthenticationRequest *request,
-                                gpointer user_data) {
+static gboolean on_authenticate(const WebKitWebView *view, WebKitAuthenticationRequest *request,
+                                const gpointer user_data) {
     webview_ctx *ctx = user_data;
     (void) view;
 
@@ -299,7 +299,7 @@ static gboolean on_authenticate(WebKitWebView *view, WebKitAuthenticationRequest
     return TRUE;
 }
 
-static void on_notify_title(GObject *object, GParamSpec *spec, gpointer user_data) {
+static void on_notify_title(const GObject *object, const GParamSpec *spec, const gpointer user_data) {
     (void) object;
     (void) spec;
     emit_state(user_data);
@@ -315,8 +315,8 @@ static gboolean uri_scheme_allowed(const char *uri) {
     return FALSE;
 }
 
-static gboolean on_decide_policy(WebKitWebView *view, WebKitPolicyDecision *decision,
-                                 WebKitPolicyDecisionType type, gpointer user_data) {
+static gboolean on_decide_policy(const WebKitWebView *view, WebKitPolicyDecision *decision,
+                                 const WebKitPolicyDecisionType type, const gpointer user_data) {
     webview_ctx *ctx = user_data;
     (void) view;
 
@@ -346,8 +346,8 @@ static gboolean on_decide_policy(WebKitWebView *view, WebKitPolicyDecision *deci
     return TRUE;
 }
 
-static void on_download_started(WebKitNetworkSession *session, WebKitDownload *download,
-                                gpointer user_data) {
+static void on_download_started(const WebKitNetworkSession *session, WebKitDownload *download,
+                                const gpointer user_data) {
     (void) session;
     (void) user_data;
 
@@ -355,8 +355,8 @@ static void on_download_started(WebKitNetworkSession *session, WebKitDownload *d
     webkit_download_cancel(download);
 }
 
-static gboolean on_run_file_chooser(WebKitWebView *view, WebKitFileChooserRequest *request,
-                                    gpointer user_data) {
+static gboolean on_run_file_chooser(const WebKitWebView *view, WebKitFileChooserRequest *request,
+                                    const gpointer user_data) {
     (void) view;
     (void) user_data;
 
@@ -410,7 +410,7 @@ static void handle_command(webview_ctx *ctx, const char *line) {
     }
 }
 
-static gboolean on_stdin_ready(GIOChannel *channel, GIOCondition condition, gpointer user_data) {
+static gboolean on_stdin_ready(GIOChannel *channel, const GIOCondition condition, const gpointer user_data) {
     webview_ctx *ctx = user_data;
     gchar *line = NULL;
     gsize length = 0;
@@ -421,7 +421,7 @@ static gboolean on_stdin_ready(GIOChannel *channel, GIOCondition condition, gpoi
     }
 
     for (;;) {
-        GIOStatus status = g_io_channel_read_line(channel, &line, &length, NULL, NULL);
+        const GIOStatus status = g_io_channel_read_line(channel, &line, &length, NULL, NULL);
 
         if (status == G_IO_STATUS_NORMAL) {
             g_strchomp(line);
@@ -440,7 +440,7 @@ static gboolean on_stdin_ready(GIOChannel *channel, GIOCondition condition, gpoi
     }
 }
 
-int main(int argc, char **argv) {
+int main(const int argc, char **argv) {
     const char *proxy_uri = NULL;
     const char *profile_dir = NULL;
     const char *proxy_user = NULL;
