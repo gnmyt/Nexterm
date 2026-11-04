@@ -2,10 +2,11 @@
 #define _GNU_SOURCE
 #endif
 
+#include "platform.h"
 #include "ftp.h"
 #include "control_plane.h"
 #include "file_proto.h"
-#include "io.h"
+#include "nexterm_io.h"
 #include "log.h"
 #include "thumbnail.h"
 #include "trust.h"
@@ -17,7 +18,6 @@ extern nexterm_session_manager_t g_session_manager;
 #include "sftp_protocol_reader.h"
 
 #include <errno.h>
-#include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -72,7 +72,7 @@ static void ftp_buf_free(ftp_buf_t* b) {
     b->cap = 0;
 }
 
-static bool ftp_buf_append(ftp_buf_t* b, const char* data, size_t len) {
+static bool ftp_buf_append(ftp_buf_t* b, const char* data, const size_t len) {
     if (b->max && b->len + len > b->max) {
         b->overflow = true;
         return false;
@@ -91,8 +91,8 @@ static bool ftp_buf_append(ftp_buf_t* b, const char* data, size_t len) {
     return true;
 }
 
-static size_t ftp_buf_write_cb(void* contents, size_t size, size_t nmemb, void* userp) {
-    size_t total = size * nmemb;
+static size_t ftp_buf_write_cb(const void* contents, const size_t size, const size_t nmemb, void* userp) {
+    const size_t total = size * nmemb;
     return ftp_buf_append((ftp_buf_t*)userp, (const char*)contents, total) ? total : 0;
 }
 
@@ -106,8 +106,8 @@ static bool ftp_path_is_safe(const char* path) {
     return path && !strpbrk(path, "\r\n");
 }
 
-static bool ftp_append(char* out, size_t out_sz, size_t* len, const char* src) {
-    size_t n = strlen(src);
+static bool ftp_append(char* out, const size_t out_sz, size_t* len, const char* src) {
+    const size_t n = strlen(src);
     if (*len + n + 1 > out_sz) return false;
     memcpy(out + *len, src, n);
     *len += n;
@@ -115,8 +115,8 @@ static bool ftp_append(char* out, size_t out_sz, size_t* len, const char* src) {
     return true;
 }
 
-static bool ftp_build_url(ftp_conn_t* c, const char* path, bool is_dir,
-                          char* out, size_t out_sz) {
+static bool ftp_build_url(const ftp_conn_t* c, const char* path, const bool is_dir,
+                          char* out, const size_t out_sz) {
     if (!ftp_path_is_safe(path)) return false;
 
     size_t len = 0;
@@ -130,12 +130,12 @@ static bool ftp_build_url(ftp_conn_t* c, const char* path, bool is_dir,
     bool first = true;
     while (*p) {
         const char* slash = strchr(p, '/');
-        size_t seg_len = slash ? (size_t)(slash - p) : strlen(p);
+        const size_t seg_len = slash ? (size_t)(slash - p) : strlen(p);
 
         if (seg_len > 0) {
             char* esc = curl_easy_escape(c->curl, p, (int)seg_len);
             if (!esc) return false;
-            bool ok = (first || ftp_append(out, out_sz, &len, "/")) &&
+            const bool ok = (first || ftp_append(out, out_sz, &len, "/")) &&
                       ftp_append(out, out_sz, &len, esc);
             curl_free(esc);
             if (!ok) return false;
@@ -150,7 +150,7 @@ static bool ftp_build_url(ftp_conn_t* c, const char* path, bool is_dir,
     return true;
 }
 
-static size_t ftp_discard_cb(void* contents, size_t size, size_t nmemb, void* userp) {
+static size_t ftp_discard_cb(const void* contents, const size_t size, const size_t nmemb, const void* userp) {
     (void)contents;
     (void)userp;
     return size * nmemb;
@@ -175,7 +175,7 @@ static void ftp_setup_common(ftp_conn_t* c, CURL* curl) {
         nexterm_trust_apply_curl(curl, &c->tls_trust);
 }
 
-static const char* ftp_strerror(long response) {
+static const char* ftp_strerror(const long response) {
     switch (response) {
         case 421: return "Service not available";
         case 425: return "Cannot open data connection";
@@ -196,7 +196,7 @@ static const char* ftp_strerror(long response) {
     }
 }
 
-static void ftp_send_curl_error(ftp_conn_t* c, int fd, uint32_t rid, CURLcode rc) {
+static void ftp_send_curl_error(const ftp_conn_t* c, const int fd, const uint32_t rid, const CURLcode rc) {
     long response = 0;
     curl_easy_getinfo(c->curl, CURLINFO_RESPONSE_CODE, &response);
 
@@ -230,7 +230,7 @@ static CURLcode ftp_run_quote(ftp_conn_t* c, struct curl_slist* cmds, ftp_buf_t*
 static CURLcode ftp_command(ftp_conn_t* c, const char* cmd, ftp_buf_t* replies) {
     struct curl_slist* cmds = curl_slist_append(NULL, cmd);
     if (!cmds) return CURLE_OUT_OF_MEMORY;
-    CURLcode rc = ftp_run_quote(c, cmds, replies);
+    const CURLcode rc = ftp_run_quote(c, cmds, replies);
     curl_slist_free_all(cmds);
     return rc;
 }
@@ -247,22 +247,29 @@ static bool ftp_is_dir(ftp_conn_t* c, const char* path) {
     return ftp_command_path(c, "CWD", path) == CURLE_OK;
 }
 
+#define FTP_S_ISUID 0004000u
+#define FTP_S_ISGID 0002000u
+#define FTP_S_ISVTX 0001000u
+#define FTP_S_IFDIR 0040000u
+#define FTP_S_IFREG 0100000u
+#define FTP_S_IFLNK 0120000u
+
 static uint32_t ftp_parse_perm_string(const char* p) {
     uint32_t mode = 0;
     for (int i = 0; i < 9; i++) {
-        char ch = p[i];
+        const char ch = p[i];
         if (ch == '-' || ch == ' ' || ch == 'S' || ch == 'T') continue;
         mode |= 1u << (8 - i);
     }
-    if (p[2] == 's' || p[2] == 'S') mode |= S_ISUID;
-    if (p[5] == 's' || p[5] == 'S') mode |= S_ISGID;
-    if (p[8] == 't' || p[8] == 'T') mode |= S_ISVTX;
+    if (p[2] == 's' || p[2] == 'S') mode |= FTP_S_ISUID;
+    if (p[5] == 's' || p[5] == 'S') mode |= FTP_S_ISGID;
+    if (p[8] == 't' || p[8] == 'T') mode |= FTP_S_ISVTX;
     return mode;
 }
 
-static uint32_t ftp_type_bits(bool is_dir, bool is_symlink) {
-    if (is_symlink) return S_IFLNK;
-    return is_dir ? S_IFDIR : S_IFREG;
+static uint32_t ftp_type_bits(const bool is_dir, const bool is_symlink) {
+    if (is_symlink) return FTP_S_IFLNK;
+    return is_dir ? FTP_S_IFDIR : FTP_S_IFREG;
 }
 
 static int ftp_month_from_name(const char* name) {
@@ -275,22 +282,22 @@ static int ftp_month_from_name(const char* name) {
 
 static uint32_t ftp_parse_list_time(const char* month, const char* day,
                                     const char* time_or_year) {
-    int mon = ftp_month_from_name(month);
+    const int mon = ftp_month_from_name(month);
     if (mon < 0) return 0;
 
     struct tm tm;
     memset(&tm, 0, sizeof(tm));
     tm.tm_mon = mon;
-    tm.tm_mday = atoi(day);
+    tm.tm_mday = (int)strtol(day, NULL, 10);
 
-    time_t now = time(NULL);
+    const time_t now = time(NULL);
     struct tm now_tm;
     gmtime_r(&now, &now_tm);
 
     if (strchr(time_or_year, ':')) {
-        tm.tm_hour = atoi(time_or_year);
+        tm.tm_hour = (int)strtol(time_or_year, NULL, 10);
         const char* colon = strchr(time_or_year, ':');
-        tm.tm_min = atoi(colon + 1);
+        tm.tm_min = (int)strtol(colon + 1, NULL, 10);
         tm.tm_year = now_tm.tm_year;
 
         time_t candidate = timegm(&tm);
@@ -301,8 +308,8 @@ static uint32_t ftp_parse_list_time(const char* month, const char* day,
         return (uint32_t)candidate;
     }
 
-    tm.tm_year = atoi(time_or_year) - 1900;
-    time_t parsed = timegm(&tm);
+    tm.tm_year = (int)strtol(time_or_year, NULL, 10) - 1900;
+    const time_t parsed = timegm(&tm);
     return parsed > 0 ? (uint32_t)parsed : 0;
 }
 
@@ -311,7 +318,7 @@ static const char* ftp_skip_spaces(const char* p) {
     return p;
 }
 
-static const char* ftp_next_field(const char* p, char* out, size_t out_sz) {
+static const char* ftp_next_field(const char* p, char* out, const size_t out_sz) {
     p = ftp_skip_spaces(p);
     size_t i = 0;
     while (*p && *p != ' ' && *p != '\t') {
@@ -325,12 +332,12 @@ static const char* ftp_next_field(const char* p, char* out, size_t out_sz) {
 static int ftp_parse_unix_line(const char* line, fp_entries_t* out) {
     if (strlen(line) < 10) return 0;
 
-    char type = line[0];
+    const char type = line[0];
     if (type != '-' && type != 'd' && type != 'l') return 0;
 
-    bool is_dir = (type == 'd');
-    bool is_symlink = (type == 'l');
-    uint32_t mode = ftp_parse_perm_string(line + 1);
+    const bool is_dir = (type == 'd');
+    const bool is_symlink = (type == 'l');
+    const uint32_t mode = ftp_parse_perm_string(line + 1);
 
     const char* p = line;
     while (*p && *p != ' ' && *p != '\t') p++;
@@ -371,9 +378,9 @@ static int ftp_parse_dos_line(const char* line, fp_entries_t* out) {
     if (!*name) return 0;
     if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) return 0;
 
-    bool is_dir = strcasecmp(size_field, "<DIR>") == 0;
-    uint64_t size = is_dir ? 0 : strtoull(size_field, NULL, 10);
-    uint32_t mode = (is_dir ? 0755u : 0644u) | ftp_type_bits(is_dir, false);
+    const bool is_dir = strcasecmp(size_field, "<DIR>") == 0;
+    const uint64_t size = is_dir ? 0 : strtoull(size_field, NULL, 10);
+    const uint32_t mode = (is_dir ? 0755u : 0644u) | ftp_type_bits(is_dir, false);
 
     struct tm tm;
     memset(&tm, 0, sizeof(tm));
@@ -392,7 +399,7 @@ static int ftp_parse_dos_line(const char* line, fp_entries_t* out) {
             tm.tm_min = minute;
         }
 
-        time_t parsed = timegm(&tm);
+        const time_t parsed = timegm(&tm);
         if (parsed > 0) mtime = (uint32_t)parsed;
     }
 
@@ -414,7 +421,7 @@ static uint32_t ftp_parse_mlsd_time(const char* value) {
     tm.tm_min = minute;
     tm.tm_sec = second;
 
-    time_t parsed = timegm(&tm);
+    const time_t parsed = timegm(&tm);
     return parsed > 0 ? (uint32_t)parsed : 0;
 }
 
@@ -475,7 +482,7 @@ static int ftp_parse_mlsd_line(const char* line, fp_entries_t* out) {
 
 typedef int (*ftp_line_parser_t)(const char* line, fp_entries_t* out);
 
-static void ftp_parse_listing(const char* text, ftp_line_parser_t parser,
+static void ftp_parse_listing(const char* text, const ftp_line_parser_t parser,
                               fp_entries_t* out) {
     const char* p = text;
     char line[FP_MAX_PATH];
@@ -515,7 +522,7 @@ static CURLcode ftp_fetch_listing(ftp_conn_t* c, const char* path,
 static CURLcode ftp_list_dir(ftp_conn_t* c, const char* path, fp_entries_t* out) {
     if (c->mlsd_state >= 0) {
         ftp_buf_t buf = {0};
-        CURLcode rc = ftp_fetch_listing(c, path, "MLSD", &buf);
+        const CURLcode rc = ftp_fetch_listing(c, path, "MLSD", &buf);
         if (rc == CURLE_OK) {
             c->mlsd_state = 1;
             ftp_parse_listing(buf.data ? buf.data : "", ftp_parse_mlsd_line, out);
@@ -533,7 +540,7 @@ static CURLcode ftp_list_dir(ftp_conn_t* c, const char* path, fp_entries_t* out)
     }
 
     ftp_buf_t buf = {0};
-    CURLcode rc = ftp_fetch_listing(c, path, NULL, &buf);
+    const CURLcode rc = ftp_fetch_listing(c, path, NULL, &buf);
     if (rc != CURLE_OK) {
         ftp_buf_free(&buf);
         return rc;
@@ -548,7 +555,7 @@ static CURLcode ftp_list_dir(ftp_conn_t* c, const char* path, fp_entries_t* out)
     return CURLE_OK;
 }
 
-static void ftp_normalize_path(const char* path, char* out, size_t out_sz) {
+static void ftp_normalize_path(const char* path, char* out, const size_t out_sz) {
     if (!path || !*path || strcmp(path, ".") == 0) {
         snprintf(out, out_sz, "/");
         return;
@@ -559,8 +566,8 @@ static void ftp_normalize_path(const char* path, char* out, size_t out_sz) {
     while (len > 1 && out[len - 1] == '/') out[--len] = '\0';
 }
 
-static void ftp_split_parent(const char* path, char* parent, size_t parent_sz,
-                             char* name, size_t name_sz) {
+static void ftp_split_parent(const char* path, char* parent, const size_t parent_sz,
+                             char* name, const size_t name_sz) {
     const char* slash = strrchr(path, '/');
     if (!slash) {
         snprintf(parent, parent_sz, "/");
@@ -579,12 +586,12 @@ static void ftp_split_parent(const char* path, char* parent, size_t parent_sz,
     snprintf(name, name_sz, "%s", slash + 1);
 }
 
-static void handle_list_dir(ftp_conn_t* c, int fd, uint32_t rid, const char* path) {
+static void handle_list_dir(ftp_conn_t* c, const int fd, const uint32_t rid, const char* path) {
     char normalized[FP_MAX_PATH];
     ftp_normalize_path(path, normalized, sizeof(normalized));
 
     fp_entries_t entries = {0};
-    CURLcode rc = ftp_list_dir(c, normalized, &entries);
+    const CURLcode rc = ftp_list_dir(c, normalized, &entries);
     if (rc != CURLE_OK) {
         ftp_send_curl_error(c, fd, rid, rc);
         fp_entries_free(&entries);
@@ -595,7 +602,7 @@ static void handle_list_dir(ftp_conn_t* c, int fd, uint32_t rid, const char* pat
     fp_entries_free(&entries);
 }
 
-static void handle_stat(ftp_conn_t* c, int fd, uint32_t rid, const char* path) {
+static void handle_stat(ftp_conn_t* c, const int fd, const uint32_t rid, const char* path) {
     char normalized[FP_MAX_PATH];
     ftp_normalize_path(path, normalized, sizeof(normalized));
 
@@ -604,7 +611,7 @@ static void handle_stat(ftp_conn_t* c, int fd, uint32_t rid, const char* path) {
 
     if (strcmp(normalized, "/") == 0) {
         st.is_dir = true;
-        st.mode = 0755u | S_IFDIR;
+        st.mode = 0755u | FTP_S_IFDIR;
         fp_send_stat(fd, rid, &st);
         return;
     }
@@ -614,7 +621,7 @@ static void handle_stat(ftp_conn_t* c, int fd, uint32_t rid, const char* path) {
     ftp_split_parent(normalized, parent, sizeof(parent), name, sizeof(name));
 
     fp_entries_t entries = {0};
-    CURLcode rc = ftp_list_dir(c, parent, &entries);
+    const CURLcode rc = ftp_list_dir(c, parent, &entries);
     if (rc != CURLE_OK) {
         ftp_send_curl_error(c, fd, rid, rc);
         fp_entries_free(&entries);
@@ -638,23 +645,23 @@ static void handle_stat(ftp_conn_t* c, int fd, uint32_t rid, const char* path) {
     fp_send_error(fd, rid, "Path does not exist", 550);
 }
 
-static void handle_simple_command(ftp_conn_t* c, int fd, uint32_t rid,
+static void handle_simple_command(ftp_conn_t* c, const int fd, const uint32_t rid,
                                   const char* verb, const char* path) {
-    CURLcode rc = ftp_command_path(c, verb, path);
+    const CURLcode rc = ftp_command_path(c, verb, path);
     if (rc != CURLE_OK)
         ftp_send_curl_error(c, fd, rid, rc);
     else
         fp_send_ok(fd, rid);
 }
 
-static CURLcode ftp_recursive_rmdir(ftp_conn_t* c, const char* path, int depth) {
+static CURLcode ftp_recursive_rmdir(ftp_conn_t* c, const char* path, const int depth) {
     if (depth > FTP_RMDIR_MAX_DEPTH) {
         LOG_WARN("FTP: recursive delete exceeded max depth at %s", path);
         return FTP_ERR_TOO_DEEP;
     }
 
     fp_entries_t entries = {0};
-    CURLcode rc = ftp_list_dir(c, path, &entries);
+    const CURLcode rc = ftp_list_dir(c, path, &entries);
     if (rc != CURLE_OK) {
         fp_entries_free(&entries);
         return rc;
@@ -674,9 +681,9 @@ static CURLcode ftp_recursive_rmdir(ftp_conn_t* c, const char* path, int depth) 
     return ftp_command_path(c, "RMD", path);
 }
 
-static void handle_rmdir(ftp_conn_t* c, int fd, uint32_t rid, const char* path,
-                         bool recursive) {
-    CURLcode rc = recursive ? ftp_recursive_rmdir(c, path, 0)
+static void handle_rmdir(ftp_conn_t* c, const int fd, const uint32_t rid, const char* path,
+                         const bool recursive) {
+    const CURLcode rc = recursive ? ftp_recursive_rmdir(c, path, 0)
                             : ftp_command_path(c, "RMD", path);
     if (rc == FTP_ERR_TOO_DEEP)
         fp_send_error(fd, rid, "Directory tree is too deep to delete", -1);
@@ -686,7 +693,7 @@ static void handle_rmdir(ftp_conn_t* c, int fd, uint32_t rid, const char* path,
         fp_send_ok(fd, rid);
 }
 
-static void handle_rename(ftp_conn_t* c, int fd, uint32_t rid,
+static void handle_rename(ftp_conn_t* c, const int fd, const uint32_t rid,
                           const char* old_path, const char* new_path) {
     if (!ftp_path_is_safe(old_path) || !ftp_path_is_safe(new_path)) {
         fp_send_error(fd, rid, "Invalid path", -1);
@@ -705,7 +712,7 @@ static void handle_rename(ftp_conn_t* c, int fd, uint32_t rid,
         return;
     }
 
-    CURLcode rc = ftp_run_quote(c, cmds, NULL);
+    const CURLcode rc = ftp_run_quote(c, cmds, NULL);
     curl_slist_free_all(cmds);
 
     if (rc != CURLE_OK)
@@ -714,8 +721,8 @@ static void handle_rename(ftp_conn_t* c, int fd, uint32_t rid,
         fp_send_ok(fd, rid);
 }
 
-static void handle_chmod(ftp_conn_t* c, int fd, uint32_t rid, const char* path,
-                         uint32_t mode) {
+static void handle_chmod(ftp_conn_t* c, const int fd, const uint32_t rid, const char* path,
+                         const uint32_t mode) {
     if (!ftp_path_is_safe(path)) {
         fp_send_error(fd, rid, "Invalid path", -1);
         return;
@@ -724,14 +731,14 @@ static void handle_chmod(ftp_conn_t* c, int fd, uint32_t rid, const char* path,
     char cmd[FTP_CMD_MAX];
     snprintf(cmd, sizeof(cmd), "SITE CHMOD %04o %s", mode & 07777, path);
 
-    CURLcode rc = ftp_command(c, cmd, NULL);
+    const CURLcode rc = ftp_command(c, cmd, NULL);
     if (rc != CURLE_OK)
         ftp_send_curl_error(c, fd, rid, rc);
     else
         fp_send_ok(fd, rid);
 }
 
-static bool ftp_parse_pwd_reply(const char* replies, char* out, size_t out_sz) {
+static bool ftp_parse_pwd_reply(const char* replies, char* out, const size_t out_sz) {
     const char* line = strstr(replies, "257 ");
     if (!line) return false;
 
@@ -751,16 +758,16 @@ static bool ftp_parse_pwd_reply(const char* replies, char* out, size_t out_sz) {
     return len > 0;
 }
 
-static bool ftp_get_cwd(ftp_conn_t* c, char* out, size_t out_sz) {
+static bool ftp_get_cwd(ftp_conn_t* c, char* out, const size_t out_sz) {
     ftp_buf_t replies = {0};
-    CURLcode rc = ftp_command(c, "PWD", &replies);
-    bool ok = rc == CURLE_OK && replies.data &&
+    const CURLcode rc = ftp_command(c, "PWD", &replies);
+    const bool ok = rc == CURLE_OK && replies.data &&
               ftp_parse_pwd_reply(replies.data, out, out_sz);
     ftp_buf_free(&replies);
     return ok;
 }
 
-static void handle_realpath(ftp_conn_t* c, int fd, uint32_t rid, const char* path) {
+static void handle_realpath(ftp_conn_t* c, const int fd, const uint32_t rid, const char* path) {
     char resolved[FP_MAX_PATH];
 
     if (!path || !*path || strcmp(path, ".") == 0 || strcmp(path, "~") == 0) {
@@ -811,7 +818,7 @@ static bool ftp_download_flush(ftp_download_t* d) {
     }
     d->len = 0;
 
-    fp_cancel_state_t cancel = fp_poll_cancel(d->fd, d->rid);
+    const fp_cancel_state_t cancel = fp_poll_cancel(d->fd, d->rid);
     if (cancel == FP_CANCEL_REQUESTED) {
         d->cancelled = true;
         return false;
@@ -823,14 +830,14 @@ static bool ftp_download_flush(ftp_download_t* d) {
     return true;
 }
 
-static size_t ftp_download_cb(void* contents, size_t size, size_t nmemb, void* userp) {
+static size_t ftp_download_cb(const void* contents, const size_t size, const size_t nmemb, void* userp) {
     ftp_download_t* d = (ftp_download_t*)userp;
-    size_t total = size * nmemb;
+    const size_t total = size * nmemb;
     size_t offset = 0;
 
     while (offset < total) {
-        size_t space = FP_CHUNK_SIZE - d->len;
-        size_t take = total - offset < space ? total - offset : space;
+        const size_t space = FP_CHUNK_SIZE - d->len;
+        const size_t take = total - offset < space ? total - offset : space;
         memcpy(d->buf + d->len, (const char*)contents + offset, take);
         d->len += take;
         offset += take;
@@ -841,7 +848,7 @@ static size_t ftp_download_cb(void* contents, size_t size, size_t nmemb, void* u
     return total;
 }
 
-static void handle_read_file(ftp_conn_t* c, int fd, uint32_t rid, const char* path) {
+static void handle_read_file(ftp_conn_t* c, const int fd, const uint32_t rid, const char* path) {
     char url[FTP_URL_MAX];
     if (!ftp_build_url(c, path, false, url, sizeof(url))) {
         fp_send_error(fd, rid, "Invalid path", -1);
@@ -864,7 +871,7 @@ static void handle_read_file(ftp_conn_t* c, int fd, uint32_t rid, const char* pa
     curl_easy_setopt(c->curl, CURLOPT_WRITEFUNCTION, ftp_download_cb);
     curl_easy_setopt(c->curl, CURLOPT_WRITEDATA, &dl);
 
-    CURLcode rc = curl_easy_perform(c->curl);
+    const CURLcode rc = curl_easy_perform(c->curl);
 
     if (dl.cancelled) {
         LOG_INFO("FTP: read of %.200s cancelled by client", path);
@@ -888,8 +895,8 @@ static void handle_read_file(ftp_conn_t* c, int fd, uint32_t rid, const char* pa
     fp_send_file_end(fd, rid);
 }
 
-static void handle_thumbnail(ftp_conn_t* c, int fd, uint32_t rid, const char* path,
-                             uint32_t size) {
+static void handle_thumbnail(ftp_conn_t* c, const int fd, const uint32_t rid, const char* path,
+                             const uint32_t size) {
     char url[FTP_URL_MAX];
     if (!ftp_build_url(c, path, false, url, sizeof(url))) {
         fp_send_error(fd, rid, "Invalid path", -1);
@@ -904,7 +911,7 @@ static void handle_thumbnail(ftp_conn_t* c, int fd, uint32_t rid, const char* pa
     curl_easy_setopt(c->curl, CURLOPT_WRITEFUNCTION, ftp_buf_write_cb);
     curl_easy_setopt(c->curl, CURLOPT_WRITEDATA, &buf);
 
-    CURLcode rc = curl_easy_perform(c->curl);
+    const CURLcode rc = curl_easy_perform(c->curl);
     if (rc != CURLE_OK) {
         if (buf.overflow)
             fp_send_error(fd, rid, "Image too large for thumbnail", -1);
@@ -935,9 +942,9 @@ static void handle_thumbnail(ftp_conn_t* c, int fd, uint32_t rid, const char* pa
     free(jpeg);
 }
 
-static void handle_search_dirs(ftp_conn_t* c, int fd, uint32_t rid,
+static void handle_search_dirs(ftp_conn_t* c, const int fd, const uint32_t rid,
                                const char* search_path, uint32_t max_results,
-                               uint32_t timeout_ms) {
+                               const uint32_t timeout_ms) {
     if (max_results == 0 || max_results > FP_SEARCH_MAX)
         max_results = FP_SEARCH_MAX;
 
@@ -997,9 +1004,9 @@ typedef struct {
     char path[FP_MAX_PATH];
 } ftp_upload_t;
 
-static size_t ftp_upload_read_cb(char* dest, size_t size, size_t nmemb, void* userp) {
+static size_t ftp_upload_read_cb(char* dest, const size_t size, const size_t nmemb, void* userp) {
     ftp_upload_t* up = (ftp_upload_t*)userp;
-    size_t want = size * nmemb;
+    const size_t want = size * nmemb;
 
     pthread_mutex_lock(&up->mutex);
     while (up->len == 0 && !up->eof)
@@ -1010,7 +1017,7 @@ static size_t ftp_upload_read_cb(char* dest, size_t size, size_t nmemb, void* us
         return 0;
     }
 
-    size_t n = want < up->len ? want : up->len;
+    const size_t n = want < up->len ? want : up->len;
     memcpy(dest, up->buf + up->head, n);
     up->head += n;
     up->len -= n;
@@ -1023,7 +1030,7 @@ static size_t ftp_upload_read_cb(char* dest, size_t size, size_t nmemb, void* us
 
 static void* ftp_upload_thread(void* arg) {
     ftp_upload_t* up = (ftp_upload_t*)arg;
-    CURLcode rc = curl_easy_perform(up->curl);
+    const CURLcode rc = curl_easy_perform(up->curl);
 
     pthread_mutex_lock(&up->mutex);
     up->done = true;
@@ -1069,7 +1076,7 @@ static void ftp_discard_upload(ftp_conn_t* c, ftp_upload_t* up) {
         LOG_WARN("FTP: failed to remove aborted upload %.200s", path);
 }
 
-static ftp_upload_t* handle_write_begin(ftp_conn_t* c, int fd, uint32_t rid,
+static ftp_upload_t* handle_write_begin(ftp_conn_t* c, const int fd, const uint32_t rid,
                                         const char* path) {
     char url[FTP_URL_MAX];
     if (!ftp_build_url(c, path, false, url, sizeof(url))) {
@@ -1127,13 +1134,13 @@ static int ftp_upload_push(ftp_upload_t* up, const uint8_t* data, size_t len) {
             up->head = 0;
         }
 
-        size_t space = up->cap - up->head - up->len;
+        const size_t space = up->cap - up->head - up->len;
         if (space == 0) {
             pthread_cond_wait(&up->cond, &up->mutex);
             continue;
         }
 
-        size_t n = space < len ? space : len;
+        const size_t n = space < len ? space : len;
         memcpy(up->buf + up->head + up->len, data, n);
         up->len += n;
         data += n;
@@ -1141,12 +1148,12 @@ static int ftp_upload_push(ftp_upload_t* up, const uint8_t* data, size_t len) {
         pthread_cond_broadcast(&up->cond);
     }
 
-    int rc = (up->failed || (up->done && len > 0)) ? -1 : 0;
+    const int rc = (up->failed || (up->done && len > 0)) ? -1 : 0;
     pthread_mutex_unlock(&up->mutex);
     return rc;
 }
 
-static void handle_write_end(ftp_upload_t* up, int fd) {
+static void handle_write_end(ftp_upload_t* up, const int fd) {
     pthread_mutex_lock(&up->mutex);
     up->eof = true;
     pthread_cond_broadcast(&up->cond);
@@ -1154,10 +1161,10 @@ static void handle_write_end(ftp_upload_t* up, int fd) {
 
     pthread_join(up->thread, NULL);
 
-    bool failed = up->failed;
+    const bool failed = up->failed;
     char error[CURL_ERROR_SIZE];
     snprintf(error, sizeof(error), "%s", up->error);
-    uint32_t rid = up->rid;
+    const uint32_t rid = up->rid;
 
     ftp_upload_dispose(up);
 
@@ -1167,14 +1174,14 @@ static void handle_write_end(ftp_upload_t* up, int fd) {
         fp_send_ok(fd, rid);
 }
 
-static const char* extract_path_req(Nexterm_SftpProtocol_SftpMessage_table_t msg) {
-    Nexterm_SftpProtocol_PathReq_table_t req = Nexterm_SftpProtocol_SftpMessage_path_req(msg);
+static const char* extract_path_req(const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+    const Nexterm_SftpProtocol_PathReq_table_t req = Nexterm_SftpProtocol_SftpMessage_path_req(msg);
     return req ? Nexterm_SftpProtocol_PathReq_path(req) : NULL;
 }
 
-static void dispatch_path_op(Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
-                             ftp_conn_t* c, int data_fd, uint32_t rid,
-                             Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+static void dispatch_path_op(const Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
+                             ftp_conn_t* c, const int data_fd, const uint32_t rid,
+                             const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
     const char* path = extract_path_req(msg);
     if (!path) { fp_send_error(data_fd, rid, "Missing path", -1); return; }
 
@@ -1195,9 +1202,9 @@ static void dispatch_path_op(Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
     }
 }
 
-static void dispatch_write_op(Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
-                              ftp_conn_t* c, int data_fd, uint32_t rid,
-                              Nexterm_SftpProtocol_SftpMessage_table_t msg,
+static void dispatch_write_op(const Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
+                              ftp_conn_t* c, const int data_fd, const uint32_t rid,
+                              const Nexterm_SftpProtocol_SftpMessage_table_t msg,
                               ftp_upload_t** upload) {
     if (mt == Nexterm_SftpProtocol_SftpMsgType_WriteData) {
         if (!*upload) {
@@ -1205,12 +1212,12 @@ static void dispatch_write_op(Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
             return;
         }
 
-        Nexterm_SftpProtocol_WriteDataReq_table_t req =
+        const Nexterm_SftpProtocol_WriteDataReq_table_t req =
             Nexterm_SftpProtocol_SftpMessage_write_data_req(msg);
         if (!req) return;
 
-        flatbuffers_uint8_vec_t data = Nexterm_SftpProtocol_WriteDataReq_data(req);
-        size_t dlen = flatbuffers_uint8_vec_len(data);
+        const flatbuffers_uint8_vec_t data = Nexterm_SftpProtocol_WriteDataReq_data(req);
+        const size_t dlen = flatbuffers_uint8_vec_len(data);
         if (dlen == 0) return;
 
         if (ftp_upload_push(*upload, data, dlen) != 0 && !(*upload)->error_sent) {
@@ -1249,7 +1256,7 @@ static void dispatch_write_op(Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
         *upload = NULL;
     }
 
-    Nexterm_SftpProtocol_WriteBeginReq_table_t req =
+    const Nexterm_SftpProtocol_WriteBeginReq_table_t req =
         Nexterm_SftpProtocol_SftpMessage_write_begin_req(msg);
     const char* path = req ? Nexterm_SftpProtocol_WriteBeginReq_path(req) : NULL;
     if (!path) { fp_send_error(data_fd, rid, "Missing path", -1); return; }
@@ -1257,59 +1264,59 @@ static void dispatch_write_op(Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
     *upload = handle_write_begin(c, data_fd, rid, path);
 }
 
-static void dispatch_rmdir(ftp_conn_t* c, int data_fd, uint32_t rid,
-                           Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+static void dispatch_rmdir(ftp_conn_t* c, const int data_fd, const uint32_t rid,
+                           const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
     Nexterm_SftpProtocol_RmdirReq_table_t req = Nexterm_SftpProtocol_SftpMessage_rmdir_req(msg);
     const char* path = req ? Nexterm_SftpProtocol_RmdirReq_path(req) : NULL;
-    bool rec = req ? Nexterm_SftpProtocol_RmdirReq_recursive(req) : false;
+    const bool rec = req ? Nexterm_SftpProtocol_RmdirReq_recursive(req) : false;
     if (!path) { fp_send_error(data_fd, rid, "Missing path", -1); return; }
     handle_rmdir(c, data_fd, rid, path, rec);
 }
 
-static void dispatch_rename(ftp_conn_t* c, int data_fd, uint32_t rid,
-                            Nexterm_SftpProtocol_SftpMessage_table_t msg) {
-    Nexterm_SftpProtocol_RenameReq_table_t req = Nexterm_SftpProtocol_SftpMessage_rename_req(msg);
+static void dispatch_rename(ftp_conn_t* c, const int data_fd, const uint32_t rid,
+                            const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+    const Nexterm_SftpProtocol_RenameReq_table_t req = Nexterm_SftpProtocol_SftpMessage_rename_req(msg);
     const char* old_path = req ? Nexterm_SftpProtocol_RenameReq_old_path(req) : NULL;
     const char* new_path = req ? Nexterm_SftpProtocol_RenameReq_new_path(req) : NULL;
     if (!old_path || !new_path) { fp_send_error(data_fd, rid, "Missing paths", -1); return; }
     handle_rename(c, data_fd, rid, old_path, new_path);
 }
 
-static void dispatch_chmod(ftp_conn_t* c, int data_fd, uint32_t rid,
-                           Nexterm_SftpProtocol_SftpMessage_table_t msg) {
-    Nexterm_SftpProtocol_ChmodReq_table_t req = Nexterm_SftpProtocol_SftpMessage_chmod_req(msg);
+static void dispatch_chmod(ftp_conn_t* c, const int data_fd, const uint32_t rid,
+                           const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+    const Nexterm_SftpProtocol_ChmodReq_table_t req = Nexterm_SftpProtocol_SftpMessage_chmod_req(msg);
     const char* path = req ? Nexterm_SftpProtocol_ChmodReq_path(req) : NULL;
-    uint32_t mode = req ? Nexterm_SftpProtocol_ChmodReq_mode(req) : 0;
+    const uint32_t mode = req ? Nexterm_SftpProtocol_ChmodReq_mode(req) : 0;
     if (!path) { fp_send_error(data_fd, rid, "Missing path", -1); return; }
     handle_chmod(c, data_fd, rid, path, mode);
 }
 
-static void dispatch_search(ftp_conn_t* c, int data_fd, uint32_t rid,
-                            Nexterm_SftpProtocol_SftpMessage_table_t msg) {
-    Nexterm_SftpProtocol_SearchReq_table_t req = Nexterm_SftpProtocol_SftpMessage_search_req(msg);
+static void dispatch_search(ftp_conn_t* c, const int data_fd, const uint32_t rid,
+                            const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+    const Nexterm_SftpProtocol_SearchReq_table_t req = Nexterm_SftpProtocol_SftpMessage_search_req(msg);
     const char* sp = req ? Nexterm_SftpProtocol_SearchReq_search_path(req) : NULL;
-    uint32_t max = req ? Nexterm_SftpProtocol_SearchReq_max_results(req) : FP_SEARCH_MAX;
+    const uint32_t max = req ? Nexterm_SftpProtocol_SearchReq_max_results(req) : FP_SEARCH_MAX;
     uint32_t timeout_ms = req ? Nexterm_SftpProtocol_SearchReq_timeout_ms(req) : 0;
     if (!sp) { fp_send_error(data_fd, rid, "Missing search path", -1); return; }
     if (timeout_ms == 0) timeout_ms = 30000;
     handle_search_dirs(c, data_fd, rid, sp, max, timeout_ms);
 }
 
-static void dispatch_thumbnail(ftp_conn_t* c, int data_fd, uint32_t rid,
-                               Nexterm_SftpProtocol_SftpMessage_table_t msg) {
-    Nexterm_SftpProtocol_ThumbnailReq_table_t req = Nexterm_SftpProtocol_SftpMessage_thumbnail_req(msg);
+static void dispatch_thumbnail(ftp_conn_t* c, const int data_fd, const uint32_t rid,
+                               const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+    const Nexterm_SftpProtocol_ThumbnailReq_table_t req = Nexterm_SftpProtocol_SftpMessage_thumbnail_req(msg);
     const char* path = req ? Nexterm_SftpProtocol_ThumbnailReq_path(req) : NULL;
-    uint32_t size = req ? Nexterm_SftpProtocol_ThumbnailReq_size(req) : 100;
+    const uint32_t size = req ? Nexterm_SftpProtocol_ThumbnailReq_size(req) : 100;
     if (!path) { fp_send_error(data_fd, rid, "Missing path", -1); return; }
     handle_thumbnail(c, data_fd, rid, path, size);
 }
 
-static void ftp_dispatch_message(ftp_conn_t* c, int data_fd,
-                                 Nexterm_SftpProtocol_SftpMessage_table_t msg,
+static void ftp_dispatch_message(ftp_conn_t* c, const int data_fd,
+                                 const Nexterm_SftpProtocol_SftpMessage_table_t msg,
                                  ftp_upload_t** upload) {
-    Nexterm_SftpProtocol_SftpMsgType_enum_t mt =
+    const Nexterm_SftpProtocol_SftpMsgType_enum_t mt =
         Nexterm_SftpProtocol_SftpMessage_msg_type(msg);
-    uint32_t rid = Nexterm_SftpProtocol_SftpMessage_request_id(msg);
+    const uint32_t rid = Nexterm_SftpProtocol_SftpMessage_request_id(msg);
 
     switch (mt) {
         case Nexterm_SftpProtocol_SftpMsgType_ListDir:
@@ -1354,12 +1361,12 @@ static void ftp_dispatch_message(ftp_conn_t* c, int data_fd,
     }
 }
 
-static void ftp_request_loop(nexterm_session_t* session, ftp_conn_t* c, int data_fd) {
+static void ftp_request_loop(nexterm_session_t* session, ftp_conn_t* c, const int data_fd) {
     ftp_upload_t* upload = NULL;
 
     while (session->state == SESSION_STATE_ACTIVE) {
         struct pollfd pfd = { .fd = data_fd, .events = POLLIN, .revents = 0 };
-        int ret = poll(&pfd, 1, 1000);
+        const int ret = nx_poll(&pfd, 1, 1000);
         if (ret == 0) continue;
         if (ret < 0) { if (errno == EINTR) continue; break; }
         if (pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) break;
@@ -1372,7 +1379,7 @@ static void ftp_request_loop(nexterm_session_t* session, ftp_conn_t* c, int data
             break;
         }
 
-        Nexterm_SftpProtocol_SftpMessage_table_t msg =
+        const Nexterm_SftpProtocol_SftpMessage_table_t msg =
             Nexterm_SftpProtocol_SftpMessage_as_root(payload);
         if (!msg) {
             LOG_WARN("FTP session %s: invalid FlatBuffers message", session->session_id);
@@ -1400,7 +1407,7 @@ static ftp_tls_mode_t ftp_resolve_tls_mode(const nexterm_session_t* session) {
     return FTP_TLS_NONE;
 }
 
-static const char* ftp_tls_label(ftp_tls_mode_t tls) {
+static const char* ftp_tls_label(const ftp_tls_mode_t tls) {
     switch (tls) {
         case FTP_TLS_IMPLICIT: return "FTPS (implicit)";
         case FTP_TLS_EXPLICIT: return "FTPS (explicit)";
@@ -1416,7 +1423,7 @@ static void* ftp_session_thread(void* arg) {
     ftp_conn_t conn;
 
     memset(&conn, 0, sizeof(conn));
-    session->state = SESSION_STATE_CONNECTING;
+    nexterm_session_advance(session, SESSION_STATE_PENDING, SESSION_STATE_CONNECTING);
 
     const char* username = nexterm_session_get_param(session, "username");
     const char* password = nexterm_session_get_param(session, "password");
@@ -1468,7 +1475,7 @@ static void* ftp_session_thread(void* arg) {
         goto cleanup;
     }
 
-    session->state = SESSION_STATE_ACTIVE;
+    nexterm_session_advance(session, SESSION_STATE_CONNECTING, SESSION_STATE_ACTIVE);
     nexterm_cp_send_session_result(cp, session->session_id, true, NULL, NULL);
 
     if (fp_send_ready(data_fd) != 0) {
@@ -1485,7 +1492,7 @@ static void* ftp_session_thread(void* arg) {
 
 cleanup:
     if (conn.curl) curl_easy_cleanup(conn.curl);
-    if (data_fd >= 0) close(data_fd);
+    if (data_fd >= 0) nx_sock_close(data_fd);
 
     char sid[MAX_SESSION_ID_LEN];
     snprintf(sid, sizeof(sid), "%s", session->session_id);

@@ -1,13 +1,13 @@
+#include "platform.h"
 #include "telnet.h"
 #include "control_plane.h"
-#include "io.h"
+#include "nexterm_io.h"
 #include "log.h"
 #include "session.h"
 
 extern nexterm_session_manager_t g_session_manager;
 
 #include <errno.h>
-#include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,12 +34,12 @@ typedef struct {
     nexterm_control_plane_t* cp;
 } telnet_thread_args_t;
 
-static int telnet_send_cmd(int fd, uint8_t cmd, uint8_t option) {
-    uint8_t buf[3] = { IAC, cmd, option };
+static int telnet_send_cmd(const int fd, const uint8_t cmd, const uint8_t option) {
+    const uint8_t buf[3] = { IAC, cmd, option };
     return nexterm_write_exact(fd, buf, 3);
 }
 
-static int telnet_send_naws(int fd, uint16_t cols, uint16_t rows) {
+static int telnet_send_naws(const int fd, const uint16_t cols, const uint16_t rows) {
     uint8_t buf[9] = {
         IAC, SB, TELOPT_NAWS,
         (cols >> 8) & 0xFF, cols & 0xFF,
@@ -49,7 +49,7 @@ static int telnet_send_naws(int fd, uint16_t cols, uint16_t rows) {
     return nexterm_write_exact(fd, buf, 9);
 }
 
-static int telnet_send_ttype(int fd) {
+static int telnet_send_ttype(const int fd) {
     static const char term[] = "xterm-256color";
     uint8_t buf[6 + sizeof(term) - 1] = { IAC, SB, TELOPT_TTYPE, 0 };
     memcpy(buf + 4, term, sizeof(term) - 1);
@@ -58,21 +58,21 @@ static int telnet_send_ttype(int fd) {
     return nexterm_write_exact(fd, buf, sizeof(buf));
 }
 
-static void handle_do(int fd, uint8_t opt) {
+static void handle_do(const int fd, const uint8_t opt) {
     if (opt == TELOPT_NAWS || opt == TELOPT_TTYPE)
         telnet_send_cmd(fd, WILL, opt);
     else
         telnet_send_cmd(fd, WONT, opt);
 }
 
-static void handle_will(int fd, uint8_t opt) {
+static void handle_will(const int fd, const uint8_t opt) {
     if (opt == TELOPT_ECHO || opt == TELOPT_SGA)
         telnet_send_cmd(fd, DO, opt);
     else
         telnet_send_cmd(fd, DONT, opt);
 }
 
-static void handle_negotiation(int fd, uint8_t cmd, uint8_t opt) {
+static void handle_negotiation(const int fd, const uint8_t cmd, const uint8_t opt) {
     switch (cmd) {
         case DO:   handle_do(fd, opt);                  break;
         case DONT: telnet_send_cmd(fd, WONT, opt);      break;
@@ -82,8 +82,8 @@ static void handle_negotiation(int fd, uint8_t cmd, uint8_t opt) {
     }
 }
 
-static size_t handle_subnegotiation(int fd, const uint8_t* buf,
-                                    size_t i, size_t len) {
+static size_t handle_subnegotiation(const int fd, const uint8_t* buf,
+                                    const size_t i, const size_t len) {
     size_t j = i + 3;
     while (j + 1 < len && !(buf[j] == IAC && buf[j + 1] == SE))
         j++;
@@ -97,8 +97,8 @@ static size_t handle_subnegotiation(int fd, const uint8_t* buf,
     return j + 2;
 }
 
-static int telnet_process_and_forward(int telnet_fd, int data_fd,
-                                      const uint8_t* buf, size_t len) {
+static int telnet_process_and_forward(const int telnet_fd, const int data_fd,
+                                      const uint8_t* buf, const size_t len) {
     uint8_t out[TELNET_BUF_SIZE];
     size_t out_pos = 0;
     size_t i = 0;
@@ -111,7 +111,7 @@ static int telnet_process_and_forward(int telnet_fd, int data_fd,
             continue;
         }
 
-        uint8_t cmd = buf[i + 1];
+        const uint8_t cmd = buf[i + 1];
 
         if (cmd == IAC) {
             if (out_pos < sizeof(out)) out[out_pos++] = IAC;
@@ -132,10 +132,10 @@ static int telnet_process_and_forward(int telnet_fd, int data_fd,
     return 0;
 }
 
-static void telnet_apply_pending_resize(nexterm_session_t* session, int telnet_fd) {
+static void telnet_apply_pending_resize(nexterm_session_t* session, const int telnet_fd) {
     if (!session->resize_pending) return;
-    uint16_t cols = session->pending_cols;
-    uint16_t rows = session->pending_rows;
+    const uint16_t cols = session->pending_cols;
+    const uint16_t rows = session->pending_rows;
     session->resize_pending = false;
 
     if (telnet_send_naws(telnet_fd, cols, rows) != 0)
@@ -144,7 +144,7 @@ static void telnet_apply_pending_resize(nexterm_session_t* session, int telnet_f
         LOG_DEBUG("Telnet session %s: resized to %ux%u", session->session_id, cols, rows);
 }
 
-static bool telnet_bridge_poll(nexterm_session_t* session, int data_fd, int telnet_fd) {
+static bool telnet_bridge_poll(nexterm_session_t* session, const int data_fd, const int telnet_fd) {
     uint8_t buf[TELNET_BUF_SIZE];
     struct pollfd fds[2] = {
         { .fd = data_fd,   .events = POLLIN },
@@ -153,20 +153,20 @@ static bool telnet_bridge_poll(nexterm_session_t* session, int data_fd, int teln
 
     telnet_apply_pending_resize(session, telnet_fd);
 
-    int ret = poll(fds, 2, 200);
+    const int ret = nx_poll(fds, 2, 200);
     if (ret < 0)
         return errno == EINTR;
     if (ret == 0)
         return true;
 
     if (fds[0].revents & POLLIN) {
-        ssize_t n = read(data_fd, buf, sizeof(buf));
+        const ssize_t n = nx_sock_read(data_fd, buf, sizeof(buf));
         if (n <= 0) return false;
         if (nexterm_write_exact(telnet_fd, buf, (size_t)n) != 0) return false;
     }
 
     if (fds[1].revents & POLLIN) {
-        ssize_t n = read(telnet_fd, buf, sizeof(buf));
+        const ssize_t n = nx_sock_read(telnet_fd, buf, sizeof(buf));
         if (n <= 0) return false;
         if (telnet_process_and_forward(telnet_fd, data_fd, buf, (size_t)n) != 0)
             return false;
@@ -181,13 +181,13 @@ static bool telnet_bridge_poll(nexterm_session_t* session, int data_fd, int teln
 }
 
 static void* telnet_session_thread(void* arg) {
-    telnet_thread_args_t* args = (telnet_thread_args_t*)arg;
+    telnet_thread_args_t* args = arg;
     nexterm_session_t* session = args->session;
     nexterm_control_plane_t* cp = args->cp;
     int data_fd = -1;
     int telnet_fd = -1;
 
-    session->state = SESSION_STATE_CONNECTING;
+    nexterm_session_advance(session, SESSION_STATE_PENDING, SESSION_STATE_CONNECTING);
 
     LOG_INFO("Telnet session %s: connecting to %s:%u",
              session->session_id, session->host, session->port);
@@ -207,7 +207,7 @@ static void* telnet_session_thread(void* arg) {
     }
 
     session->telnet_sock = telnet_fd;
-    session->state = SESSION_STATE_ACTIVE;
+    nexterm_session_advance(session, SESSION_STATE_CONNECTING, SESSION_STATE_ACTIVE);
     nexterm_cp_send_session_result(cp, session->session_id, true, NULL, NULL);
 
     LOG_INFO("Telnet session %s active (target=%s:%u)",
@@ -222,9 +222,9 @@ cleanup:
     session->telnet_sock = -1;
 
     if (telnet_fd >= 0)
-        close(telnet_fd);
+        nx_sock_close(telnet_fd);
     if (data_fd >= 0)
-        close(data_fd);
+        nx_sock_close(data_fd);
 
     char sid[MAX_SESSION_ID_LEN];
     snprintf(sid, sizeof(sid), "%s", session->session_id);
@@ -255,7 +255,7 @@ int nexterm_telnet_start(nexterm_session_t* session,
     return 0;
 }
 
-void nexterm_telnet_resize(nexterm_session_t* session,
-                           uint16_t cols, uint16_t rows) {
+void nexterm_telnet_resize(const nexterm_session_t* session,
+                           const uint16_t cols, const uint16_t rows) {
     nexterm_sm_request_resize(&g_session_manager, session->session_id, cols, rows);
 }

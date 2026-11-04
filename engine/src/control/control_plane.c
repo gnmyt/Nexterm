@@ -1,7 +1,10 @@
+#include "platform.h"
 #include "control_plane.h"
-#include "io.h"
+#include "nexterm_io.h"
 #include "session.h"
 #include "connection.h"
+#include "stream_session.h"
+#include "stream.h"
 #include "ssh.h"
 #include "telnet.h"
 #include "sftp.h"
@@ -16,10 +19,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
-#include <netdb.h>
-#include <fcntl.h>
-#include <poll.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -27,14 +26,18 @@
 #include "control_plane_reader.h"
 #include "peer_identity.h"
 
+#ifdef HAVE_WEBP
+#include <webp/encode.h>
+#endif
+
 #define CP_MAX_FRAME_SIZE (16 * 1024 * 1024)
 
 extern nexterm_session_manager_t g_session_manager;
 
-static int finalize_and_send(flatcc_builder_t* b, int fd, SSL* ssl, pthread_mutex_t* mutex) {
+static int finalize_and_send(flatcc_builder_t* b, const int fd, SSL* ssl) {
     size_t size;
     uint8_t* buf = (uint8_t*)flatcc_builder_finalize_buffer(b, &size);
-    int ret = nexterm_send_frame_s(fd, ssl, buf, size, mutex);
+    const int ret = buf ? nexterm_send_frame_s(fd, ssl, buf, size, NULL) : -1;
     flatcc_builder_clear(b);
     free(buf);
     return ret;
@@ -58,10 +61,15 @@ Nexterm_ControlPlane_PeerIdentity_ref_t nexterm_cp_build_peer(flatcc_builder_t* 
 }
 
 static int cp_send(nexterm_control_plane_t* cp, flatcc_builder_t* b) {
-    return finalize_and_send(b, cp->sock_fd, cp->ssl, &cp->send_mutex);
+    pthread_mutex_lock(&cp->send_mutex);
+    int ret = -1;
+    if (cp->connected) ret = finalize_and_send(b, cp->sock_fd, cp->ssl);
+    else flatcc_builder_clear(b);
+    pthread_mutex_unlock(&cp->send_mutex);
+    return ret;
 }
 
-static int send_engine_hello(nexterm_control_plane_t* cp) {
+static int send_engine_hello(const nexterm_control_plane_t* cp) {
     flatcc_builder_t builder;
     flatcc_builder_init(&builder);
 
@@ -74,10 +82,10 @@ static int send_engine_hello(nexterm_control_plane_t* cp) {
     Nexterm_ControlPlane_Envelope_engine_hello_end(&builder);
     Nexterm_ControlPlane_Envelope_end_as_root(&builder);
 
-    return cp_send(cp, &builder);
+    return finalize_and_send(&builder, cp->sock_fd, cp->ssl);
 }
 
-static int send_pong(nexterm_control_plane_t* cp, uint64_t timestamp) {
+static int send_pong(nexterm_control_plane_t* cp, const uint64_t timestamp) {
     flatcc_builder_t builder;
     flatcc_builder_init(&builder);
 
@@ -91,7 +99,7 @@ static int send_pong(nexterm_control_plane_t* cp, uint64_t timestamp) {
     return cp_send(cp, &builder);
 }
 
-static session_type_t map_session_type(Nexterm_ControlPlane_SessionType_enum_t t) {
+static session_type_t map_session_type(const Nexterm_ControlPlane_SessionType_enum_t t) {
     switch (t) {
         case Nexterm_ControlPlane_SessionType_VNC:    return SESSION_TYPE_VNC;
         case Nexterm_ControlPlane_SessionType_RDP:    return SESSION_TYPE_RDP;
@@ -102,23 +110,22 @@ static session_type_t map_session_type(Nexterm_ControlPlane_SessionType_enum_t t
         case Nexterm_ControlPlane_SessionType_WebSocket: return SESSION_TYPE_WEBSOCKET;
         case Nexterm_ControlPlane_SessionType_Demo:   return SESSION_TYPE_DEMO;
         case Nexterm_ControlPlane_SessionType_Web:    return SESSION_TYPE_WEB;
-        default: return SESSION_TYPE_VNC;
+        default: return SESSION_TYPE_UNKNOWN;
     }
 }
 
 static int start_session_connection(nexterm_session_t* session,
-                                    nexterm_control_plane_t* cp,
-                                    session_type_t stype) {
-    switch (stype) {
+                                    nexterm_control_plane_t* cp) {
+    switch (session->type) {
         case SESSION_TYPE_VNC:
-        case SESSION_TYPE_RDP:
         case SESSION_TYPE_DEMO:
         case SESSION_TYPE_WEB:
-            return nexterm_connection_start_guac(session, cp);
+        case SESSION_TYPE_RDP:
+            return nexterm_stream_session_start(session, cp);
         case SESSION_TYPE_SSH:
-            return nexterm_connection_start_ssh(session, cp);
+            return nexterm_ssh_start(session, cp);
         case SESSION_TYPE_TELNET:
-            return nexterm_connection_start_telnet(session, cp);
+            return nexterm_telnet_start(session, cp);
         case SESSION_TYPE_SFTP:
             return nexterm_ftp_is_ftp_session(session)
                 ? nexterm_ftp_start(session, cp)
@@ -128,13 +135,13 @@ static int start_session_connection(nexterm_session_t* session,
         case SESSION_TYPE_WEBSOCKET:
             return nexterm_websocket_start(session, cp);
         default:
-            LOG_WARN("Unsupported session type: %d", stype);
+            LOG_WARN("Unsupported session type: %d", session->type);
             return -1;
     }
 }
 
 static void handle_engine_hello_ack(nexterm_control_plane_t* cp,
-                                    Nexterm_ControlPlane_Envelope_table_t envelope) {
+                                    const Nexterm_ControlPlane_Envelope_table_t envelope) {
     Nexterm_ControlPlane_EngineHelloAck_table_t ack =
         Nexterm_ControlPlane_Envelope_engine_hello_ack(envelope);
     if (ack && Nexterm_ControlPlane_EngineHelloAck_accepted(ack)) {
@@ -150,10 +157,10 @@ static void handle_engine_hello_ack(nexterm_control_plane_t* cp,
 }
 
 static void handle_ping(nexterm_control_plane_t* cp,
-                        Nexterm_ControlPlane_Envelope_table_t envelope) {
-    Nexterm_ControlPlane_Ping_table_t ping =
+                        const Nexterm_ControlPlane_Envelope_table_t envelope) {
+    const Nexterm_ControlPlane_Ping_table_t ping =
         Nexterm_ControlPlane_Envelope_ping(envelope);
-    uint64_t ts = ping ? Nexterm_ControlPlane_Ping_timestamp(ping) : 0;
+    const uint64_t ts = ping ? Nexterm_ControlPlane_Ping_timestamp(ping) : 0;
     send_pong(cp, ts);
     LOG_TRACE("Ping/Pong (ts=%lu)", (unsigned long)ts);
 }
@@ -170,7 +177,7 @@ static void store_jump_hosts_as_params(nexterm_session_t* session,
     nexterm_session_add_param(session, "jumpHostCount", buf);
 
     for (size_t i = 0; i < count; i++) {
-        Nexterm_ControlPlane_JumpHost_table_t jh =
+        const Nexterm_ControlPlane_JumpHost_table_t jh =
             Nexterm_ControlPlane_JumpHost_vec_at(jump_hosts, i);
         char key[64];
 
@@ -209,7 +216,7 @@ static void extract_jump_hosts_from_msg(Nexterm_ControlPlane_JumpHost_vec_t jh_v
     if (count > MAX_JUMP_HOSTS) count = MAX_JUMP_HOSTS;
 
     for (size_t i = 0; i < count; i++) {
-        Nexterm_ControlPlane_JumpHost_table_t jh =
+        const Nexterm_ControlPlane_JumpHost_table_t jh =
             Nexterm_ControlPlane_JumpHost_vec_at(jh_vec, i);
         memset(&jump_hosts[i], 0, sizeof(jump_host_t));
 
@@ -228,8 +235,8 @@ static void extract_jump_hosts_from_msg(Nexterm_ControlPlane_JumpHost_vec_t jh_v
 }
 
 static void handle_session_open(nexterm_control_plane_t* cp,
-                                Nexterm_ControlPlane_Envelope_table_t envelope) {
-    Nexterm_ControlPlane_SessionOpen_table_t open_msg =
+                                const Nexterm_ControlPlane_Envelope_table_t envelope) {
+    const Nexterm_ControlPlane_SessionOpen_table_t open_msg =
         Nexterm_ControlPlane_Envelope_session_open(envelope);
     if (!open_msg) {
         LOG_WARN("Invalid SessionOpen message");
@@ -238,9 +245,15 @@ static void handle_session_open(nexterm_control_plane_t* cp,
 
     const char* sid = Nexterm_ControlPlane_SessionOpen_session_id(open_msg);
     const char* host = Nexterm_ControlPlane_SessionOpen_host(open_msg);
-    uint16_t port = Nexterm_ControlPlane_SessionOpen_port(open_msg);
+    const uint16_t port = Nexterm_ControlPlane_SessionOpen_port(open_msg);
     session_type_t stype = map_session_type(
         Nexterm_ControlPlane_SessionOpen_session_type(open_msg));
+
+    if (!sid || !*sid || strlen(sid) >= MAX_SESSION_ID_LEN || strpbrk(sid, "/'") || !host) {
+        LOG_WARN("SessionOpen: invalid session id or no host");
+        if (sid) nexterm_cp_send_session_result(cp, sid, false, "Invalid session", NULL);
+        return;
+    }
 
     LOG_INFO("SessionOpen: id=%s type=%d host=%s port=%u", sid, stype, host, port);
 
@@ -253,23 +266,22 @@ static void handle_session_open(nexterm_control_plane_t* cp,
         return;
     }
 
-    Nexterm_ControlPlane_ConnectionParam_vec_t params =
+    const Nexterm_ControlPlane_ConnectionParam_vec_t params =
         Nexterm_ControlPlane_SessionOpen_params(open_msg);
     if (params) {
         size_t n = Nexterm_ControlPlane_ConnectionParam_vec_len(params);
         for (size_t i = 0; i < n; i++) {
-            Nexterm_ControlPlane_ConnectionParam_table_t p =
+            const Nexterm_ControlPlane_ConnectionParam_table_t p =
                 Nexterm_ControlPlane_ConnectionParam_vec_at(params, i);
-            nexterm_session_add_param(session,
-                Nexterm_ControlPlane_ConnectionParam_key(p),
-                Nexterm_ControlPlane_ConnectionParam_value(p));
+            const char* key = Nexterm_ControlPlane_ConnectionParam_key(p);
+            if (key) nexterm_session_add_param(session, key, Nexterm_ControlPlane_ConnectionParam_value(p));
         }
     }
 
     store_jump_hosts_as_params(session,
         Nexterm_ControlPlane_SessionOpen_jump_hosts(open_msg));
 
-    if (start_session_connection(session, cp, stype) != 0) {
+    if (start_session_connection(session, cp) != 0) {
         nexterm_cp_send_session_result(cp, sid, false,
             "Failed to start connection", NULL);
         nexterm_sm_remove(&g_session_manager, sid);
@@ -277,17 +289,18 @@ static void handle_session_open(nexterm_control_plane_t* cp,
 }
 
 static void handle_session_close(nexterm_control_plane_t* cp,
-                                 Nexterm_ControlPlane_Envelope_table_t envelope) {
-    Nexterm_ControlPlane_SessionClose_table_t close_msg =
+                                 const Nexterm_ControlPlane_Envelope_table_t envelope) {
+    const Nexterm_ControlPlane_SessionClose_table_t close_msg =
         Nexterm_ControlPlane_Envelope_session_close(envelope);
     if (!close_msg) return;
 
     const char* sid = Nexterm_ControlPlane_SessionClose_session_id(close_msg);
+    if (!sid) return;
     LOG_INFO("SessionClose: id=%s", sid);
 
     nexterm_sm_lock(&g_session_manager);
     nexterm_session_t* session = nexterm_sm_find_locked(&g_session_manager, sid);
-    bool found = session != NULL;
+    const bool found = session != NULL;
     bool thread_active = false;
     if (session) {
         nexterm_connection_close(session);
@@ -301,36 +314,164 @@ static void handle_session_close(nexterm_control_plane_t* cp,
     }
 }
 
-static void handle_session_resize(Nexterm_ControlPlane_Envelope_table_t envelope) {
-    Nexterm_ControlPlane_SessionResize_table_t resize_msg =
+static void handle_session_resize(const Nexterm_ControlPlane_Envelope_table_t envelope) {
+    const Nexterm_ControlPlane_SessionResize_table_t resize_msg =
         Nexterm_ControlPlane_Envelope_session_resize(envelope);
     if (!resize_msg) return;
 
     const char* sid = Nexterm_ControlPlane_SessionResize_session_id(resize_msg);
-    uint16_t cols = Nexterm_ControlPlane_SessionResize_cols(resize_msg);
-    uint16_t rows = Nexterm_ControlPlane_SessionResize_rows(resize_msg);
+    if (!sid) return;
+    const uint16_t cols = Nexterm_ControlPlane_SessionResize_cols(resize_msg);
+    const uint16_t rows = Nexterm_ControlPlane_SessionResize_rows(resize_msg);
 
     LOG_DEBUG("SessionResize: id=%s cols=%u rows=%u", sid, cols, rows);
 
     nexterm_sm_request_resize(&g_session_manager, sid, cols, rows);
 }
 
-static void handle_session_join(nexterm_control_plane_t* cp,
-                                Nexterm_ControlPlane_Envelope_table_t envelope) {
-    Nexterm_ControlPlane_SessionJoin_table_t join_msg =
-        Nexterm_ControlPlane_Envelope_session_join(envelope);
-    if (!join_msg) return;
+static void handle_viewer_attach(nexterm_control_plane_t* cp,
+                                 const Nexterm_ControlPlane_Envelope_table_t envelope) {
+    const Nexterm_ControlPlane_ViewerAttach_table_t attach =
+        Nexterm_ControlPlane_Envelope_viewer_attach(envelope);
+    if (!attach) return;
 
-    const char* sid = Nexterm_ControlPlane_SessionJoin_session_id(join_msg);
-    LOG_INFO("SessionJoin: id=%s", sid);
+    const char* sid = Nexterm_ControlPlane_ViewerAttach_session_id(attach);
+    const char* viewer_id = Nexterm_ControlPlane_ViewerAttach_viewer_id(attach);
+    if (!sid || !viewer_id) return;
 
-    nexterm_session_t* session = nexterm_sm_find(&g_session_manager, sid);
-    if (session) {
-        if (nexterm_connection_join_guac(session, cp) != 0)
-            LOG_WARN("Failed to join session %s", sid);
-    } else {
-        LOG_WARN("SessionJoin: session not found: %s", sid);
+    LOG_INFO("ViewerAttach: session=%s viewer=%s", sid, viewer_id);
+    if (nexterm_stream_session_attach(sid, cp, viewer_id,
+            Nexterm_ControlPlane_ViewerAttach_can_write(attach),
+            Nexterm_ControlPlane_ViewerAttach_monitor(attach),
+            Nexterm_ControlPlane_ViewerAttach_is_owner(attach)) != 0)
+        LOG_WARN("Failed to attach viewer %s to session %s", viewer_id, sid);
+}
+
+#define CAPTURE_RAW_MAX (CP_MAX_FRAME_SIZE - 64 * 1024)
+
+static uint8_t* encode_webp(const uint8_t* bgra, const int width, const int height, size_t* size) {
+#ifdef HAVE_WEBP
+    WebPConfig config;
+    WebPPicture picture;
+    WebPMemoryWriter writer;
+    if (!WebPConfigInit(&config) || !WebPConfigLosslessPreset(&config, 0) || !WebPPictureInit(&picture)) return NULL;
+    config.exact = 0;
+    picture.use_argb = 1;
+    picture.width = width;
+    picture.height = height;
+    if (!WebPPictureImportBGRX(&picture, bgra, width * 4)) {
+        WebPPictureFree(&picture);
+        return NULL;
     }
+
+    WebPMemoryWriterInit(&writer);
+    picture.writer = WebPMemoryWrite;
+    picture.custom_ptr = &writer;
+    const int ok = WebPEncode(&config, &picture);
+    WebPPictureFree(&picture);
+    if (!ok) {
+        WebPMemoryWriterClear(&writer);
+        return NULL;
+    }
+    uint8_t* out = malloc(writer.size);
+    if (out) {
+        memcpy(out, writer.mem, writer.size);
+        *size = writer.size;
+    }
+    WebPMemoryWriterClear(&writer);
+    return out;
+#else
+    (void) bgra; (void) width; (void) height; (void) size;
+    return NULL;
+#endif
+}
+
+static void handle_display_capture(nexterm_control_plane_t* cp,
+                                   const Nexterm_ControlPlane_Envelope_table_t envelope) {
+    const Nexterm_ControlPlane_DisplayCapture_table_t request = Nexterm_ControlPlane_Envelope_display_capture(envelope);
+    const char* sid = request ? Nexterm_ControlPlane_DisplayCapture_session_id(request) : NULL;
+    const char* request_id = request ? Nexterm_ControlPlane_DisplayCapture_request_id(request) : NULL;
+    if (!sid || !request_id) return;
+
+    nx_capture capture = { 0 };
+    const char* error = NULL;
+    uint8_t* encoded = NULL;
+    size_t encoded_size = 0;
+    Nexterm_ControlPlane_CaptureFormat_enum_t format = Nexterm_ControlPlane_CaptureFormat_None;
+
+    if (!nexterm_stream_session_capture(sid, Nexterm_ControlPlane_DisplayCapture_monitor(request),
+            Nexterm_ControlPlane_DisplayCapture_pixels(request), Nexterm_ControlPlane_DisplayCapture_cursor(request), &capture)) {
+        error = "The session has no display";
+    } else if (capture.bgra) {
+        const size_t raw_size = (size_t) capture.width * capture.height * 4;
+        encoded = encode_webp(capture.bgra, capture.width, capture.height, &encoded_size);
+        if (encoded) format = Nexterm_ControlPlane_CaptureFormat_WebP;
+        else if (raw_size <= CAPTURE_RAW_MAX) format = Nexterm_ControlPlane_CaptureFormat_Bgra;
+        else error = "The picture is too large to send uncompressed and this engine was built without WebP";
+    }
+
+    flatcc_builder_t builder;
+    flatcc_builder_init(&builder);
+    Nexterm_ControlPlane_Envelope_start_as_root(&builder);
+    Nexterm_ControlPlane_Envelope_msg_type_add(&builder, Nexterm_ControlPlane_MessageType_DisplayCaptureResult);
+    Nexterm_ControlPlane_Envelope_display_capture_result_start(&builder);
+    Nexterm_ControlPlane_DisplayCaptureResult_request_id_create_str(&builder, request_id);
+    if (error) Nexterm_ControlPlane_DisplayCaptureResult_error_create_str(&builder, error);
+    Nexterm_ControlPlane_DisplayCaptureResult_format_add(&builder, format);
+    Nexterm_ControlPlane_DisplayCaptureResult_width_add(&builder, (uint16_t) capture.width);
+    Nexterm_ControlPlane_DisplayCaptureResult_height_add(&builder, (uint16_t) capture.height);
+    if (format == Nexterm_ControlPlane_CaptureFormat_WebP)
+        Nexterm_ControlPlane_DisplayCaptureResult_data_create(&builder, encoded, encoded_size);
+    else if (format == Nexterm_ControlPlane_CaptureFormat_Bgra)
+        Nexterm_ControlPlane_DisplayCaptureResult_data_create(&builder, capture.bgra, (size_t) capture.width * capture.height * 4);
+    Nexterm_ControlPlane_DisplayCaptureResult_idle_ms_add(&builder, capture.idle_ms);
+    Nexterm_ControlPlane_DisplayCaptureResult_cursor_visible_add(&builder, capture.cursor_visible);
+    if (capture.clipboard) Nexterm_ControlPlane_DisplayCaptureResult_clipboard_create_str(&builder, capture.clipboard);
+    Nexterm_ControlPlane_Envelope_display_capture_result_end(&builder);
+    Nexterm_ControlPlane_Envelope_end_as_root(&builder);
+    cp_send(cp, &builder);
+
+    free(encoded);
+    free(capture.bgra);
+    free(capture.clipboard);
+}
+
+#define INJECT_MAX_EVENTS 4096
+
+static void handle_inject_input(const Nexterm_ControlPlane_Envelope_table_t envelope) {
+    const Nexterm_ControlPlane_InjectInput_table_t request = Nexterm_ControlPlane_Envelope_inject_input(envelope);
+    const char* sid = request ? Nexterm_ControlPlane_InjectInput_session_id(request) : NULL;
+    if (!sid) return;
+
+    int monitor = Nexterm_ControlPlane_InjectInput_monitor(request);
+    Nexterm_ControlPlane_InputEvent_vec_t list = Nexterm_ControlPlane_InjectInput_events(request);
+    size_t count = list ? Nexterm_ControlPlane_InputEvent_vec_len(list) : 0;
+    if (count > INJECT_MAX_EVENTS) count = INJECT_MAX_EVENTS;
+
+    nx_input_event* events = count ? calloc(count, sizeof(*events)) : NULL;
+    if (count && !events) return;
+    for (size_t i = 0; i < count; i++) {
+        const Nexterm_ControlPlane_InputEvent_table_t from = Nexterm_ControlPlane_InputEvent_vec_at(list, i);
+        nx_input_event* to = &events[i];
+        switch (Nexterm_ControlPlane_InputEvent_kind(from)) {
+            case Nexterm_ControlPlane_InputKind_Key:     to->type = NX_INPUT_KEY; break;
+            case Nexterm_ControlPlane_InputKind_Button:  to->type = NX_INPUT_BUTTON; break;
+            default:                                     to->type = NX_INPUT_POINTER; break;
+        }
+        to->monitor = monitor;
+        to->keysym = Nexterm_ControlPlane_InputEvent_keysym(from);
+        to->pressed = Nexterm_ControlPlane_InputEvent_pressed(from);
+        to->x = Nexterm_ControlPlane_InputEvent_x(from);
+        to->y = Nexterm_ControlPlane_InputEvent_y(from);
+        to->button = Nexterm_ControlPlane_InputEvent_button(from);
+        to->wheel_x = Nexterm_ControlPlane_InputEvent_wheel_x(from);
+        to->wheel_y = Nexterm_ControlPlane_InputEvent_wheel_y(from);
+    }
+
+    if (!nexterm_stream_session_inject(sid, events, count, Nexterm_ControlPlane_InjectInput_clipboard(request), monitor,
+            Nexterm_ControlPlane_InjectInput_resize_width(request), Nexterm_ControlPlane_InjectInput_resize_height(request)))
+        LOG_WARN("InjectInput: no stream session %s", sid);
+    free(events);
 }
 
 static void extract_ssh_credentials(Nexterm_ControlPlane_ConnectionParam_vec_t params,
@@ -345,10 +486,11 @@ static void extract_ssh_credentials(Nexterm_ControlPlane_ConnectionParam_vec_t p
 
     size_t n = Nexterm_ControlPlane_ConnectionParam_vec_len(params);
     for (size_t i = 0; i < n; i++) {
-        Nexterm_ControlPlane_ConnectionParam_table_t p =
+        const Nexterm_ControlPlane_ConnectionParam_table_t p =
             Nexterm_ControlPlane_ConnectionParam_vec_at(params, i);
         const char* key = Nexterm_ControlPlane_ConnectionParam_key(p);
         const char* val = Nexterm_ControlPlane_ConnectionParam_value(p);
+        if (!key) continue;
         if (strcmp(key, "username") == 0) creds->username = val;
         else if (strcmp(key, "password") == 0) creds->password = val;
         else if (strcmp(key, "privateKey") == 0) creds->private_key = val;
@@ -359,8 +501,8 @@ static void extract_ssh_credentials(Nexterm_ControlPlane_ConnectionParam_vec_t p
 }
 
 static void handle_exec_command(nexterm_control_plane_t* cp,
-                                Nexterm_ControlPlane_Envelope_table_t envelope) {
-    Nexterm_ControlPlane_ExecCommand_table_t exec_msg =
+                                const Nexterm_ControlPlane_Envelope_table_t envelope) {
+    const Nexterm_ControlPlane_ExecCommand_table_t exec_msg =
         Nexterm_ControlPlane_Envelope_exec_command(envelope);
     if (!exec_msg) {
         LOG_WARN("Invalid ExecCommand message");
@@ -369,7 +511,7 @@ static void handle_exec_command(nexterm_control_plane_t* cp,
 
     const char* req_id = Nexterm_ControlPlane_ExecCommand_request_id(exec_msg);
     const char* host = Nexterm_ControlPlane_ExecCommand_host(exec_msg);
-    uint16_t port = Nexterm_ControlPlane_ExecCommand_port(exec_msg);
+    const uint16_t port = Nexterm_ControlPlane_ExecCommand_port(exec_msg);
     const char* command = Nexterm_ControlPlane_ExecCommand_command(exec_msg);
 
     if (!req_id || !host || !command) {
@@ -395,8 +537,8 @@ static void handle_exec_command(nexterm_control_plane_t* cp,
 }
 
 static void handle_exec_batch(nexterm_control_plane_t* cp,
-                              Nexterm_ControlPlane_Envelope_table_t envelope) {
-    Nexterm_ControlPlane_ExecBatch_table_t batch_msg =
+                              const Nexterm_ControlPlane_Envelope_table_t envelope) {
+    const Nexterm_ControlPlane_ExecBatch_table_t batch_msg =
         Nexterm_ControlPlane_Envelope_exec_batch(envelope);
     if (!batch_msg) {
         LOG_WARN("Invalid ExecBatch message");
@@ -405,7 +547,7 @@ static void handle_exec_batch(nexterm_control_plane_t* cp,
 
     const char* req_id = Nexterm_ControlPlane_ExecBatch_request_id(batch_msg);
     const char* host = Nexterm_ControlPlane_ExecBatch_host(batch_msg);
-    uint16_t port = Nexterm_ControlPlane_ExecBatch_port(batch_msg);
+    const uint16_t port = Nexterm_ControlPlane_ExecBatch_port(batch_msg);
 
     if (!req_id || !host) {
         LOG_WARN("ExecBatch: missing required fields");
@@ -432,7 +574,7 @@ static void handle_exec_batch(nexterm_control_plane_t* cp,
     }
 
     for (size_t i = 0; i < count; i++) {
-        Nexterm_ControlPlane_ExecBatchCommand_table_t c =
+        const Nexterm_ControlPlane_ExecBatchCommand_table_t c =
             Nexterm_ControlPlane_ExecBatchCommand_vec_at(cmds, i);
         ids[i] = Nexterm_ControlPlane_ExecBatchCommand_id(c);
         commands[i] = Nexterm_ControlPlane_ExecBatchCommand_command(c);
@@ -463,20 +605,20 @@ static void handle_exec_batch(nexterm_control_plane_t* cp,
 
 /* SSH servers log a probe that closes before sending its identification
  * string as an error, so answer an SSH banner before closing. */
-static void close_port_probe(int fd, uint32_t timeout_ms) {
-    uint32_t wait_ms = timeout_ms < PORT_CHECK_BANNER_WAIT_MS ? timeout_ms : PORT_CHECK_BANNER_WAIT_MS;
+static void close_port_probe(const int fd, const uint32_t timeout_ms) {
+    const uint32_t wait_ms = timeout_ms < PORT_CHECK_BANNER_WAIT_MS ? timeout_ms : PORT_CHECK_BANNER_WAIT_MS;
     struct pollfd pfd = { .fd = fd, .events = POLLIN };
     char banner[8];
 
-    if (poll(&pfd, 1, (int)wait_ms) == 1
+    if (nx_poll(&pfd, 1, (int)wait_ms) == 1
         && recv(fd, banner, sizeof(banner), 0) >= 4
         && memcmp(banner, "SSH-", 4) == 0)
         send(fd, PORT_CHECK_SSH_IDENT, sizeof(PORT_CHECK_SSH_IDENT) - 1, MSG_NOSIGNAL);
 
-    close(fd);
+    nx_sock_close(fd);
 }
 
-static bool check_port_open(const char* host, uint16_t port, uint32_t timeout_ms) {
+static bool check_port_open(const char* host, const uint16_t port, const uint32_t timeout_ms) {
     struct addrinfo hints = {0};
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
@@ -490,16 +632,15 @@ static bool check_port_open(const char* host, uint16_t port, uint32_t timeout_ms
         return false;
     }
 
-    int fd = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+    const int fd = (int)socket(res->ai_family, res->ai_socktype, res->ai_protocol);
     if (fd < 0) {
         freeaddrinfo(res);
         return false;
     }
 
-    int flags = fcntl(fd, F_GETFL, 0);
-    fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+    nx_sock_set_nonblocking(fd);
 
-    int rc = connect(fd, res->ai_addr, res->ai_addrlen);
+    int rc = connect(fd, res->ai_addr, (socklen_t)res->ai_addrlen);
     freeaddrinfo(res);
 
     if (rc == 0) {
@@ -507,24 +648,24 @@ static bool check_port_open(const char* host, uint16_t port, uint32_t timeout_ms
         return true;
     }
 
-    if (errno != EINPROGRESS) {
-        close(fd);
+    if (!nx_sock_connect_pending()) {
+        nx_sock_close(fd);
         return false;
     }
 
     struct pollfd pfd = { .fd = fd, .events = POLLOUT };
-    rc = poll(&pfd, 1, (int)timeout_ms);
+    rc = nx_poll(&pfd, 1, (int)timeout_ms);
 
     if (rc <= 0) {
-        close(fd);
+        nx_sock_close(fd);
         return false;
     }
 
     int err = 0;
     socklen_t len = sizeof(err);
-    getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len);
+    getsockopt(fd, SOL_SOCKET, SO_ERROR, (void*)&err, &len);
     if (err != 0) {
-        close(fd);
+        nx_sock_close(fd);
         return false;
     }
 
@@ -567,7 +708,7 @@ static void* port_check_worker(void* arg) {
     port_check_work_t* work = (port_check_work_t*)arg;
     for (;;) {
         pthread_mutex_lock(&work->lock);
-        size_t i = work->next++;
+        const size_t i = work->next++;
         pthread_mutex_unlock(&work->lock);
         if (i >= work->ctx->count) return NULL;
         work->results[i] = check_port_open(work->ctx->hosts[i], work->ctx->ports[i],
@@ -586,7 +727,7 @@ static void* port_check_thread(void* arg) {
     port_check_work_t work = { .ctx = ctx, .results = results, .next = 0 };
     pthread_mutex_init(&work.lock, NULL);
 
-    size_t worker_count = ctx->count < PORT_CHECK_MAX_WORKERS ? ctx->count : PORT_CHECK_MAX_WORKERS;
+    const size_t worker_count = ctx->count < PORT_CHECK_MAX_WORKERS ? ctx->count : PORT_CHECK_MAX_WORKERS;
     pthread_t workers[PORT_CHECK_MAX_WORKERS];
     size_t started = 0;
     while (started < worker_count
@@ -605,8 +746,8 @@ static void* port_check_thread(void* arg) {
 }
 
 static void handle_port_check(nexterm_control_plane_t* cp,
-                               Nexterm_ControlPlane_Envelope_table_t envelope) {
-    Nexterm_ControlPlane_PortCheck_table_t pc_msg =
+                               const Nexterm_ControlPlane_Envelope_table_t envelope) {
+    const Nexterm_ControlPlane_PortCheck_table_t pc_msg =
         Nexterm_ControlPlane_Envelope_port_check(envelope);
     if (!pc_msg) return;
 
@@ -629,10 +770,12 @@ static void handle_port_check(nexterm_control_plane_t* cp,
     ctx->ports = calloc(count, sizeof(uint16_t));
 
     for (size_t i = 0; i < count; i++) {
-        Nexterm_ControlPlane_PortCheckTarget_table_t t =
+        const Nexterm_ControlPlane_PortCheckTarget_table_t t =
             Nexterm_ControlPlane_PortCheckTarget_vec_at(targets, i);
-        ctx->ids[i] = strdup(Nexterm_ControlPlane_PortCheckTarget_id(t));
-        ctx->hosts[i] = strdup(Nexterm_ControlPlane_PortCheckTarget_host(t));
+        const char* id = Nexterm_ControlPlane_PortCheckTarget_id(t);
+        const char* host = Nexterm_ControlPlane_PortCheckTarget_host(t);
+        ctx->ids[i] = strdup(id ? id : "");
+        ctx->hosts[i] = strdup(host ? host : "");
         ctx->ports[i] = Nexterm_ControlPlane_PortCheckTarget_port(t);
     }
 
@@ -645,8 +788,8 @@ static void handle_port_check(nexterm_control_plane_t* cp,
 }
 
 static void handle_http_fetch(nexterm_control_plane_t* cp,
-                               Nexterm_ControlPlane_Envelope_table_t envelope) {
-    Nexterm_ControlPlane_HttpFetch_table_t fetch_msg =
+                               const Nexterm_ControlPlane_Envelope_table_t envelope) {
+    const Nexterm_ControlPlane_HttpFetch_table_t fetch_msg =
         Nexterm_ControlPlane_Envelope_http_fetch(envelope);
     if (!fetch_msg) {
         LOG_WARN("Invalid HttpFetch message");
@@ -657,10 +800,10 @@ static void handle_http_fetch(nexterm_control_plane_t* cp,
     const char* method = Nexterm_ControlPlane_HttpFetch_method(fetch_msg);
     const char* url = Nexterm_ControlPlane_HttpFetch_url(fetch_msg);
     const char* body = Nexterm_ControlPlane_HttpFetch_body(fetch_msg);
-    uint32_t timeout_ms = Nexterm_ControlPlane_HttpFetch_timeout_ms(fetch_msg);
+    const uint32_t timeout_ms = Nexterm_ControlPlane_HttpFetch_timeout_ms(fetch_msg);
     const char* trust_mode = Nexterm_ControlPlane_HttpFetch_trust_mode(fetch_msg);
     const char* trust_pins = Nexterm_ControlPlane_HttpFetch_trust_pins(fetch_msg);
-    bool trust_ca = Nexterm_ControlPlane_HttpFetch_trust_ca(fetch_msg);
+    const bool trust_ca = Nexterm_ControlPlane_HttpFetch_trust_ca(fetch_msg);
 
     if (!req_id || !method || !url) {
         LOG_WARN("HttpFetch: missing required fields");
@@ -678,7 +821,7 @@ static void handle_http_fetch(nexterm_control_plane_t* cp,
         header_names = calloc(header_count, sizeof(char*));
         header_values = calloc(header_count, sizeof(char*));
         for (size_t i = 0; i < header_count; i++) {
-            Nexterm_ControlPlane_HttpHeader_table_t h =
+            const Nexterm_ControlPlane_HttpHeader_table_t h =
                 Nexterm_ControlPlane_HttpHeader_vec_at(headers, i);
             header_names[i] = Nexterm_ControlPlane_HttpHeader_name(h);
             header_values[i] = Nexterm_ControlPlane_HttpHeader_value(h);
@@ -694,7 +837,7 @@ static void handle_http_fetch(nexterm_control_plane_t* cp,
 }
 
 static void handle_message(nexterm_control_plane_t* cp, const uint8_t* buf) {
-    Nexterm_ControlPlane_Envelope_table_t envelope = Nexterm_ControlPlane_Envelope_as_root(buf);
+    const Nexterm_ControlPlane_Envelope_table_t envelope = Nexterm_ControlPlane_Envelope_as_root(buf);
     if (!envelope) {
         LOG_WARN("Failed to parse envelope");
         return;
@@ -708,9 +851,9 @@ static void handle_message(nexterm_control_plane_t* cp, const uint8_t* buf) {
             handle_ping(cp, envelope);
             break;
         case Nexterm_ControlPlane_MessageType_Pong: {
-            Nexterm_ControlPlane_Pong_table_t pong =
+            const Nexterm_ControlPlane_Pong_table_t pong =
                 Nexterm_ControlPlane_Envelope_pong(envelope);
-            uint64_t ts = pong ? Nexterm_ControlPlane_Pong_timestamp(pong) : 0;
+            const uint64_t ts = pong ? Nexterm_ControlPlane_Pong_timestamp(pong) : 0;
             LOG_TRACE("Pong received (ts=%lu)", (unsigned long)ts);
             break;
         }
@@ -723,8 +866,14 @@ static void handle_message(nexterm_control_plane_t* cp, const uint8_t* buf) {
         case Nexterm_ControlPlane_MessageType_SessionResize:
             handle_session_resize(envelope);
             break;
-        case Nexterm_ControlPlane_MessageType_SessionJoin:
-            handle_session_join(cp, envelope);
+        case Nexterm_ControlPlane_MessageType_DisplayCapture:
+            handle_display_capture(cp, envelope);
+            break;
+        case Nexterm_ControlPlane_MessageType_InjectInput:
+            handle_inject_input(envelope);
+            break;
+        case Nexterm_ControlPlane_MessageType_ViewerAttach:
+            handle_viewer_attach(cp, envelope);
             break;
         case Nexterm_ControlPlane_MessageType_ExecCommand:
             handle_exec_command(cp, envelope);
@@ -791,10 +940,10 @@ static void* keepalive_loop(void* arg) {
     nexterm_control_plane_t* cp = (nexterm_control_plane_t*)arg;
 
     while (cp->running) {
-        struct timespec ts;
-        ts.tv_sec = cp->keepalive_interval_ms / 1000;
-        ts.tv_nsec = (cp->keepalive_interval_ms % 1000) * 1000000L;
-        nanosleep(&ts, NULL);
+        for (uint32_t waited = 0; cp->running && waited < cp->keepalive_interval_ms; waited += 100) {
+            struct timespec ts = { .tv_sec = 0, .tv_nsec = 100 * 1000000L };
+            nanosleep(&ts, NULL);
+        }
 
         if (!cp->running || !cp->connected) continue;
 
@@ -806,11 +955,11 @@ static void* keepalive_loop(void* arg) {
 }
 
 nexterm_control_plane_t* nexterm_cp_create(const char* server_host,
-                                           uint16_t server_port,
+                                           const uint16_t server_port,
                                            const char* registration_token,
-                                           bool use_tls,
+                                           const bool use_tls,
                                            const char* ca_cert_path,
-                                           bool tls_skip_verify) {
+                                           const bool tls_skip_verify) {
     nexterm_control_plane_t* cp = calloc(1, sizeof(nexterm_control_plane_t));
     if (!cp) return NULL;
 
@@ -850,6 +999,18 @@ nexterm_control_plane_t* nexterm_cp_create(const char* server_host,
     return cp;
 }
 
+static void cp_close(nexterm_control_plane_t* cp) {
+    pthread_mutex_lock(&cp->send_mutex);
+    cp->connected = false;
+    if (cp->ssl) {
+        nexterm_tls_cleanup(cp->ssl);
+        cp->ssl = NULL;
+    }
+    nx_sock_close(cp->sock_fd);
+    cp->sock_fd = -1;
+    pthread_mutex_unlock(&cp->send_mutex);
+}
+
 int nexterm_cp_start(nexterm_control_plane_t* cp) {
     LOG_INFO("Connecting to control plane at %s:%u%s",
              cp->server_host, cp->server_port,
@@ -865,9 +1026,7 @@ int nexterm_cp_start(nexterm_control_plane_t* cp) {
         cp->ssl = nexterm_tls_handshake(cp->ssl_ctx, cp->sock_fd);
         if (!cp->ssl) {
             LOG_ERROR("TLS handshake failed for control plane");
-            close(cp->sock_fd);
-            cp->sock_fd = -1;
-            return -1;
+            goto fail;
         }
     }
 
@@ -875,54 +1034,45 @@ int nexterm_cp_start(nexterm_control_plane_t* cp) {
 
     if (send_engine_hello(cp) != 0) {
         LOG_ERROR("Failed to send EngineHello");
-        close(cp->sock_fd);
-        cp->sock_fd = -1;
-        cp->running = false;
-        return -1;
+        goto fail;
     }
 
     if (pthread_create(&cp->read_thread, NULL, read_loop, cp) != 0) {
         LOG_ERROR("Failed to start read thread");
-        close(cp->sock_fd);
-        cp->sock_fd = -1;
-        cp->running = false;
-        return -1;
+        goto fail;
     }
 
     if (pthread_create(&cp->keepalive_thread, NULL, keepalive_loop, cp) != 0) {
         LOG_ERROR("Failed to start keepalive thread");
         cp->running = false;
+        nx_sock_shutdown(cp->sock_fd);
         pthread_join(cp->read_thread, NULL);
-        close(cp->sock_fd);
-        cp->sock_fd = -1;
-        return -1;
+        goto fail;
     }
 
+    cp->started = true;
     LOG_INFO("Control plane client started");
     return 0;
+
+fail:
+    cp->running = false;
+    cp_close(cp);
+    return -1;
 }
 
 void nexterm_cp_stop(nexterm_control_plane_t* cp) {
-    if (!cp->running) return;
+    if (!cp->started) return;
+    cp->started = false;
 
     LOG_INFO("Stopping control plane client");
     cp->running = false;
 
-    if (cp->sock_fd >= 0)
-        shutdown(cp->sock_fd, SHUT_RDWR);
+    nx_sock_shutdown(cp->sock_fd);
 
     pthread_join(cp->read_thread, NULL);
     pthread_join(cp->keepalive_thread, NULL);
 
-    if (cp->ssl) {
-        nexterm_tls_cleanup(cp->ssl);
-        cp->ssl = NULL;
-    }
-
-    if (cp->sock_fd >= 0) {
-        close(cp->sock_fd);
-        cp->sock_fd = -1;
-    }
+    cp_close(cp);
 }
 
 void nexterm_cp_destroy(nexterm_control_plane_t* cp) {
@@ -938,26 +1088,11 @@ void nexterm_cp_destroy(nexterm_control_plane_t* cp) {
     free(cp);
 }
 
-int nexterm_cp_send(nexterm_control_plane_t* cp, const uint8_t* buf, size_t len) {
-    if (!cp->connected || cp->sock_fd < 0) return -1;
-    return nexterm_send_frame_s(cp->sock_fd, cp->ssl, buf, len, &cp->send_mutex);
-}
-
 int nexterm_cp_send_session_result(nexterm_control_plane_t* cp,
                                    const char* session_id,
                                    bool success,
                                    const char* error_message,
                                    const char* connection_id) {
-    return nexterm_cp_send_session_result_meta(cp, session_id, success,
-                                               error_message, connection_id, NULL);
-}
-
-int nexterm_cp_send_session_result_meta(nexterm_control_plane_t* cp,
-                                        const char* session_id,
-                                        bool success,
-                                        const char* error_message,
-                                        const char* connection_id,
-                                        const char* metadata) {
     nexterm_peer_t* rejected = nexterm_trust_take_rejected();
 
     flatcc_builder_t builder;
@@ -983,9 +1118,6 @@ int nexterm_cp_send_session_result_meta(nexterm_control_plane_t* cp,
 
     if (connection_id)
         Nexterm_ControlPlane_SessionOpenResult_connection_id_create_str(&builder, connection_id);
-
-    if (metadata)
-        Nexterm_ControlPlane_SessionOpenResult_metadata_create_str(&builder, metadata);
 
     Nexterm_ControlPlane_Envelope_session_open_result_end(&builder);
     Nexterm_ControlPlane_Envelope_end_as_root(&builder);
@@ -1045,18 +1177,18 @@ static int cp_connect_raw(const nexterm_control_plane_t* cp, cp_raw_conn_t* c) {
     c->ssl = NULL;
     if (cp->use_tls) {
         c->ssl = nexterm_tls_handshake(cp->ssl_ctx, c->fd);
-        if (!c->ssl) { close(c->fd); return -1; }
+        if (!c->ssl) { nx_sock_close(c->fd); return -1; }
     }
     return 0;
 }
 
-static void cp_close_raw(cp_raw_conn_t* c) {
+static void cp_close_raw(const cp_raw_conn_t* c) {
     if (c->ssl) nexterm_tls_cleanup(c->ssl);
-    close(c->fd);
+    nx_sock_close(c->fd);
 }
 
-int nexterm_cp_open_data_connection(const nexterm_control_plane_t* cp,
-                                    const char* session_id) {
+static int open_data_connection(const nexterm_control_plane_t* cp,
+                                const char* session_id, const char* connection_id) {
     LOG_DEBUG("Opening data connection for session %s%s",
              session_id, cp->use_tls ? " (TLS)" : "");
 
@@ -1073,17 +1205,19 @@ int nexterm_cp_open_data_connection(const nexterm_control_plane_t* cp,
     Nexterm_ControlPlane_Envelope_msg_type_add(&builder, Nexterm_ControlPlane_MessageType_ConnectionReady);
     Nexterm_ControlPlane_Envelope_connection_ready_start(&builder);
     Nexterm_ControlPlane_ConnectionReady_session_id_create_str(&builder, session_id);
+    if (connection_id)
+        Nexterm_ControlPlane_ConnectionReady_connection_id_create_str(&builder, connection_id);
     Nexterm_ControlPlane_Envelope_connection_ready_end(&builder);
     Nexterm_ControlPlane_Envelope_end_as_root(&builder);
 
-    if (finalize_and_send(&builder, conn.fd, conn.ssl, NULL) != 0) {
+    if (finalize_and_send(&builder, conn.fd, conn.ssl) != 0) {
         LOG_ERROR("Failed to send ConnectionReady for session %s", session_id);
         cp_close_raw(&conn);
         return -1;
     }
 
     if (conn.ssl) {
-        int plain_fd = nexterm_tls_proxy_start(conn.ssl, conn.fd);
+        const int plain_fd = nexterm_tls_proxy_start(conn.ssl, conn.fd);
         if (plain_fd < 0) {
             LOG_ERROR("Failed to start TLS proxy for session %s", session_id);
             cp_close_raw(&conn);
@@ -1097,12 +1231,51 @@ int nexterm_cp_open_data_connection(const nexterm_control_plane_t* cp,
     return conn.fd;
 }
 
+int nexterm_cp_open_data_connection(const nexterm_control_plane_t* cp,
+                                    const char* session_id) {
+    return open_data_connection(cp, session_id, NULL);
+}
+
+int nexterm_cp_open_viewer_connection(const nexterm_control_plane_t* cp,
+                                      const char* session_id,
+                                      const char* viewer_id) {
+    return open_data_connection(cp, session_id, viewer_id);
+}
+
+int nexterm_cp_send_session_activity(nexterm_control_plane_t* cp,
+                                     const char* session_id,
+                                     const nexterm_cp_viewer_activity_t* viewers,
+                                     const size_t count) {
+    flatcc_builder_t builder;
+    flatcc_builder_init(&builder);
+
+    Nexterm_ControlPlane_Envelope_start_as_root(&builder);
+    Nexterm_ControlPlane_Envelope_msg_type_add(&builder, Nexterm_ControlPlane_MessageType_SessionActivity);
+
+    Nexterm_ControlPlane_Envelope_session_activity_start(&builder);
+    Nexterm_ControlPlane_SessionActivity_session_id_create_str(&builder, session_id);
+    Nexterm_ControlPlane_SessionActivity_viewers_start(&builder);
+    for (size_t i = 0; i < count; i++) {
+        Nexterm_ControlPlane_SessionActivity_viewers_push_start(&builder);
+        Nexterm_ControlPlane_ViewerActivity_viewer_id_create_str(&builder, viewers[i].viewer_id);
+        Nexterm_ControlPlane_ViewerActivity_typing_add(&builder, viewers[i].typing);
+        Nexterm_ControlPlane_ViewerActivity_input_add(&builder, viewers[i].input);
+        Nexterm_ControlPlane_ViewerActivity_active_add(&builder, viewers[i].active);
+        Nexterm_ControlPlane_SessionActivity_viewers_push_end(&builder);
+    }
+    Nexterm_ControlPlane_SessionActivity_viewers_end(&builder);
+    Nexterm_ControlPlane_Envelope_session_activity_end(&builder);
+    Nexterm_ControlPlane_Envelope_end_as_root(&builder);
+
+    return cp_send(cp, &builder);
+}
+
 int nexterm_cp_send_exec_result(nexterm_control_plane_t* cp,
                                 const char* request_id,
                                 bool success,
                                 const char* stdout_data,
                                 const char* stderr_data,
-                                int32_t exit_code,
+                                const int32_t exit_code,
                                 const char* error_message) {
     nexterm_peer_t* rejected = nexterm_trust_take_rejected();
 
@@ -1139,7 +1312,7 @@ int nexterm_cp_send_exec_batch_result(nexterm_control_plane_t* cp,
                                       bool success,
                                       const char* error_message,
                                       const exec_batch_entry_t* entries,
-                                      size_t count) {
+                                      const size_t count) {
     nexterm_peer_t* rejected = nexterm_trust_take_rejected();
 
     flatcc_builder_t builder;
@@ -1188,7 +1361,7 @@ int nexterm_cp_send_port_check_result(nexterm_control_plane_t* cp,
                                        const char* request_id,
                                        const char** ids,
                                        const bool* online,
-                                       size_t count) {
+                                       const size_t count) {
     flatcc_builder_t builder;
     flatcc_builder_init(&builder);
 
@@ -1214,14 +1387,14 @@ int nexterm_cp_send_port_check_result(nexterm_control_plane_t* cp,
     return cp_send(cp, &builder);
 }
 
-int nexterm_cp_upload_recording(nexterm_control_plane_t* cp,
+int nexterm_cp_upload_recording(const nexterm_control_plane_t* cp,
                                 const char* session_id,
                                 const char* file_path) {
     FILE* f = fopen(file_path, "rb");
     if (!f) { LOG_WARN("Recording file not found: %s", file_path); return -1; }
 
     fseek(f, 0, SEEK_END);
-    long file_size = ftell(f);
+    const long file_size = ftell(f);
     fseek(f, 0, SEEK_SET);
     if (file_size <= 0) { fclose(f); return -1; }
 
@@ -1244,7 +1417,7 @@ int nexterm_cp_upload_recording(nexterm_control_plane_t* cp,
     Nexterm_ControlPlane_Envelope_recording_upload_end(&builder);
     Nexterm_ControlPlane_Envelope_end_as_root(&builder);
 
-    if (finalize_and_send(&builder, conn.fd, conn.ssl, NULL) != 0) {
+    if (finalize_and_send(&builder, conn.fd, conn.ssl) != 0) {
         LOG_ERROR("Failed to send RecordingUpload header for session %s", session_id);
         cp_close_raw(&conn);
         fclose(f);
@@ -1256,7 +1429,7 @@ int nexterm_cp_upload_recording(nexterm_control_plane_t* cp,
     int ret = 0;
 
     while (total_sent < (size_t)file_size) {
-        size_t n = fread(buf, 1, sizeof(buf), f);
+        const size_t n = fread(buf, 1, sizeof(buf), f);
         if (n == 0) { ret = -1; break; }
         if (nexterm_write_exact_s(conn.fd, conn.ssl, buf, n) != 0) { ret = -1; break; }
         total_sent += n;

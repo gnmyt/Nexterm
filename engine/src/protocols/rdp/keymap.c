@@ -21,10 +21,10 @@
 
 #include <string.h>
 
-const guac_rdp_keymap* guac_rdp_keymap_find(const char* name) {
+const nx_rdp_keymap* nx_rdp_keymap_find(const char* name) {
 
     /* For each keymap */
-    const guac_rdp_keymap** current = GUAC_KEYMAPS;
+    const nx_rdp_keymap** current = NX_RDP_KEYMAPS;
     while (*current != NULL) {
 
         /* If name matches, done */

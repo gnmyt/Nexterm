@@ -1,7 +1,8 @@
+#include "platform.h"
 #include "ssh.h"
 #include "ssh_common.h"
 #include "control_plane.h"
-#include "io.h"
+#include "nexterm_io.h"
 #include "log.h"
 #include "session.h"
 
@@ -10,7 +11,6 @@ extern nexterm_session_manager_t g_session_manager;
 #include <libssh2.h>
 
 #include <errno.h>
-#include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,10 +22,10 @@ extern nexterm_session_manager_t g_session_manager;
 
 int nexterm_extract_jump_hosts(const nexterm_session_t* session,
                                jump_host_t* jump_hosts,
-                               int max_jump_hosts) {
+                               const int max_jump_hosts) {
     const char* count_str = nexterm_session_get_param(session, "jumpHostCount");
     if (!count_str) return 0;
-    int count = atoi(count_str);
+    int count = (int)strtol(count_str, NULL, 10);
     if (count <= 0) return 0;
     if (count > max_jump_hosts) count = max_jump_hosts;
 
@@ -40,7 +40,7 @@ int nexterm_extract_jump_hosts(const nexterm_session_t* session,
 
         snprintf(key, sizeof(key), "jumpHost%d_port", i);
         const char* port_str = nexterm_session_get_param(session, key);
-        jump_hosts[i].port = port_str ? (uint16_t)atoi(port_str) : 22;
+        jump_hosts[i].port = port_str ? (uint16_t)strtol(port_str, NULL, 10) : 22;
 
         snprintf(key, sizeof(key), "jumpHost%d_username", i);
         const char* username = nexterm_session_get_param(session, key);
@@ -63,7 +63,7 @@ typedef struct {
     nexterm_control_plane_t* cp;
 } ssh_thread_args_t;
 
-static void nanosleep_ms(unsigned int ms) {
+static void nanosleep_ms(const unsigned int ms) {
     struct timespec ts = {
         .tv_sec = ms / 1000,
         .tv_nsec = (ms % 1000) * 1000000L
@@ -72,10 +72,10 @@ static void nanosleep_ms(unsigned int ms) {
 }
 
 static int ssh_write_to_channel(LIBSSH2_CHANNEL* channel,
-                                const char* buf, size_t len) {
+                                const char* buf, const size_t len) {
     size_t written = 0;
     while (written < len) {
-        ssize_t w = libssh2_channel_write(channel, buf + written, len - written);
+        const ssize_t w = libssh2_channel_write(channel, buf + written, len - written);
         if (w == LIBSSH2_ERROR_EAGAIN) {
             nanosleep_ms(1);
             continue;
@@ -86,10 +86,10 @@ static int ssh_write_to_channel(LIBSSH2_CHANNEL* channel,
     return 0;
 }
 
-static int ssh_read_channel_to_fd(LIBSSH2_CHANNEL* channel, int fd) {
+static int ssh_read_channel_to_fd(LIBSSH2_CHANNEL* channel, const int fd) {
     char buf[SSH_READ_BUF_SIZE];
     for (;;) {
-        ssize_t n = libssh2_channel_read(channel, buf, sizeof(buf));
+        const ssize_t n = libssh2_channel_read(channel, buf, sizeof(buf));
         if (n == LIBSSH2_ERROR_EAGAIN) return 0;
         if (n < 0) return -1;
         if (n == 0) return 0;
@@ -97,10 +97,10 @@ static int ssh_read_channel_to_fd(LIBSSH2_CHANNEL* channel, int fd) {
     }
 }
 
-static void ssh_drain_channel(LIBSSH2_CHANNEL* channel, int fd) {
+static void ssh_drain_channel(LIBSSH2_CHANNEL* channel, const int fd) {
     char buf[SSH_READ_BUF_SIZE];
     for (;;) {
-        ssize_t n = libssh2_channel_read(channel, buf, sizeof(buf));
+        const ssize_t n = libssh2_channel_read(channel, buf, sizeof(buf));
         if (n <= 0) break;
         nexterm_write_exact(fd, (const uint8_t*)buf, (size_t)n);
     }
@@ -110,7 +110,7 @@ static void ssh_apply_pending_resize(nexterm_session_t* session,
                                      LIBSSH2_CHANNEL* channel) {
     uint16_t cols, rows;
     nexterm_sm_lock(&g_session_manager);
-    bool pending = session->resize_pending;
+    const bool pending = session->resize_pending;
     cols = session->pending_cols;
     rows = session->pending_rows;
     session->resize_pending = false;
@@ -118,7 +118,7 @@ static void ssh_apply_pending_resize(nexterm_session_t* session,
 
     if (!pending) return;
 
-    int rc = libssh2_channel_request_pty_size(channel, cols, rows);
+    const int rc = libssh2_channel_request_pty_size(channel, cols, rows);
     if (rc && rc != LIBSSH2_ERROR_EAGAIN)
         LOG_WARN("SSH session %s: PTY resize failed (rc=%d)", session->session_id, rc);
     else
@@ -131,7 +131,7 @@ typedef enum {
     SSH_END_DISCONNECTED,
 } ssh_end_reason_t;
 
-static ssh_end_reason_t ssh_bridge_poll(nexterm_session_t* session, int data_fd, int ssh_sock,
+static ssh_end_reason_t ssh_bridge_poll(nexterm_session_t* session, const int data_fd, const int ssh_sock,
                            LIBSSH2_CHANNEL* channel) {
     char buf[SSH_READ_BUF_SIZE];
     struct pollfd fds[2] = {
@@ -144,14 +144,14 @@ static ssh_end_reason_t ssh_bridge_poll(nexterm_session_t* session, int data_fd,
     if (ssh_read_channel_to_fd(channel, data_fd) != 0)
         return SSH_END_DISCONNECTED;
 
-    int ret = poll(fds, 2, 200);
+    const int ret = nx_poll(fds, 2, 200);
     if (ret < 0)
         return errno == EINTR ? SSH_END_CONTINUE : SSH_END_DISCONNECTED;
     if (ret == 0)
         return SSH_END_CONTINUE;
 
     if (fds[0].revents & POLLIN) {
-        ssize_t n = read(data_fd, buf, sizeof(buf));
+        const ssize_t n = nx_sock_read(data_fd, buf, sizeof(buf));
         if (n <= 0) return SSH_END_NORMAL;
         if (ssh_write_to_channel(channel, buf, (size_t)n) != 0) return SSH_END_DISCONNECTED;
     }
@@ -176,18 +176,18 @@ static ssh_end_reason_t ssh_bridge_poll(nexterm_session_t* session, int data_fd,
     return SSH_END_CONTINUE;
 }
 
-static ssh_end_reason_t ssh_bridge_data(nexterm_session_t* session, int data_fd,
-                            LIBSSH2_CHANNEL* channel, int ssh_sock) {
+static ssh_end_reason_t ssh_bridge_data(nexterm_session_t* session, const int data_fd,
+                            LIBSSH2_CHANNEL* channel, const int ssh_sock) {
     ssh_end_reason_t reason = SSH_END_NORMAL;
     while (session->state == SESSION_STATE_ACTIVE) {
-        ssh_end_reason_t r = ssh_bridge_poll(session, data_fd, ssh_sock, channel);
+        const ssh_end_reason_t r = ssh_bridge_poll(session, data_fd, ssh_sock, channel);
         if (r != SSH_END_CONTINUE) { reason = r; break; }
     }
     return reason;
 }
 
 static void* ssh_session_thread(void* arg) {
-    ssh_thread_args_t* args = (ssh_thread_args_t*)arg;
+    ssh_thread_args_t* args = arg;
     nexterm_session_t* session = args->session;
     nexterm_control_plane_t* cp = args->cp;
     int data_fd = -1;
@@ -197,7 +197,7 @@ static void* ssh_session_thread(void* arg) {
     jump_chain_t jump_chain = {0};
     ssh_end_reason_t end_reason = SSH_END_NORMAL;
 
-    session->state = SESSION_STATE_CONNECTING;
+    nexterm_session_advance(session, SESSION_STATE_PENDING, SESSION_STATE_CONNECTING);
 
     const char* username = nexterm_session_get_param(session, "username");
     const char* password = nexterm_session_get_param(session, "password");
@@ -212,7 +212,7 @@ static void* ssh_session_thread(void* arg) {
     }
 
     jump_host_t jump_hosts[MAX_JUMP_HOSTS];
-    int jump_count = nexterm_extract_jump_hosts(session, jump_hosts, MAX_JUMP_HOSTS);
+    const int jump_count = nexterm_extract_jump_hosts(session, jump_hosts, MAX_JUMP_HOSTS);
 
     LOG_INFO("SSH session %s: connecting to %s:%u as %s (jump_hosts=%d)",
              session->session_id, session->host, session->port, username, jump_count);
@@ -266,7 +266,7 @@ static void* ssh_session_thread(void* arg) {
     session->ssh_session = ssh_session;
     session->ssh_channel = channel;
     session->ssh_sock = ssh_sock;
-    session->state = SESSION_STATE_ACTIVE;
+    nexterm_session_advance(session, SESSION_STATE_CONNECTING, SESSION_STATE_ACTIVE);
     nexterm_cp_send_session_result(cp, session->session_id, true, NULL, NULL);
 
     LOG_INFO("SSH session %s active (target=%s:%d, user=%s)",
@@ -290,7 +290,7 @@ cleanup:
         end_reason == SSH_END_DISCONNECTED ? "connection lost" : "session ended");
 
     if (data_fd >= 0)
-        close(data_fd);
+        nx_sock_close(data_fd);
 
     nexterm_sm_finish(&g_session_manager, sid);
 
@@ -317,13 +317,13 @@ int nexterm_ssh_start(nexterm_session_t* session,
     return 0;
 }
 
-void nexterm_ssh_resize(nexterm_session_t* session,
-                        uint16_t cols, uint16_t rows) {
+void nexterm_ssh_resize(const nexterm_session_t* session,
+                        const uint16_t cols, const uint16_t rows) {
     nexterm_sm_request_resize(&g_session_manager, session->session_id, cols, rows);
 }
 
 static void* tunnel_session_thread(void* arg) {
-    ssh_thread_args_t* args = (ssh_thread_args_t*)arg;
+    ssh_thread_args_t* args = arg;
     nexterm_session_t* session = args->session;
     nexterm_control_plane_t* cp = args->cp;
     int data_fd = -1;
@@ -332,7 +332,7 @@ static void* tunnel_session_thread(void* arg) {
     LIBSSH2_CHANNEL* channel = NULL;
     jump_chain_t jump_chain = {0};
 
-    session->state = SESSION_STATE_CONNECTING;
+    nexterm_session_advance(session, SESSION_STATE_PENDING, SESSION_STATE_CONNECTING);
 
     const char* username = nexterm_session_get_param(session, "username");
     const char* password = nexterm_session_get_param(session, "password");
@@ -355,7 +355,7 @@ static void* tunnel_session_thread(void* arg) {
     }
 
     char* endptr;
-    long remote_port = strtol(remote_port_str, &endptr, 10);
+    const long remote_port = strtol(remote_port_str, &endptr, 10);
     if (*endptr != '\0' || remote_port <= 0 || remote_port > 65535) {
         nexterm_cp_send_session_result(cp, session->session_id, false, "Invalid remotePort", NULL);
         nexterm_sm_finish(&g_session_manager, session->session_id);
@@ -364,7 +364,7 @@ static void* tunnel_session_thread(void* arg) {
     }
 
     jump_host_t jump_hosts[MAX_JUMP_HOSTS];
-    int jump_count = nexterm_extract_jump_hosts(session, jump_hosts, MAX_JUMP_HOSTS);
+    const int jump_count = nexterm_extract_jump_hosts(session, jump_hosts, MAX_JUMP_HOSTS);
 
     LOG_INFO("Tunnel session %s: %s:%u -> forward to %s:%ld (jump_hosts=%d)",
              session->session_id, session->host, session->port, remote_host, remote_port, jump_count);
@@ -410,7 +410,7 @@ static void* tunnel_session_thread(void* arg) {
     session->ssh_session = ssh_session;
     session->ssh_channel = channel;
     session->ssh_sock = ssh_sock;
-    session->state = SESSION_STATE_ACTIVE;
+    nexterm_session_advance(session, SESSION_STATE_CONNECTING, SESSION_STATE_ACTIVE);
     nexterm_cp_send_session_result(cp, session->session_id, true, NULL, NULL);
 
     LOG_INFO("Tunnel session %s active (%s:%u -> %s:%ld)",
@@ -428,7 +428,7 @@ cleanup:
     nexterm_ssh_full_cleanup(ssh_session, channel, ssh_sock, &jump_chain, "Tunnel ended");
 
     if (data_fd >= 0)
-        close(data_fd);
+        nx_sock_close(data_fd);
 
     char sid[MAX_SESSION_ID_LEN];
     snprintf(sid, sizeof(sid), "%s", session->session_id);
@@ -491,7 +491,7 @@ static void exec_cmd_free(exec_cmd_args_t* args) {
 }
 
 static void* exec_command_thread(void* arg) {
-    exec_cmd_args_t* args = (exec_cmd_args_t*)arg;
+    exec_cmd_args_t* args = arg;
     int ssh_sock = -1;
     LIBSSH2_SESSION* ssh = NULL;
     LIBSSH2_CHANNEL* channel = NULL;
@@ -544,7 +544,7 @@ static void* exec_command_thread(void* arg) {
 
         libssh2_channel_close(channel);
         libssh2_channel_wait_closed(channel);
-        int exit_code = libssh2_channel_get_exit_status(channel);
+        const int exit_code = libssh2_channel_get_exit_status(channel);
 
         nexterm_cp_send_exec_result(args->cp, args->request_id, true,
                                     stdout_buf, stderr_buf, exit_code, NULL);
@@ -562,11 +562,11 @@ cleanup:
 
 int nexterm_ssh_exec_command(nexterm_control_plane_t* cp,
                              const char* request_id,
-                             const char* host, uint16_t port,
+                             const char* host, const uint16_t port,
                              const ssh_credentials_t* creds,
                              const char* command,
                              const jump_host_t* jump_hosts,
-                             int jump_count) {
+                             const int jump_count) {
     exec_cmd_args_t* args = calloc(1, sizeof(exec_cmd_args_t));
     if (!args) return -1;
 
@@ -696,7 +696,7 @@ static void exec_batch_run_one(LIBSSH2_SESSION* ssh, const char* command,
 }
 
 static void* exec_batch_thread(void* arg) {
-    exec_batch_args_t* a = (exec_batch_args_t*)arg;
+    exec_batch_args_t* a = arg;
     int ssh_sock = -1;
     LIBSSH2_SESSION* ssh = NULL;
     jump_chain_t jump_chain = {0};
@@ -758,13 +758,13 @@ static void* exec_batch_thread(void* arg) {
 
 int nexterm_ssh_exec_batch(nexterm_control_plane_t* cp,
                            const char* request_id,
-                           const char* host, uint16_t port,
+                           const char* host, const uint16_t port,
                            const ssh_credentials_t* creds,
                            const char* const* ids,
                            const char* const* commands,
-                           int command_count,
+                           const int command_count,
                            const jump_host_t* jump_hosts,
-                           int jump_count) {
+                           const int jump_count) {
     if (command_count <= 0) {
         nexterm_cp_send_exec_batch_result(cp, request_id, false,
                                           "No commands supplied", NULL, 0);

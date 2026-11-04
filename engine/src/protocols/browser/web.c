@@ -8,6 +8,7 @@
 #include <netinet/in.h>
 #include <poll.h>
 #include <signal.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,14 +22,8 @@
 #include <openssl/evp.h>
 #include <openssl/rand.h>
 
-#include <guacamole/client.h>
-#include <guacamole/protocol.h>
-#include <guacamole/socket.h>
-#include <guacamole/stream.h>
-#include <guacamole/user.h>
-
 #include "control_plane.h"
-#include "io.h"
+#include "nexterm_io.h"
 #include "log.h"
 #include "ssh.h"
 #include "ssh_common.h"
@@ -44,10 +39,8 @@
 #define WEB_SESSION_ROOT "/tmp/nexterm-web"
 #define WEB_DEFAULT_GEOMETRY "1280x720"
 
-#define WEB_PIPE_NAME "nexterm-browser"
+#define WEB_STATE_PREFIX "{\"event\":\"state\""
 #define WEB_FAVICON_PREFIX "{\"event\":\"favicon\""
-#define WEB_COMMAND_MAX 4096
-#define WEB_EVENT_MAX 8192
 #define WEB_EVENT_LINE_MAX 65536
 
 static const char* binary_path(const char* env_name, const char* fallback) {
@@ -55,9 +48,9 @@ static const char* binary_path(const char* env_name, const char* fallback) {
     return (override && *override) ? override : fallback;
 }
 
-static bool sibling_binary(const char* name, char* out, size_t out_sz) {
+static bool sibling_binary(const char* name, char* out, const size_t out_sz) {
     char self[512];
-    ssize_t len = readlink("/proc/self/exe", self, sizeof(self) - 1);
+    const ssize_t len = readlink("/proc/self/exe", self, sizeof(self) - 1);
     if (len <= 0) return false;
     self[len] = '\0';
 
@@ -138,14 +131,11 @@ typedef struct {
     char proxy_auth_header[192];
     char session_id[MAX_SESSION_ID_LEN];
 
-    struct nexterm_control_plane* cp;
-    guac_client* guac_client;
-
     pthread_mutex_t state_mutex;
-    char last_state[WEB_EVENT_MAX];
-    char* last_favicon;
+    char* sticky[2];
 
-    guac_client_join_pending_handler* prev_join_pending;
+    nexterm_web_event_sink sink;
+    void* sink_user;
 
     char event_buf[WEB_EVENT_LINE_MAX];
 
@@ -155,46 +145,10 @@ typedef struct {
     bool event_thread_active;
 
     pthread_mutex_t cmd_mutex;
-    volatile bool stop;
+    atomic_bool stop;
 
     proxy_conn_t conns[WEB_MAX_PROXY_CONNS];
 } web_ctx_t;
-
-static pthread_mutex_t g_ctx_mutex = PTHREAD_MUTEX_INITIALIZER;
-static web_ctx_t* g_contexts[WEB_VNC_PORT_MAX - WEB_VNC_PORT_MIN + 1];
-
-static void web_ctx_register(web_ctx_t* ctx) {
-    pthread_mutex_lock(&g_ctx_mutex);
-    for (size_t i = 0; i < sizeof(g_contexts) / sizeof(g_contexts[0]); i++) {
-        if (g_contexts[i]) continue;
-        g_contexts[i] = ctx;
-        break;
-    }
-    pthread_mutex_unlock(&g_ctx_mutex);
-}
-
-static void web_ctx_unregister(web_ctx_t* ctx) {
-    pthread_mutex_lock(&g_ctx_mutex);
-    for (size_t i = 0; i < sizeof(g_contexts) / sizeof(g_contexts[0]); i++) {
-        if (g_contexts[i] == ctx) g_contexts[i] = NULL;
-    }
-    pthread_mutex_unlock(&g_ctx_mutex);
-}
-
-static web_ctx_t* web_ctx_for_client(const guac_client* client) {
-    web_ctx_t* found = NULL;
-
-    pthread_mutex_lock(&g_ctx_mutex);
-    for (size_t i = 0; i < sizeof(g_contexts) / sizeof(g_contexts[0]); i++) {
-        if (g_contexts[i] && g_contexts[i]->guac_client == client) {
-            found = g_contexts[i];
-            break;
-        }
-    }
-    pthread_mutex_unlock(&g_ctx_mutex);
-
-    return found;
-}
 
 static pthread_mutex_t g_port_mutex = PTHREAD_MUTEX_INITIALIZER;
 static bool g_port_taken[WEB_VNC_PORT_MAX - WEB_VNC_PORT_MIN + 1];
@@ -206,8 +160,8 @@ static uint16_t reserve_vnc_port(void) {
     for (int i = 0; i <= WEB_VNC_PORT_MAX - WEB_VNC_PORT_MIN; i++) {
         if (g_port_taken[i]) continue;
 
-        uint16_t candidate = (uint16_t)(WEB_VNC_PORT_MIN + i);
-        int probe = socket(AF_INET, SOCK_STREAM, 0);
+        const uint16_t candidate = (uint16_t)(WEB_VNC_PORT_MIN + i);
+        const int probe = socket(AF_INET, SOCK_STREAM, 0);
         if (probe < 0) break;
 
         int one = 1;
@@ -218,7 +172,7 @@ static uint16_t reserve_vnc_port(void) {
         addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
         addr.sin_port = htons(candidate);
 
-        bool free_port = bind(probe, (struct sockaddr*)&addr, sizeof(addr)) == 0;
+        const bool free_port = bind(probe, (struct sockaddr*)&addr, sizeof(addr)) == 0;
         close(probe);
 
         if (free_port) {
@@ -232,7 +186,7 @@ static uint16_t reserve_vnc_port(void) {
     return port;
 }
 
-static void release_vnc_port(uint16_t port) {
+static void release_vnc_port(const uint16_t port) {
     if (port < WEB_VNC_PORT_MIN || port > WEB_VNC_PORT_MAX) return;
 
     pthread_mutex_lock(&g_port_mutex);
@@ -240,8 +194,8 @@ static void release_vnc_port(uint16_t port) {
     pthread_mutex_unlock(&g_port_mutex);
 }
 
-static int set_nonblocking(int fd) {
-    int flags = fcntl(fd, F_GETFL, 0);
+static int set_nonblocking(const int fd) {
+    const int flags = fcntl(fd, F_GETFL, 0);
     if (flags < 0) return -1;
     return fcntl(fd, F_SETFL, flags | O_NONBLOCK);
 }
@@ -276,7 +230,7 @@ static bool proxy_request_authorized(const proxy_conn_t* conn, const web_ctx_t* 
         cursor += 20;
         while (*cursor == ' ' || *cursor == '\t') cursor++;
 
-        size_t len = strlen(ctx->proxy_auth_header);
+        const size_t len = strlen(ctx->proxy_auth_header);
         if (strncmp(cursor, ctx->proxy_auth_header, len) != 0) return false;
 
         return cursor[len] == '\r' || cursor[len] == '\n' || cursor[len] == '\0';
@@ -302,20 +256,20 @@ static void proxy_conn_reset(proxy_conn_t* conn) {
     conn->channel_eof = false;
 }
 
-static void queue_to_client(proxy_conn_t* conn, const char* text, size_t len) {
+static void queue_to_client(proxy_conn_t* conn, const char* text, const size_t len) {
     if (conn->to_client_len + len > sizeof(conn->to_client)) return;
     memcpy(conn->to_client + conn->to_client_len, text, len);
     conn->to_client_len += len;
 }
 
-static int parse_request_head(proxy_conn_t* conn, char* out_host, size_t host_sz,
+static int parse_request_head(proxy_conn_t* conn, char* out_host, const size_t host_sz,
                               uint16_t* out_port, bool* out_is_connect) {
     char* head_end = strstr(conn->head, "\r\n\r\n");
     if (!head_end) return -1;
 
-    size_t head_size = (size_t)(head_end - conn->head) + 4;
+    const size_t head_size = (size_t)(head_end - conn->head) + 4;
     char* body = conn->head + head_size;
-    size_t body_len = conn->head_len - head_size;
+    const size_t body_len = conn->head_len - head_size;
 
     char* line_end = strstr(conn->head, "\r\n");
     if (!line_end) return -1;
@@ -364,7 +318,7 @@ static int parse_request_head(proxy_conn_t* conn, char* out_host, size_t host_sz
     }
 
     if (port_sep) {
-        int parsed = atoi(port_sep + 1);
+        const int parsed = (int)strtol(port_sep + 1, NULL, 10);
         if (parsed <= 0 || parsed > 65535) return -1;
         *out_port = (uint16_t)parsed;
     } else {
@@ -382,7 +336,7 @@ static int parse_request_head(proxy_conn_t* conn, char* out_host, size_t host_sz
     while (cursor < head_end) {
         char* next = strstr(cursor, "\r\n");
         if (!next) break;
-        size_t len = (size_t)(next - cursor);
+        const size_t len = (size_t)(next - cursor);
 
         if (len > 0 && strncasecmp(cursor, "proxy-", 6) != 0) {
             if ((size_t)written + len + 2 >= sizeof(rebuilt)) return -1;
@@ -411,14 +365,14 @@ static int parse_request_head(proxy_conn_t* conn, char* out_host, size_t host_sz
 }
 
 static int proxy_open_channel(web_ctx_t* ctx, proxy_conn_t* conn,
-                              const char* host, uint16_t port, bool is_connect) {
+                              const char* host, const uint16_t port, const bool is_connect) {
     LIBSSH2_CHANNEL* channel = NULL;
 
     for (;;) {
         channel = libssh2_channel_direct_tcpip_ex(ctx->ssh, host, port, "127.0.0.1", 0);
         if (channel) break;
 
-        int err = libssh2_session_last_errno(ctx->ssh);
+        const int err = libssh2_session_last_errno(ctx->ssh);
         if (err != LIBSSH2_ERROR_EAGAIN) {
             LOG_WARN("Web session %s: direct-tcpip to %s:%u failed (%d)",
                      ctx->session_id, host, port, err);
@@ -451,7 +405,7 @@ static int proxy_open_channel(web_ctx_t* ctx, proxy_conn_t* conn,
 }
 
 static void proxy_accept(web_ctx_t* ctx) {
-    int fd = accept(ctx->listen_fd, NULL, NULL);
+    const int fd = accept(ctx->listen_fd, NULL, NULL);
     if (fd < 0) return;
 
     for (int i = 0; i < WEB_MAX_PROXY_CONNS; i++) {
@@ -518,7 +472,7 @@ static void proxy_read_client(web_ctx_t* ctx, proxy_conn_t* conn) {
 
     if (conn->to_ssh_len > 0 || conn->client_eof) return;
 
-    ssize_t n = read(conn->fd, conn->to_ssh, sizeof(conn->to_ssh));
+    const ssize_t n = read(conn->fd, conn->to_ssh, sizeof(conn->to_ssh));
     if (n < 0) {
         if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) return;
         conn->client_eof = true;
@@ -599,7 +553,11 @@ static void* proxy_thread_main(void* arg) {
         fds[nfds].revents = 0;
         nfds++;
 
-        fds[nfds].fd = ctx->ssh_sock;
+        bool tunnelling = false;
+        for (int i = 0; i < WEB_MAX_PROXY_CONNS; i++)
+            if (ctx->conns[i].fd >= 0 && ctx->conns[i].channel) tunnelling = true;
+
+        fds[nfds].fd = tunnelling ? ctx->ssh_sock : -1;
         fds[nfds].events = POLLIN;
         fds[nfds].revents = 0;
         nfds++;
@@ -622,7 +580,7 @@ static void* proxy_thread_main(void* arg) {
             nfds++;
         }
 
-        int ret = poll(fds, nfds, 50);
+        const int ret = poll(fds, nfds, 50);
         if (ret < 0) {
             if (errno == EINTR) continue;
             break;
@@ -652,7 +610,7 @@ static void* proxy_thread_main(void* arg) {
 
             if (conn->fd < 0) continue;
 
-            bool drained = conn->to_client_off >= conn->to_client_len;
+            const bool drained = conn->to_client_off >= conn->to_client_len;
             if (conn->channel_eof && drained) proxy_conn_reset(conn);
             else if (conn->client_eof && conn->to_ssh_len == 0 && conn->channel_eof) proxy_conn_reset(conn);
         }
@@ -663,55 +621,17 @@ static void* proxy_thread_main(void* arg) {
     return NULL;
 }
 
-static void web_send_line(guac_client* client, guac_socket* socket, const char* line) {
-    guac_stream* stream = guac_client_alloc_stream(client);
-    if (!stream) return;
-
-    guac_protocol_send_pipe(socket, stream, "application/json", WEB_PIPE_NAME);
-    guac_protocol_send_blob(socket, stream, line, (int) strlen(line));
-    guac_protocol_send_end(socket, stream);
-    guac_socket_flush(socket);
-    guac_client_free_stream(client, stream);
-}
-
 static void web_send_event(web_ctx_t* ctx, const char* line) {
-    bool is_favicon = strncmp(line, WEB_FAVICON_PREFIX, sizeof(WEB_FAVICON_PREFIX) - 1) == 0;
+    const int slot = !strncmp(line, WEB_STATE_PREFIX, sizeof(WEB_STATE_PREFIX) - 1) ? 0
+        : !strncmp(line, WEB_FAVICON_PREFIX, sizeof(WEB_FAVICON_PREFIX) - 1) ? 1 : -1;
 
     pthread_mutex_lock(&ctx->state_mutex);
-    if (is_favicon) {
-        free(ctx->last_favicon);
-        ctx->last_favicon = strdup(line);
-    } else {
-        snprintf(ctx->last_state, sizeof(ctx->last_state), "%s", line);
+    if (slot >= 0) {
+        free(ctx->sticky[slot]);
+        ctx->sticky[slot] = strdup(line);
     }
+    if (ctx->sink) ctx->sink(ctx->sink_user, line, slot);
     pthread_mutex_unlock(&ctx->state_mutex);
-
-    guac_client* client = ctx->guac_client;
-    if (client) web_send_line(client, client->socket, line);
-}
-
-static int web_join_pending_handler(guac_client* client) {
-    web_ctx_t* ctx = web_ctx_for_client(client);
-    if (!ctx) return 0;
-
-    if (ctx->prev_join_pending && ctx->prev_join_pending(client)) return 1;
-
-    pthread_mutex_lock(&ctx->state_mutex);
-    char state[WEB_EVENT_MAX];
-    snprintf(state, sizeof(state), "%s", ctx->last_state);
-    char* favicon = ctx->last_favicon ? strdup(ctx->last_favicon) : NULL;
-    pthread_mutex_unlock(&ctx->state_mutex);
-
-    LOG_DEBUG("Web session %s: joining user gets state=%s favicon=%s",
-              ctx->session_id, state[0] ? "yes" : "EMPTY", favicon ? "yes" : "none");
-
-    if (state[0]) web_send_line(client, client->pending_socket, state);
-    if (favicon) {
-        web_send_line(client, client->pending_socket, favicon);
-        free(favicon);
-    }
-
-    return 0;
 }
 
 static bool web_command_allowed(const char* command) {
@@ -726,10 +646,10 @@ static bool web_command_allowed(const char* command) {
 
     if (!strncmp(command, "clipboard ", 10)) {
         const char* encoded = command + 10;
-        size_t len = strlen(encoded);
+        const size_t len = strlen(encoded);
         if (len == 0 || len > 262144) return false;
         for (size_t i = 0; i < len; i++) {
-            char c = encoded[i];
+            const char c = encoded[i];
             if (!isalnum((unsigned char) c) && c != '+' && c != '/' && c != '=') return false;
         }
         return true;
@@ -738,86 +658,15 @@ static bool web_command_allowed(const char* command) {
     return false;
 }
 
-static int web_write_command(web_ctx_t* ctx, const char* command);
-
-typedef struct {
-    web_ctx_t* ctx;
-    char data[WEB_COMMAND_MAX];
-    size_t length;
-    bool overflowed;
-} web_pipe_buffer_t;
-
-static int web_pipe_blob(guac_user* user, guac_stream* stream, void* data, int length) {
-    web_pipe_buffer_t* buffer = stream->data;
-    (void) user;
-
-    if (buffer && length > 0) {
-        if (buffer->length + (size_t) length >= sizeof(buffer->data)) buffer->overflowed = true;
-        else {
-            memcpy(buffer->data + buffer->length, data, (size_t) length);
-            buffer->length += (size_t) length;
-        }
-    }
-
-    return 0;
-}
-
-static int web_pipe_end(guac_user* user, guac_stream* stream) {
-    web_pipe_buffer_t* buffer = stream->data;
-    if (!buffer) return 0;
-
-    buffer->data[buffer->length] = '\0';
-
-    if (buffer->overflowed)
-        guac_user_log(user, GUAC_LOG_WARNING, "Browser command discarded: too long");
-    else if (!web_command_allowed(buffer->data))
-        guac_user_log(user, GUAC_LOG_WARNING, "Browser command rejected");
-    else if (web_write_command(buffer->ctx, buffer->data) != 0)
-        guac_user_log(user, GUAC_LOG_WARNING, "Browser command could not be delivered");
-
-    free(buffer);
-    stream->data = NULL;
-    return 0;
-}
-
-int nexterm_web_pipe_handler(guac_user* user, guac_stream* stream,
-                             char* mimetype, char* name) {
-    (void) mimetype;
-
-    web_ctx_t* ctx = web_ctx_for_client(user->client);
-    if (!ctx || strcmp(name, WEB_PIPE_NAME) != 0) {
-        guac_protocol_send_ack(user->socket, stream, "Unsupported pipe",
-                               GUAC_PROTOCOL_STATUS_UNSUPPORTED);
-        guac_socket_flush(user->socket);
-        return 0;
-    }
-
-    web_pipe_buffer_t* buffer = calloc(1, sizeof(web_pipe_buffer_t));
-    if (!buffer) {
-        guac_protocol_send_ack(user->socket, stream, "Out of memory",
-                               GUAC_PROTOCOL_STATUS_SERVER_ERROR);
-        guac_socket_flush(user->socket);
-        return 0;
-    }
-
-    buffer->ctx = ctx;
-    stream->data = buffer;
-    stream->blob_handler = web_pipe_blob;
-    stream->end_handler = web_pipe_end;
-
-    guac_protocol_send_ack(user->socket, stream, "OK", GUAC_PROTOCOL_STATUS_SUCCESS);
-    guac_socket_flush(user->socket);
-    return 0;
-}
-
 static void* event_thread_main(void* arg) {
     web_ctx_t* ctx = arg;
     char* buf = ctx->event_buf;
     size_t len = 0;
+    bool skipping = false;
 
     while (!ctx->stop) {
         struct pollfd pfd = {.fd = ctx->evt_fd, .events = POLLIN};
-        int ret = poll(&pfd, 1, 200);
+        const int ret = poll(&pfd, 1, 200);
         if (ret < 0) {
             if (errno == EINTR) continue;
             break;
@@ -825,7 +674,7 @@ static void* event_thread_main(void* arg) {
         if (ret == 0) continue;
         if (pfd.revents & (POLLERR | POLLNVAL)) break;
 
-        ssize_t n = read(ctx->evt_fd, buf + len, sizeof(ctx->event_buf) - len - 1);
+        const ssize_t n = read(ctx->evt_fd, buf + len, sizeof(ctx->event_buf) - len - 1);
         if (n < 0) {
             if (errno == EAGAIN || errno == EINTR) continue;
             break;
@@ -839,21 +688,25 @@ static void* event_thread_main(void* arg) {
         char* newline;
         while ((newline = strchr(start, '\n')) != NULL) {
             *newline = '\0';
-            if (*start != '\0') web_send_event(ctx, start);
+            if (skipping) skipping = false;
+            else if (*start != '\0') web_send_event(ctx, start);
             start = newline + 1;
         }
 
         len = strlen(start);
         memmove(buf, start, len + 1);
 
-        if (len >= sizeof(ctx->event_buf) - 1) len = 0;
+        if (len >= sizeof(ctx->event_buf) - 1) {
+            len = 0;
+            skipping = true;
+        }
     }
 
     return NULL;
 }
 
 static char* env_dup(const char* key, const char* value) {
-    size_t len = strlen(key) + strlen(value) + 2;
+    const size_t len = strlen(key) + strlen(value) + 2;
     char* entry = malloc(len);
     if (entry) snprintf(entry, len, "%s=%s", key, value);
     return entry;
@@ -864,7 +717,7 @@ static void env_free(char** envp) {
 }
 
 static bool user_namespaces_available(void) {
-    pid_t pid = fork();
+    const pid_t pid = fork();
     if (pid < 0) return true;
 
     if (pid == 0) _exit(unshare(CLONE_NEWUSER) == 0 ? 0 : 1);
@@ -874,7 +727,7 @@ static bool user_namespaces_available(void) {
     return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 
-static int build_browser_env(const web_ctx_t* ctx, char** envp, int max_entries) {
+static int build_browser_env(const web_ctx_t* ctx, char** envp, const int max_entries) {
     char display[16];
     snprintf(display, sizeof(display), ":%u", ctx->display_number);
 
@@ -891,12 +744,12 @@ static int build_browser_env(const web_ctx_t* ctx, char** envp, int max_entries)
         {"GSK_RENDERER", "cairo"},
     };
 
-    bool sandboxed = user_namespaces_available();
+    const bool sandboxed = user_namespaces_available();
     if (!sandboxed)
         LOG_WARN("User namespaces are unavailable, starting the browser without WebKit's sandbox");
 
     int count = 0;
-    int total = (int)(sizeof(pairs) / sizeof(pairs[0]));
+    const int total = (sizeof(pairs) / sizeof(pairs[0]));
     for (int i = 0; i < total && count < max_entries - 1; i++) {
         envp[count] = env_dup(pairs[i][0], pairs[i][1]);
         if (!envp[count]) {
@@ -919,9 +772,9 @@ static int build_browser_env(const web_ctx_t* ctx, char** envp, int max_entries)
     return 0;
 }
 
-static int wait_for_port(uint16_t port, int timeout_ms) {
+static int wait_for_port(const uint16_t port, const int timeout_ms) {
     for (int waited = 0; waited < timeout_ms; waited += 100) {
-        int fd = socket(AF_INET, SOCK_STREAM, 0);
+        const int fd = socket(AF_INET, SOCK_STREAM, 0);
         if (fd < 0) return -1;
 
         struct sockaddr_in addr = {0};
@@ -929,7 +782,7 @@ static int wait_for_port(uint16_t port, int timeout_ms) {
         addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
         addr.sin_port = htons(port);
 
-        int ok = connect(fd, (struct sockaddr*)&addr, sizeof(addr));
+        const int ok = connect(fd, (struct sockaddr*)&addr, sizeof(addr));
         close(fd);
         if (ok == 0) return 0;
 
@@ -941,8 +794,8 @@ static int wait_for_port(uint16_t port, int timeout_ms) {
 }
 
 static pid_t spawn_child(const char* const* argv, char* const* envp,
-                         int stdin_fd, int stdout_fd) {
-    pid_t pid = fork();
+                         const int stdin_fd, const int stdout_fd) {
+    const pid_t pid = fork();
     if (pid < 0) return -1;
 
     if (pid == 0) {
@@ -950,7 +803,7 @@ static pid_t spawn_child(const char* const* argv, char* const* envp,
 
         if (stdin_fd >= 0) dup2(stdin_fd, STDIN_FILENO);
         else {
-            int devnull = open("/dev/null", O_RDONLY);
+            const int devnull = open("/dev/null", O_RDONLY);
             if (devnull >= 0) dup2(devnull, STDIN_FILENO);
         }
 
@@ -965,18 +818,18 @@ static pid_t spawn_child(const char* const* argv, char* const* envp,
     return pid;
 }
 
-static void kill_group(pid_t pid, int sig) {
+static void kill_group(const pid_t pid, const int sig) {
     if (pid <= 0) return;
     kill(-pid, sig);
     kill(pid, sig);
 }
 
-static void reap_child(pid_t pid, int timeout_ms) {
+static void reap_child(const pid_t pid, const int timeout_ms) {
     if (pid <= 0) return;
 
     for (int waited = 0; waited < timeout_ms; waited += 50) {
         int status = 0;
-        pid_t done = waitpid(pid, &status, WNOHANG);
+        const pid_t done = waitpid(pid, &status, WNOHANG);
         if (done == pid || (done < 0 && errno == ECHILD)) return;
 
         struct timespec delay = {.tv_sec = 0, .tv_nsec = 50 * 1000 * 1000};
@@ -1004,7 +857,6 @@ static void web_ctx_free(web_ctx_t* ctx) {
     if (!ctx) return;
 
     ctx->stop = true;
-    web_ctx_unregister(ctx);
 
     pthread_mutex_lock(&ctx->cmd_mutex);
     if (ctx->cmd_fd >= 0) {
@@ -1032,7 +884,8 @@ static void web_ctx_free(web_ctx_t* ctx) {
 
     if (ctx->base_dir[0]) remove_tree(ctx->base_dir);
 
-    free(ctx->last_favicon);
+    free(ctx->sticky[0]);
+    free(ctx->sticky[1]);
     pthread_mutex_destroy(&ctx->cmd_mutex);
     pthread_mutex_destroy(&ctx->state_mutex);
     free(ctx);
@@ -1048,7 +901,6 @@ int nexterm_web_prepare(nexterm_session_t* session,
         return -1;
     }
 
-    ctx->cp = cp;
     ctx->ssh_sock = -1;
     ctx->listen_fd = -1;
     ctx->cmd_fd = -1;
@@ -1074,7 +926,7 @@ int nexterm_web_prepare(nexterm_session_t* session,
     }
 
     jump_host_t jump_hosts[MAX_JUMP_HOSTS];
-    int jump_count = nexterm_extract_jump_hosts(session, jump_hosts, MAX_JUMP_HOSTS);
+    const int jump_count = nexterm_extract_jump_hosts(session, jump_hosts, MAX_JUMP_HOSTS);
 
     nexterm_trust_t trust;
     nexterm_trust_from_session(session, &trust);
@@ -1295,7 +1147,6 @@ int nexterm_web_prepare(nexterm_session_t* session,
     }
     ctx->event_thread_active = true;
 
-    web_ctx_register(ctx);
     session->web_ctx = ctx;
     *out_vnc_port = ctx->vnc_port;
 
@@ -1305,33 +1156,23 @@ int nexterm_web_prepare(nexterm_session_t* session,
     return 0;
 }
 
-void nexterm_web_attach_client(nexterm_session_t* session, guac_client* client) {
+void nexterm_web_attach_sink(const nexterm_session_t* session, const nexterm_web_event_sink sink, void* user) {
     web_ctx_t* ctx = session->web_ctx;
     if (!ctx) return;
 
-    ctx->guac_client = client;
-    ctx->prev_join_pending = client->join_pending_handler;
-    client->join_pending_handler = web_join_pending_handler;
+    pthread_mutex_lock(&ctx->state_mutex);
+    ctx->sink = sink;
+    ctx->sink_user = user;
+    for (int slot = 0; sink && slot < 2; slot++)
+        if (ctx->sticky[slot]) sink(user, ctx->sticky[slot], slot);
+    pthread_mutex_unlock(&ctx->state_mutex);
 }
 
-void nexterm_web_teardown(nexterm_session_t* session) {
+int nexterm_web_command(const nexterm_session_t* session, const char* command) {
     web_ctx_t* ctx = session->web_ctx;
-    if (!ctx) return;
+    if (!ctx || !command || !web_command_allowed(command)) return -1;
 
-    session->web_ctx = NULL;
-    LOG_INFO("Web session %s tearing down browser stack", ctx->session_id);
-    web_ctx_free(ctx);
-}
-
-static int web_write_command(web_ctx_t* ctx, const char* command) {
-    if (!ctx || !command) return -1;
-
-    if (strpbrk(command, "\r\n") != NULL) {
-        LOG_WARN("Web session %s: rejected a command containing a newline", ctx->session_id);
-        return -1;
-    }
-
-    size_t len = strlen(command);
+    const size_t len = strlen(command);
     char line[4096];
     if (len + 2 > sizeof(line)) return -1;
 
@@ -1345,4 +1186,13 @@ static int web_write_command(web_ctx_t* ctx, const char* command) {
     pthread_mutex_unlock(&ctx->cmd_mutex);
 
     return result;
+}
+
+void nexterm_web_teardown(nexterm_session_t* session) {
+    web_ctx_t* ctx = session->web_ctx;
+    if (!ctx) return;
+
+    session->web_ctx = NULL;
+    LOG_INFO("Web session %s tearing down browser stack", ctx->session_id);
+    web_ctx_free(ctx);
 }

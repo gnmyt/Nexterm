@@ -1,6 +1,7 @@
 #ifndef NEXTERM_CONTROL_PLANE_H
 #define NEXTERM_CONTROL_PLANE_H
 
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <pthread.h>
@@ -12,8 +13,9 @@ struct nexterm_peer;
 
 typedef struct nexterm_control_plane {
     int sock_fd;
-    bool connected;
-    bool running;
+    atomic_bool connected;
+    atomic_bool running;
+    bool started;
 
     char* server_host;
     uint16_t server_port;
@@ -45,20 +47,11 @@ void nexterm_cp_stop(nexterm_control_plane_t* cp);
 
 void nexterm_cp_destroy(nexterm_control_plane_t* cp);
 
-int nexterm_cp_send(nexterm_control_plane_t* cp, const uint8_t* buf, size_t len);
-
 int nexterm_cp_send_session_result(nexterm_control_plane_t* cp,
                                    const char* session_id,
                                    bool success,
                                    const char* error_message,
                                    const char* connection_id);
-
-int nexterm_cp_send_session_result_meta(nexterm_control_plane_t* cp,
-                                        const char* session_id,
-                                        bool success,
-                                        const char* error_message,
-                                        const char* connection_id,
-                                        const char* metadata);
 
 int nexterm_cp_send_session_closed(nexterm_control_plane_t* cp,
                                     const char* session_id,
@@ -71,6 +64,22 @@ int nexterm_cp_send_connection_error(nexterm_control_plane_t* cp,
 
 int nexterm_cp_open_data_connection(const nexterm_control_plane_t* cp,
                                     const char* session_id);
+
+int nexterm_cp_open_viewer_connection(const nexterm_control_plane_t* cp,
+                                      const char* session_id,
+                                      const char* viewer_id);
+
+typedef struct {
+    const char* viewer_id;
+    bool typing;
+    bool input;
+    bool active;
+} nexterm_cp_viewer_activity_t;
+
+int nexterm_cp_send_session_activity(nexterm_control_plane_t* cp,
+                                     const char* session_id,
+                                     const nexterm_cp_viewer_activity_t* viewers,
+                                     size_t count);
 
 int nexterm_cp_send_exec_result(nexterm_control_plane_t* cp,
                                 const char* request_id,
@@ -102,7 +111,7 @@ int nexterm_cp_send_exec_batch_result(nexterm_control_plane_t* cp,
                                       const exec_batch_entry_t* entries,
                                       size_t count);
 
-int nexterm_cp_upload_recording(nexterm_control_plane_t* cp,
+int nexterm_cp_upload_recording(const nexterm_control_plane_t* cp,
                                 const char* session_id,
                                 const char* file_path);
 

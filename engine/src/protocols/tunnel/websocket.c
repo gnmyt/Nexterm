@@ -1,27 +1,24 @@
+#include "platform.h"
 #include "websocket.h"
 #include "control_plane.h"
-#include "io.h"
+#include "nexterm_io.h"
 #include "log.h"
 #include "trust.h"
 #include "session.h"
 
 extern nexterm_session_manager_t g_session_manager;
 
-#include <arpa/inet.h>
 #include <errno.h>
-#include <netdb.h>
 #include <openssl/bio.h>
 #include <openssl/err.h>
 #include <openssl/rand.h>
 #include <openssl/ssl.h>
-#include <poll.h>
 #include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
 #include <unistd.h>
 
 #define WS_BUF_SIZE 65536
@@ -32,7 +29,7 @@ typedef struct {
     nexterm_control_plane_t* cp;
 } ws_thread_args_t;
 
-static void base64_encode(const unsigned char* in, size_t in_len, char* out, size_t out_size) {
+static void base64_encode(const unsigned char* in, const size_t in_len, char* out, const size_t out_size) {
     BIO* b64 = BIO_new(BIO_f_base64());
     BIO* mem = BIO_new(BIO_s_mem());
     b64 = BIO_push(b64, mem);
@@ -41,15 +38,15 @@ static void base64_encode(const unsigned char* in, size_t in_len, char* out, siz
     (void)BIO_flush(b64);
     BUF_MEM* bptr;
     BIO_get_mem_ptr(b64, &bptr);
-    size_t copy_len = bptr->length < out_size - 1 ? bptr->length : out_size - 1;
+    const size_t copy_len = bptr->length < out_size - 1 ? bptr->length : out_size - 1;
     memcpy(out, bptr->data, copy_len);
     out[copy_len] = '\0';
     BIO_free_all(b64);
 }
 
-static int parse_url(const char* url, char* host, size_t host_len,
-                     char* port, size_t port_len,
-                     char* path, size_t path_len,
+static int parse_url(const char* url, char* host, const size_t host_len,
+                     char* port, const size_t port_len,
+                     char* path, const size_t path_len,
                      bool* use_tls) {
     *use_tls = false;
     const char* p = url;
@@ -91,18 +88,18 @@ static int parse_url(const char* url, char* host, size_t host_len,
     return 0;
 }
 
-static int ssl_write_all(SSL* ssl, const void* buf, size_t len) {
+static int ssl_write_all(SSL* ssl, const void* buf, const size_t len) {
     size_t total = 0;
     while (total < len) {
-        int n = SSL_write(ssl, (const char*)buf + total, (int)(len - total));
+        const int n = SSL_write(ssl, (const char*)buf + total, (int)(len - total));
         if (n <= 0) return -1;
         total += (size_t)n;
     }
     return 0;
 }
 
-static int plain_write_all(int fd, const void* buf, size_t len) {
-    return nexterm_write_exact(fd, (const uint8_t*)buf, len);
+static int plain_write_all(const int fd, const void* buf, const size_t len) {
+    return nexterm_write_exact(fd, buf, len);
 }
 
 typedef struct {
@@ -111,20 +108,20 @@ typedef struct {
     bool tls;
 } ws_conn_t;
 
-static int ws_write(ws_conn_t* c, const void* buf, size_t len) {
+static int ws_write(const ws_conn_t* c, const void* buf, const size_t len) {
     return c->tls ? ssl_write_all(c->ssl, buf, len) : plain_write_all(c->fd, buf, len);
 }
 
-static int ws_read(ws_conn_t* c, void* buf, size_t len) {
+static int ws_read(const ws_conn_t* c, void* buf, const size_t len) {
     if (c->tls)
         return SSL_read(c->ssl, buf, (int)len);
     else {
-        ssize_t n = read(c->fd, buf, len);
+        const ssize_t n = nx_sock_read(c->fd, buf, len);
         return (int)n;
     }
 }
 
-static int ws_send_frame(ws_conn_t* c, int opcode, const uint8_t* data, size_t len, bool mask) {
+static int ws_send_frame(ws_conn_t* c, const int opcode, const uint8_t* data, const size_t len, const bool mask) {
     uint8_t header[14];
     size_t hlen = 0;
 
@@ -160,7 +157,7 @@ static int ws_send_frame(ws_conn_t* c, int opcode, const uint8_t* data, size_t l
             if (!masked) return -1;
             for (size_t i = 0; i < len; i++)
                 masked[i] = data[i] ^ mask_key[i % 4];
-            int ret = ws_write(c, masked, len);
+            const int ret = ws_write(c, masked, len);
             free(masked);
             return ret;
         } else {
@@ -180,13 +177,13 @@ typedef struct {
 
 static int ws_read_frame(ws_conn_t* c, ws_frame_t* frame) {
     uint8_t h[2];
-    int n = ws_read(c, h, 2);
+    const int n = ws_read(c, h, 2);
     if (n <= 0) return -1;
     if (n < 2) return -1;
 
     frame->fin = (h[0] & 0x80) != 0;
     frame->opcode = h[0] & 0x0F;
-    bool masked = (h[1] & 0x80) != 0;
+    const bool masked = (h[1] & 0x80) != 0;
     uint64_t payload_len = h[1] & 0x7F;
 
     if (payload_len == 126) {
@@ -217,7 +214,7 @@ static int ws_read_frame(ws_conn_t* c, ws_frame_t* frame) {
 
         size_t total = 0;
         while (total < (size_t)payload_len) {
-            int r = ws_read(c, frame->payload + total, (size_t)payload_len - total);
+            const int r = ws_read(c, frame->payload + total, (size_t)payload_len - total);
             if (r <= 0) { free(frame->payload); return -1; }
             total += (size_t)r;
         }
@@ -275,7 +272,7 @@ static int ws_handshake(ws_conn_t* c, const char* host, const char* port,
     bool header_done = false;
 
     while (!header_done && resp_len < sizeof(response) - 1) {
-        int r = ws_read(c, response + resp_len, 1);
+        const int r = ws_read(c, response + resp_len, 1);
         if (r <= 0) {
             LOG_ERROR("WebSocket handshake read failed for session %s", session->session_id);
             return -1;
@@ -298,7 +295,7 @@ static int ws_handshake(ws_conn_t* c, const char* host, const char* port,
 }
 
 static void* websocket_session_thread(void* arg) {
-    ws_thread_args_t* args = (ws_thread_args_t*)arg;
+    ws_thread_args_t* args = arg;
     nexterm_session_t* session = args->session;
     nexterm_control_plane_t* cp = args->cp;
 
@@ -327,9 +324,9 @@ static void* websocket_session_thread(void* arg) {
         return NULL;
     }
 
-    session->state = SESSION_STATE_CONNECTING;
+    nexterm_session_advance(session, SESSION_STATE_PENDING, SESSION_STATE_CONNECTING);
 
-    int sock = nexterm_tcp_connect(host, (uint16_t)atoi(port_str));
+    const int sock = nexterm_tcp_connect(host, (uint16_t)strtol(port_str, NULL, 10));
     if (sock < 0) {
         nexterm_cp_send_session_result(cp, session->session_id, false,
                                        "Failed to connect to WebSocket server", NULL);
@@ -345,7 +342,7 @@ static void* websocket_session_thread(void* arg) {
         ssl_ctx = SSL_CTX_new(TLS_client_method());
         if (!ssl_ctx) {
             LOG_ERROR("WebSocket session %s: SSL_CTX_new failed", session->session_id);
-            close(sock);
+            nx_sock_close(sock);
             nexterm_cp_send_session_result(cp, session->session_id, false,
                                            "TLS initialization failed", NULL);
             nexterm_sm_finish(&g_session_manager, session->session_id);
@@ -354,7 +351,7 @@ static void* websocket_session_thread(void* arg) {
         }
 
         nexterm_tls_trust_t tls_trust = {
-            .trust = &trust, .host = host, .port = (uint16_t)atoi(port_str),
+            .trust = &trust, .host = host, .port = (uint16_t)strtol(port_str, NULL, 10),
         };
         nexterm_trust_install_tls(ssl_ctx, &tls_trust);
 
@@ -366,7 +363,7 @@ static void* websocket_session_thread(void* arg) {
             LOG_ERROR("WebSocket session %s: SSL handshake failed", session->session_id);
             SSL_free(conn.ssl);
             SSL_CTX_free(ssl_ctx);
-            close(sock);
+            nx_sock_close(sock);
             nexterm_cp_send_session_result(cp, session->session_id, false,
                                            "TLS handshake failed", NULL);
             nexterm_sm_finish(&g_session_manager, session->session_id);
@@ -377,7 +374,7 @@ static void* websocket_session_thread(void* arg) {
 
     if (ws_handshake(&conn, host, port_str, path, session) != 0) {
         if (conn.tls) { SSL_shutdown(conn.ssl); SSL_free(conn.ssl); SSL_CTX_free(ssl_ctx); }
-        close(sock);
+        nx_sock_close(sock);
         nexterm_cp_send_session_result(cp, session->session_id, false,
                                        "WebSocket handshake failed", NULL);
         nexterm_sm_finish(&g_session_manager, session->session_id);
@@ -385,10 +382,10 @@ static void* websocket_session_thread(void* arg) {
         return NULL;
     }
 
-    int data_fd = nexterm_cp_open_data_connection(cp, session->session_id);
+    const int data_fd = nexterm_cp_open_data_connection(cp, session->session_id);
     if (data_fd < 0) {
         if (conn.tls) { SSL_shutdown(conn.ssl); SSL_free(conn.ssl); SSL_CTX_free(ssl_ctx); }
-        close(sock);
+        nx_sock_close(sock);
         nexterm_cp_send_session_result(cp, session->session_id, false,
                                        "Failed to open data connection", NULL);
         nexterm_sm_finish(&g_session_manager, session->session_id);
@@ -397,15 +394,15 @@ static void* websocket_session_thread(void* arg) {
     }
     session->data_fd = data_fd;
 
-    session->state = SESSION_STATE_ACTIVE;
+    nexterm_session_advance(session, SESSION_STATE_CONNECTING, SESSION_STATE_ACTIVE);
     nexterm_cp_send_session_result(cp, session->session_id, true, NULL, NULL);
 
     LOG_INFO("WebSocket session %s active: %s", session->session_id, url);
 
     uint8_t buf[WS_BUF_SIZE];
-    bool running = true;
+    const bool running = true;
 
-    int ws_fd = sock;
+    const int ws_fd = sock;
     int ssl_pending;
 
     while (running && session->state == SESSION_STATE_ACTIVE) {
@@ -416,16 +413,16 @@ static void* websocket_session_thread(void* arg) {
         fds[1].events = POLLIN;
 
         ssl_pending = conn.tls ? SSL_pending(conn.ssl) : 0;
-        int timeout = ssl_pending > 0 ? 0 : 200;
+        const int timeout = ssl_pending > 0 ? 0 : 200;
 
-        int ret = poll(fds, 2, timeout);
+        const int ret = nx_poll(fds, 2, timeout);
         if (ret < 0) {
             if (errno == EINTR) continue;
             break;
         }
 
         if (fds[0].revents & POLLIN) {
-            ssize_t n = read(data_fd, buf, sizeof(buf));
+            const ssize_t n = nx_sock_read(data_fd, buf, sizeof(buf));
             if (n <= 0) break;
             if (ws_send_frame(&conn, 0x01, buf, (size_t)n, true) != 0) break;
         }
@@ -463,8 +460,8 @@ static void* websocket_session_thread(void* arg) {
         SSL_free(conn.ssl);
         SSL_CTX_free(ssl_ctx);
     }
-    close(sock);
-    close(data_fd);
+    nx_sock_close(sock);
+    nx_sock_close(data_fd);
     session->data_fd = -1;
 
     char sid[MAX_SESSION_ID_LEN];

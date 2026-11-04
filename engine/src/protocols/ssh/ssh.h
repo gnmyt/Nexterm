@@ -18,7 +18,7 @@ typedef struct {
 int nexterm_ssh_start(nexterm_session_t* session,
                       struct nexterm_control_plane* cp);
 
-void nexterm_ssh_resize(nexterm_session_t* session,
+void nexterm_ssh_resize(const nexterm_session_t* session,
                         uint16_t cols, uint16_t rows);
 
 int nexterm_tunnel_start(nexterm_session_t* session,

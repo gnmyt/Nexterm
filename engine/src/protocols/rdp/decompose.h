@@ -17,10 +17,9 @@
  * under the License.
  */
 
-#ifndef GUAC_RDP_DECOMPOSE_H
-#define GUAC_RDP_DECOMPOSE_H
+#ifndef NX_RDP_DECOMPOSE_H
+#define NX_RDP_DECOMPOSE_H
 
-#include "config.h"
 #include "keyboard.h"
 
 /**
@@ -34,7 +33,7 @@
  * (`) and the base key "o". May it rest in peace.
  *
  * @param keyboard
- *     The guac_rdp_keyboard associated with the current RDP session.
+ *     The nx_rdp_keyboard associated with the current RDP session.
  *
  * @param keysym
  *     The keysym being pressed.
@@ -44,7 +43,7 @@
  *     server as a pair of key events (the dead key and base key), non-zero
  *     otherwise.
  */
-int guac_rdp_decompose_keysym(guac_rdp_keyboard* keyboard, int keysym);
+int nx_rdp_decompose_keysym(nx_rdp_keyboard* keyboard, int keysym);
 
 #endif
 

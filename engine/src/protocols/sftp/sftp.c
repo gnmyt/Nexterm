@@ -1,9 +1,10 @@
+#include "platform.h"
 #include "sftp.h"
 #include "ssh.h"
 #include "ssh_common.h"
 #include "control_plane.h"
 #include "file_proto.h"
-#include "io.h"
+#include "nexterm_io.h"
 #include "log.h"
 #include "thumbnail.h"
 
@@ -15,7 +16,6 @@ extern nexterm_session_manager_t g_session_manager;
 #include "sftp_protocol_reader.h"
 
 #include <errno.h>
-#include <poll.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,7 +30,7 @@ typedef struct {
     nexterm_control_plane_t* cp;
 } sftp_thread_args_t;
 
-static const char* sftp_strerror(unsigned long err) {
+static const char* sftp_strerror(const unsigned long err) {
     switch (err) {
         case LIBSSH2_FX_NO_SUCH_FILE:       return "Path does not exist";
         case LIBSSH2_FX_PERMISSION_DENIED:   return "Permission denied";
@@ -45,25 +45,25 @@ static const char* sftp_strerror(unsigned long err) {
     }
 }
 
-static void send_sftp_error(LIBSSH2_SFTP* sftp, int fd, uint32_t rid) {
-    unsigned long e = libssh2_sftp_last_error(sftp);
+static void send_sftp_error(LIBSSH2_SFTP* sftp, const int fd, const uint32_t rid) {
+    const unsigned long e = libssh2_sftp_last_error(sftp);
     fp_send_error(fd, rid, sftp_strerror(e), (int32_t)e);
 }
 
-static void append_capped(char* dst, size_t cap, size_t* len,
-                          const char* src, size_t n) {
+static void append_capped(char* dst, const size_t cap, size_t* len,
+                          const char* src, const size_t n) {
     if (*len + 1 >= cap) return;
-    size_t remaining = cap - 1 - *len;
-    size_t copy = (n <= remaining) ? n : remaining;
+    const size_t remaining = cap - 1 - *len;
+    const size_t copy = (n <= remaining) ? n : remaining;
     memcpy(dst + *len, src, copy);
     *len += copy;
 }
 
 static int exec_command(LIBSSH2_SESSION* ssh, const char* cmd,
                         const char* stdin_data,
-                        char* out, size_t out_sz,
-                        char* err_buf, size_t err_sz,
-                        int* exit_code, uint32_t timeout_ms,
+                        char* out, const size_t out_sz,
+                        char* err_buf, const size_t err_sz,
+                        int* exit_code, const uint32_t timeout_ms,
                         bool* timed_out) {
     LIBSSH2_CHANNEL* ch = libssh2_channel_open_session(ssh);
     if (!ch) return -1;
@@ -77,7 +77,7 @@ static int exec_command(LIBSSH2_SESSION* ssh, const char* cmd,
     if (stdin_data && *stdin_data) {
         size_t total = strlen(stdin_data), written = 0;
         while (written < total) {
-            ssize_t n = libssh2_channel_write(ch, stdin_data + written, total - written);
+            const ssize_t n = libssh2_channel_write(ch, stdin_data + written, total - written);
             if (n <= 0) {
                 libssh2_channel_close(ch);
                 libssh2_channel_free(ch);
@@ -101,7 +101,7 @@ static int exec_command(LIBSSH2_SESSION* ssh, const char* cmd,
 
         for (int stream = 0; stream <= 1 && !failed; stream++) {
             for (;;) {
-                ssize_t n = stream
+                const ssize_t n = stream
                     ? libssh2_channel_read_stderr(ch, tmp, sizeof(tmp))
                     : libssh2_channel_read(ch, tmp, sizeof(tmp));
                 if (n > 0) {
@@ -140,7 +140,7 @@ static int exec_command(LIBSSH2_SESSION* ssh, const char* cmd,
 
 #define SFTP_RMDIR_MAX_DEPTH 64
 
-static int recursive_rmdir_depth(LIBSSH2_SFTP* sftp, const char* path, int depth) {
+static int recursive_rmdir_depth(LIBSSH2_SFTP* sftp, const char* path, const int depth) {
     if (depth > SFTP_RMDIR_MAX_DEPTH) {
         LOG_WARN("SFTP: recursive delete exceeded max depth at %s", path);
         return -1;
@@ -175,7 +175,7 @@ static int recursive_rmdir(LIBSSH2_SFTP* sftp, const char* path) {
 }
 
 static void search_list_level(LIBSSH2_SFTP* sftp, const char* base,
-                              const char* search_term, bool inside,
+                              const char* search_term, const bool inside,
                               fp_search_t* ctx) {
     LIBSSH2_SFTP_HANDLE* dir = libssh2_sftp_opendir(sftp, base);
     if (!dir) return;
@@ -203,7 +203,7 @@ static void search_list_level(LIBSSH2_SFTP* sftp, const char* base,
     libssh2_sftp_closedir(dir);
 }
 
-static void handle_list_dir(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
+static void handle_list_dir(LIBSSH2_SFTP* sftp, const int fd, const uint32_t rid,
                             const char* path) {
     LIBSSH2_SFTP_HANDLE* dir = libssh2_sftp_opendir(sftp, path);
     if (!dir) {
@@ -231,14 +231,14 @@ static void handle_list_dir(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
     fp_entries_free(&entries);
 }
 
-static void shell_escape_path(const char* path, char* escaped, size_t escaped_sz) {
+static void shell_escape_path(const char* path, char* escaped, const size_t escaped_sz) {
     if (escaped_sz < 6) {
         escaped[0] = '\0';
         return;
     }
     size_t ei = 0;
     size_t pi = 0;
-    size_t path_len = strlen(path);
+    const size_t path_len = strlen(path);
     escaped[ei++] = '\'';
     while (pi < path_len && ei + 5 < escaped_sz) {
         if (path[pi] == '\'') {
@@ -256,8 +256,8 @@ static void shell_escape_path(const char* path, char* escaped, size_t escaped_sz
 }
 
 static void stat_get_owner_group(LIBSSH2_SESSION* ssh, const char* path,
-                                  char* owner, size_t owner_sz,
-                                  char* group, size_t group_sz) {
+                                  char* owner, const size_t owner_sz,
+                                  char* group, const size_t group_sz) {
     owner[0] = '\0';
     group[0] = '\0';
 
@@ -274,7 +274,7 @@ static void stat_get_owner_group(LIBSSH2_SESSION* ssh, const char* path,
     if (exec_command(ssh, cmd, NULL, out, sizeof(out), err, sizeof(err), &ec, 30000, &timed_out) != 0)
         return;
 
-    size_t len = strlen(out);
+    const size_t len = strlen(out);
     if (len > 0 && out[len - 1] == '\n') out[len - 1] = '\0';
 
     char* colon = strchr(out, ':');
@@ -286,7 +286,7 @@ static void stat_get_owner_group(LIBSSH2_SESSION* ssh, const char* path,
 }
 
 static void handle_stat(LIBSSH2_SFTP* sftp, LIBSSH2_SESSION* ssh,
-                        int fd, uint32_t rid, const char* path) {
+                        const int fd, const uint32_t rid, const char* path) {
     LIBSSH2_SFTP_ATTRIBUTES attrs;
     if (libssh2_sftp_stat(sftp, path, &attrs) != 0) {
         send_sftp_error(sftp, fd, rid);
@@ -308,7 +308,7 @@ static void handle_stat(LIBSSH2_SFTP* sftp, LIBSSH2_SESSION* ssh,
     fp_send_stat(fd, rid, &st);
 }
 
-static void handle_mkdir(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
+static void handle_mkdir(LIBSSH2_SFTP* sftp, const int fd, const uint32_t rid,
                          const char* path) {
     if (libssh2_sftp_mkdir(sftp, path, 0755) != 0)
         send_sftp_error(sftp, fd, rid);
@@ -316,16 +316,16 @@ static void handle_mkdir(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
         fp_send_ok(fd, rid);
 }
 
-static void handle_rmdir(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
-                         const char* path, bool recursive) {
-    int rc = recursive ? recursive_rmdir(sftp, path) : libssh2_sftp_rmdir(sftp, path);
+static void handle_rmdir(LIBSSH2_SFTP* sftp, const int fd, const uint32_t rid,
+                         const char* path, const bool recursive) {
+    const int rc = recursive ? recursive_rmdir(sftp, path) : libssh2_sftp_rmdir(sftp, path);
     if (rc != 0)
         send_sftp_error(sftp, fd, rid);
     else
         fp_send_ok(fd, rid);
 }
 
-static void handle_unlink(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
+static void handle_unlink(LIBSSH2_SFTP* sftp, const int fd, const uint32_t rid,
                           const char* path) {
     if (libssh2_sftp_unlink(sftp, path) != 0)
         send_sftp_error(sftp, fd, rid);
@@ -333,7 +333,7 @@ static void handle_unlink(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
         fp_send_ok(fd, rid);
 }
 
-static void handle_rename(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
+static void handle_rename(LIBSSH2_SFTP* sftp, const int fd, const uint32_t rid,
                           const char* old_path, const char* new_path) {
     int rc = libssh2_sftp_rename_ex(sftp,
         old_path, (unsigned int)strlen(old_path),
@@ -346,8 +346,8 @@ static void handle_rename(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
         fp_send_ok(fd, rid);
 }
 
-static void handle_chmod(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
-                         const char* path, uint32_t mode) {
+static void handle_chmod(LIBSSH2_SFTP* sftp, const int fd, const uint32_t rid,
+                         const char* path, const uint32_t mode) {
     LIBSSH2_SFTP_ATTRIBUTES attrs;
     memset(&attrs, 0, sizeof(attrs));
     attrs.flags = LIBSSH2_SFTP_ATTR_PERMISSIONS;
@@ -361,10 +361,10 @@ static void handle_chmod(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
         fp_send_ok(fd, rid);
 }
 
-static void handle_realpath(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
+static void handle_realpath(LIBSSH2_SFTP* sftp, const int fd, const uint32_t rid,
                             const char* path) {
     char resolved[FP_MAX_PATH];
-    int rc = libssh2_sftp_realpath(sftp, path, resolved, sizeof(resolved) - 1);
+    const int rc = libssh2_sftp_realpath(sftp, path, resolved, sizeof(resolved) - 1);
     if (rc < 0) {
         send_sftp_error(sftp, fd, rid);
         return;
@@ -379,14 +379,14 @@ static void handle_realpath(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
     fp_send_realpath(fd, rid, resolved, is_dir);
 }
 
-static void handle_read_file(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
+static void handle_read_file(LIBSSH2_SFTP* sftp, const int fd, const uint32_t rid,
                              const char* path) {
     LIBSSH2_SFTP_ATTRIBUTES attrs;
     if (libssh2_sftp_stat(sftp, path, &attrs) != 0) {
         send_sftp_error(sftp, fd, rid);
         return;
     }
-    uint64_t total_size = attrs.filesize;
+    const uint64_t total_size = attrs.filesize;
 
     LIBSSH2_SFTP_HANDLE* fh = libssh2_sftp_open(sftp, path, LIBSSH2_FXF_READ, 0);
     if (!fh) {
@@ -401,7 +401,7 @@ static void handle_read_file(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
         return;
     }
     for (;;) {
-        ssize_t n = libssh2_sftp_read(fh, (char*)chunk, FP_CHUNK_SIZE);
+        const ssize_t n = libssh2_sftp_read(fh, (char*)chunk, FP_CHUNK_SIZE);
         if (n < 0) {
             send_sftp_error(sftp, fd, rid);
             free(chunk);
@@ -415,7 +415,7 @@ static void handle_read_file(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
             libssh2_sftp_close(fh);
             return;
         }
-        fp_cancel_state_t cancel = fp_poll_cancel(fd, rid);
+        const fp_cancel_state_t cancel = fp_poll_cancel(fd, rid);
         if (cancel != FP_CANCEL_NONE) {
             free(chunk);
             libssh2_sftp_close(fh);
@@ -432,8 +432,8 @@ static void handle_read_file(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
     fp_send_file_end(fd, rid);
 }
 
-static void handle_thumbnail(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
-                             const char* path, uint32_t size) {
+static void handle_thumbnail(LIBSSH2_SFTP* sftp, const int fd, const uint32_t rid,
+                             const char* path, const uint32_t size) {
     LIBSSH2_SFTP_ATTRIBUTES attrs;
     if (libssh2_sftp_stat(sftp, path, &attrs) != 0) {
         send_sftp_error(sftp, fd, rid);
@@ -444,7 +444,7 @@ static void handle_thumbnail(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
         return;
     }
 
-    size_t flen = (size_t)attrs.filesize;
+    const size_t flen = (size_t)attrs.filesize;
     uint8_t* filebuf = malloc(flen);
     if (!filebuf) { fp_send_error(fd, rid, "Out of memory", -1); return; }
 
@@ -457,7 +457,7 @@ static void handle_thumbnail(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
 
     size_t got = 0;
     while (got < flen) {
-        ssize_t n = libssh2_sftp_read(fh, (char*)filebuf + got, flen - got);
+        const ssize_t n = libssh2_sftp_read(fh, (char*)filebuf + got, flen - got);
         if (n < 0) {
             send_sftp_error(sftp, fd, rid);
             libssh2_sftp_close(fh);
@@ -483,9 +483,9 @@ static void handle_thumbnail(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
     free(jpeg);
 }
 
-static void handle_exec(LIBSSH2_SESSION* ssh, int fd, uint32_t rid,
+static void handle_exec(LIBSSH2_SESSION* ssh, const int fd, const uint32_t rid,
                         const char* command, const char* stdin_data,
-                        uint32_t timeout_ms) {
+                        const uint32_t timeout_ms) {
     char* out = malloc(SFTP_EXEC_BUF);
     char* err_buf = malloc(SFTP_EXEC_BUF);
     if (!out || !err_buf) {
@@ -507,7 +507,7 @@ static void handle_exec(LIBSSH2_SESSION* ssh, int fd, uint32_t rid,
 
     if (timed_out) {
         LOG_WARN("SFTP: exec timed out after %u ms", timeout_ms);
-        size_t el = strlen(err_buf);
+        const size_t el = strlen(err_buf);
         snprintf(err_buf + el, SFTP_EXEC_BUF - el,
                  "%s[command timed out after %u seconds]",
                  el ? "\n" : "", timeout_ms / 1000);
@@ -518,9 +518,9 @@ static void handle_exec(LIBSSH2_SESSION* ssh, int fd, uint32_t rid,
     free(err_buf);
 }
 
-static void handle_search_dirs(LIBSSH2_SFTP* sftp, int fd, uint32_t rid,
+static void handle_search_dirs(LIBSSH2_SFTP* sftp, const int fd, const uint32_t rid,
                                const char* search_path, uint32_t max_results,
-                               uint32_t timeout_ms) {
+                               const uint32_t timeout_ms) {
     if (max_results == 0 || max_results > FP_SEARCH_MAX)
         max_results = FP_SEARCH_MAX;
 
@@ -563,9 +563,9 @@ static void sftp_discard_write(LIBSSH2_SFTP* sftp, sftp_write_state_t* ws) {
         LOG_WARN("SFTP: failed to remove aborted upload %.200s", ws->path);
 }
 
-static int sftp_write_raw(LIBSSH2_SFTP* sftp, int data_fd,
+static int sftp_write_raw(LIBSSH2_SFTP* sftp, const int data_fd,
                           sftp_write_state_t* ws,
-                          const uint8_t* data, size_t dlen) {
+                          const uint8_t* data, const size_t dlen) {
     size_t written = 0;
     while (written < dlen) {
         ssize_t n = libssh2_sftp_write(ws->handle,
@@ -581,29 +581,29 @@ static int sftp_write_raw(LIBSSH2_SFTP* sftp, int data_fd,
     return 0;
 }
 
-static int sftp_flush_write(LIBSSH2_SFTP* sftp, int data_fd,
+static int sftp_flush_write(LIBSSH2_SFTP* sftp, const int data_fd,
                             sftp_write_state_t* ws) {
     if (!ws->handle || ws->buf_len == 0) return 0;
-    int rc = sftp_write_raw(sftp, data_fd, ws, ws->buf, ws->buf_len);
+    const int rc = sftp_write_raw(sftp, data_fd, ws, ws->buf, ws->buf_len);
     ws->buf_len = 0;
     return rc;
 }
 
-static int sftp_handle_write_data(LIBSSH2_SFTP* sftp, int data_fd,
+static int sftp_handle_write_data(LIBSSH2_SFTP* sftp, const int data_fd,
                                    sftp_write_state_t* ws,
-                                   Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+                                   const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
     if (!ws->handle) {
         fp_send_error(data_fd, Nexterm_SftpProtocol_SftpMessage_request_id(msg),
                       "No write in progress", -1);
         return 0;
     }
 
-    Nexterm_SftpProtocol_WriteDataReq_table_t req =
+    const Nexterm_SftpProtocol_WriteDataReq_table_t req =
         Nexterm_SftpProtocol_SftpMessage_write_data_req(msg);
     if (!req) return 0;
 
-    flatbuffers_uint8_vec_t data = Nexterm_SftpProtocol_WriteDataReq_data(req);
-    size_t dlen = flatbuffers_uint8_vec_len(data);
+    const flatbuffers_uint8_vec_t data = Nexterm_SftpProtocol_WriteDataReq_data(req);
+    const size_t dlen = flatbuffers_uint8_vec_len(data);
     if (dlen == 0) return 0;
 
     if (dlen >= ws->buf_cap) {
@@ -625,15 +625,15 @@ static int sftp_handle_write_data(LIBSSH2_SFTP* sftp, int data_fd,
     return 0;
 }
 
-static const char* extract_path_req(Nexterm_SftpProtocol_SftpMessage_table_t msg) {
-    Nexterm_SftpProtocol_PathReq_table_t req = Nexterm_SftpProtocol_SftpMessage_path_req(msg);
+static const char* extract_path_req(const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+    const Nexterm_SftpProtocol_PathReq_table_t req = Nexterm_SftpProtocol_SftpMessage_path_req(msg);
     return req ? Nexterm_SftpProtocol_PathReq_path(req) : NULL;
 }
 
-static void dispatch_path_op(Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
+static void dispatch_path_op(const Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
                               LIBSSH2_SFTP* sftp, LIBSSH2_SESSION* ssh,
-                              int data_fd, uint32_t rid,
-                              Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+                              const int data_fd, const uint32_t rid,
+                              const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
     const char* path = extract_path_req(msg);
     if (!path) { fp_send_error(data_fd, rid, "Missing path", -1); return; }
 
@@ -654,9 +654,9 @@ static void dispatch_path_op(Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
     }
 }
 
-static void dispatch_write_op(Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
-                               LIBSSH2_SFTP* sftp, int data_fd, uint32_t rid,
-                               Nexterm_SftpProtocol_SftpMessage_table_t msg,
+static void dispatch_write_op(const Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
+                               LIBSSH2_SFTP* sftp, const int data_fd, const uint32_t rid,
+                               const Nexterm_SftpProtocol_SftpMessage_table_t msg,
                                sftp_write_state_t* ws) {
     if (mt == Nexterm_SftpProtocol_SftpMsgType_WriteData) {
         sftp_handle_write_data(sftp, data_fd, ws, msg);
@@ -692,7 +692,7 @@ static void dispatch_write_op(Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
         if (!ws->buf) { fp_send_error(data_fd, rid, "Out of memory", -1); return; }
         ws->buf_cap = SFTP_WRITE_BUF;
     }
-    Nexterm_SftpProtocol_WriteBeginReq_table_t req =
+    const Nexterm_SftpProtocol_WriteBeginReq_table_t req =
         Nexterm_SftpProtocol_SftpMessage_write_begin_req(msg);
     const char* path = req ? Nexterm_SftpProtocol_WriteBeginReq_path(req) : NULL;
     if (!path) { fp_send_error(data_fd, rid, "Missing path", -1); return; }
@@ -710,36 +710,36 @@ static void dispatch_write_op(Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
     }
 }
 
-static void dispatch_rmdir(LIBSSH2_SFTP* sftp, int data_fd, uint32_t rid,
-                           Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+static void dispatch_rmdir(LIBSSH2_SFTP* sftp, const int data_fd, const uint32_t rid,
+                           const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
     Nexterm_SftpProtocol_RmdirReq_table_t req = Nexterm_SftpProtocol_SftpMessage_rmdir_req(msg);
     const char* path = req ? Nexterm_SftpProtocol_RmdirReq_path(req) : NULL;
-    bool rec = req ? Nexterm_SftpProtocol_RmdirReq_recursive(req) : false;
+    const bool rec = req ? Nexterm_SftpProtocol_RmdirReq_recursive(req) : false;
     if (!path) { fp_send_error(data_fd, rid, "Missing path", -1); return; }
     handle_rmdir(sftp, data_fd, rid, path, rec);
 }
 
-static void dispatch_rename(LIBSSH2_SFTP* sftp, int data_fd, uint32_t rid,
-                             Nexterm_SftpProtocol_SftpMessage_table_t msg) {
-    Nexterm_SftpProtocol_RenameReq_table_t req = Nexterm_SftpProtocol_SftpMessage_rename_req(msg);
+static void dispatch_rename(LIBSSH2_SFTP* sftp, const int data_fd, const uint32_t rid,
+                             const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+    const Nexterm_SftpProtocol_RenameReq_table_t req = Nexterm_SftpProtocol_SftpMessage_rename_req(msg);
     const char* old = req ? Nexterm_SftpProtocol_RenameReq_old_path(req) : NULL;
     const char* new_p = req ? Nexterm_SftpProtocol_RenameReq_new_path(req) : NULL;
     if (!old || !new_p) { fp_send_error(data_fd, rid, "Missing paths", -1); return; }
     handle_rename(sftp, data_fd, rid, old, new_p);
 }
 
-static void dispatch_chmod(LIBSSH2_SFTP* sftp, int data_fd, uint32_t rid,
-                            Nexterm_SftpProtocol_SftpMessage_table_t msg) {
-    Nexterm_SftpProtocol_ChmodReq_table_t req = Nexterm_SftpProtocol_SftpMessage_chmod_req(msg);
+static void dispatch_chmod(LIBSSH2_SFTP* sftp, const int data_fd, const uint32_t rid,
+                            const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+    const Nexterm_SftpProtocol_ChmodReq_table_t req = Nexterm_SftpProtocol_SftpMessage_chmod_req(msg);
     const char* path = req ? Nexterm_SftpProtocol_ChmodReq_path(req) : NULL;
-    uint32_t mode = req ? Nexterm_SftpProtocol_ChmodReq_mode(req) : 0;
+    const uint32_t mode = req ? Nexterm_SftpProtocol_ChmodReq_mode(req) : 0;
     if (!path) { fp_send_error(data_fd, rid, "Missing path", -1); return; }
     handle_chmod(sftp, data_fd, rid, path, mode);
 }
 
-static void dispatch_exec(LIBSSH2_SESSION* ssh, int data_fd, uint32_t rid,
-                           Nexterm_SftpProtocol_SftpMessage_table_t msg) {
-    Nexterm_SftpProtocol_ExecReq_table_t req = Nexterm_SftpProtocol_SftpMessage_exec_req(msg);
+static void dispatch_exec(LIBSSH2_SESSION* ssh, const int data_fd, const uint32_t rid,
+                           const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+    const Nexterm_SftpProtocol_ExecReq_table_t req = Nexterm_SftpProtocol_SftpMessage_exec_req(msg);
     const char* command = req ? Nexterm_SftpProtocol_ExecReq_command(req) : NULL;
     const char* stdin_data = req ? Nexterm_SftpProtocol_ExecReq_stdin_data(req) : NULL;
     uint32_t timeout_ms = req ? Nexterm_SftpProtocol_ExecReq_timeout_ms(req) : 0;
@@ -748,33 +748,33 @@ static void dispatch_exec(LIBSSH2_SESSION* ssh, int data_fd, uint32_t rid,
     handle_exec(ssh, data_fd, rid, command, stdin_data, timeout_ms);
 }
 
-static void dispatch_search(LIBSSH2_SFTP* sftp, int data_fd, uint32_t rid,
-                             Nexterm_SftpProtocol_SftpMessage_table_t msg) {
-    Nexterm_SftpProtocol_SearchReq_table_t req = Nexterm_SftpProtocol_SftpMessage_search_req(msg);
+static void dispatch_search(LIBSSH2_SFTP* sftp, const int data_fd, const uint32_t rid,
+                             const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+    const Nexterm_SftpProtocol_SearchReq_table_t req = Nexterm_SftpProtocol_SftpMessage_search_req(msg);
     const char* sp = req ? Nexterm_SftpProtocol_SearchReq_search_path(req) : NULL;
-    uint32_t max = req ? Nexterm_SftpProtocol_SearchReq_max_results(req) : FP_SEARCH_MAX;
+    const uint32_t max = req ? Nexterm_SftpProtocol_SearchReq_max_results(req) : FP_SEARCH_MAX;
     uint32_t timeout_ms = req ? Nexterm_SftpProtocol_SearchReq_timeout_ms(req) : 0;
     if (!sp) { fp_send_error(data_fd, rid, "Missing search path", -1); return; }
     if (timeout_ms == 0) timeout_ms = 30000;
     handle_search_dirs(sftp, data_fd, rid, sp, max, timeout_ms);
 }
 
-static void dispatch_thumbnail(LIBSSH2_SFTP* sftp, int data_fd, uint32_t rid,
-                               Nexterm_SftpProtocol_SftpMessage_table_t msg) {
-    Nexterm_SftpProtocol_ThumbnailReq_table_t req = Nexterm_SftpProtocol_SftpMessage_thumbnail_req(msg);
+static void dispatch_thumbnail(LIBSSH2_SFTP* sftp, const int data_fd, const uint32_t rid,
+                               const Nexterm_SftpProtocol_SftpMessage_table_t msg) {
+    const Nexterm_SftpProtocol_ThumbnailReq_table_t req = Nexterm_SftpProtocol_SftpMessage_thumbnail_req(msg);
     const char* path = req ? Nexterm_SftpProtocol_ThumbnailReq_path(req) : NULL;
-    uint32_t size = req ? Nexterm_SftpProtocol_ThumbnailReq_size(req) : 100;
+    const uint32_t size = req ? Nexterm_SftpProtocol_ThumbnailReq_size(req) : 100;
     if (!path) { fp_send_error(data_fd, rid, "Missing path", -1); return; }
     handle_thumbnail(sftp, data_fd, rid, path, size);
 }
 
 static int sftp_dispatch_message(LIBSSH2_SFTP* sftp, LIBSSH2_SESSION* ssh,
-                                  int data_fd,
-                                  Nexterm_SftpProtocol_SftpMessage_table_t msg,
+                                  const int data_fd,
+                                  const Nexterm_SftpProtocol_SftpMessage_table_t msg,
                                   sftp_write_state_t* ws) {
-    Nexterm_SftpProtocol_SftpMsgType_enum_t mt =
+    const Nexterm_SftpProtocol_SftpMsgType_enum_t mt =
         Nexterm_SftpProtocol_SftpMessage_msg_type(msg);
-    uint32_t rid = Nexterm_SftpProtocol_SftpMessage_request_id(msg);
+    const uint32_t rid = Nexterm_SftpProtocol_SftpMessage_request_id(msg);
 
     switch (mt) {
         case Nexterm_SftpProtocol_SftpMsgType_ListDir:
@@ -818,14 +818,14 @@ static int sftp_dispatch_message(LIBSSH2_SFTP* sftp, LIBSSH2_SESSION* ssh,
 
 static void sftp_request_loop(nexterm_session_t* session,
                                LIBSSH2_SFTP* sftp, LIBSSH2_SESSION* ssh,
-                               int data_fd) {
+                               const int data_fd) {
     sftp_write_state_t ws = { .handle = NULL, .rid = 0,
                               .buf = NULL, .buf_len = 0, .buf_cap = 0,
                               .path = "" };
 
     while (session->state == SESSION_STATE_ACTIVE) {
         struct pollfd pfd = { .fd = data_fd, .events = POLLIN };
-        int ret = poll(&pfd, 1, 1000);
+        const int ret = nx_poll(&pfd, 1, 1000);
         if (ret == 0) continue;
         if (ret < 0) { if (errno == EINTR) continue; break; }
         if (pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) break;
@@ -838,7 +838,7 @@ static void sftp_request_loop(nexterm_session_t* session,
             break;
         }
 
-        Nexterm_SftpProtocol_SftpMessage_table_t msg =
+        const Nexterm_SftpProtocol_SftpMessage_table_t msg =
             Nexterm_SftpProtocol_SftpMessage_as_root(payload);
         if (!msg) {
             LOG_WARN("SFTP session %s: invalid FlatBuffers message", session->session_id);
@@ -867,7 +867,7 @@ static void* sftp_session_thread(void* arg) {
     LIBSSH2_SFTP* sftp = NULL;
     jump_chain_t jump_chain = {0};
 
-    session->state = SESSION_STATE_CONNECTING;
+    nexterm_session_advance(session, SESSION_STATE_PENDING, SESSION_STATE_CONNECTING);
 
     const char* username   = nexterm_session_get_param(session, "username");
     const char* password   = nexterm_session_get_param(session, "password");
@@ -882,7 +882,7 @@ static void* sftp_session_thread(void* arg) {
     }
 
     jump_host_t jump_hosts[MAX_JUMP_HOSTS];
-    int jump_count = nexterm_extract_jump_hosts(session, jump_hosts, MAX_JUMP_HOSTS);
+    const int jump_count = nexterm_extract_jump_hosts(session, jump_hosts, MAX_JUMP_HOSTS);
 
     LOG_INFO("SFTP session %s: connecting to %s:%u as %s (jump_hosts=%d)",
              session->session_id, session->host, session->port, username, jump_count);
@@ -923,7 +923,7 @@ static void* sftp_session_thread(void* arg) {
         goto cleanup;
     }
 
-    session->state = SESSION_STATE_ACTIVE;
+    nexterm_session_advance(session, SESSION_STATE_CONNECTING, SESSION_STATE_ACTIVE);
     nexterm_cp_send_session_result(cp, session->session_id, true, NULL, NULL);
 
     if (fp_send_ready(data_fd) != 0) {
@@ -942,7 +942,7 @@ cleanup:
     if (sftp) libssh2_sftp_shutdown(sftp);
     nexterm_ssh_full_cleanup(ssh, NULL, ssh_sock, &jump_chain, "Session ended");
     if (data_fd >= 0)
-        close(data_fd);
+        nx_sock_close(data_fd);
 
     char sid[MAX_SESSION_ID_LEN];
     snprintf(sid, sizeof(sid), "%s", session->session_id);

@@ -1,6 +1,6 @@
 #include "http_fetch.h"
 #include "control_plane.h"
-#include "io.h"
+#include "nexterm_io.h"
 #include "log.h"
 #include "trust.h"
 
@@ -25,8 +25,8 @@ typedef struct {
     size_t capacity;
 } response_headers_t;
 
-static size_t write_callback(void* contents, size_t size, size_t nmemb, void* userp) {
-    size_t total = size * nmemb;
+static size_t write_callback(const void* contents, const size_t size, const size_t nmemb, void* userp) {
+    const size_t total = size * nmemb;
     response_buffer_t* buf = (response_buffer_t*)userp;
 
     char* ptr = realloc(buf->data, buf->size + total + 1);
@@ -40,14 +40,14 @@ static size_t write_callback(void* contents, size_t size, size_t nmemb, void* us
     return total;
 }
 
-static size_t header_callback(char* buffer, size_t size, size_t nitems, void* userp) {
-    size_t total = size * nitems;
+static size_t header_callback(const char* buffer, const size_t size, const size_t nitems, void* userp) {
+    const size_t total = size * nitems;
     response_headers_t* hdrs = (response_headers_t*)userp;
 
     char* colon = memchr(buffer, ':', total);
     if (!colon) return total;
 
-    size_t name_len = (size_t)(colon - buffer);
+    const size_t name_len = (size_t)(colon - buffer);
     char* value_start = colon + 1;
     size_t remaining = total - name_len - 1;
 
@@ -59,12 +59,12 @@ static size_t header_callback(char* buffer, size_t size, size_t nitems, void* us
         remaining--;
 
     if (hdrs->count >= hdrs->capacity) {
-        size_t new_cap = hdrs->capacity == 0 ? 16 : hdrs->capacity * 2;
+        const size_t new_cap = hdrs->capacity == 0 ? 16 : hdrs->capacity * 2;
         char** new_names = realloc(hdrs->names, new_cap * sizeof(char*));
+        if (new_names) hdrs->names = new_names;
         char** new_values = realloc(hdrs->values, new_cap * sizeof(char*));
+        if (new_values) hdrs->values = new_values;
         if (!new_names || !new_values) return total;
-        hdrs->names = new_names;
-        hdrs->values = new_values;
         hdrs->capacity = new_cap;
     }
 
@@ -109,10 +109,10 @@ static void free_http_fetch_ctx(http_fetch_ctx_t* ctx) {
 static int send_http_fetch_result(nexterm_control_plane_t* cp,
                                    const char* request_id,
                                    bool success,
-                                   int32_t status_code,
+                                   const int32_t status_code,
                                    const char** resp_header_names,
                                    const char** resp_header_values,
-                                   size_t resp_header_count,
+                                   const size_t resp_header_count,
                                    const char* body,
                                    const char* error_message) {
     nexterm_peer_t* rejected = nexterm_trust_take_rejected();
@@ -151,26 +151,26 @@ static int send_http_fetch_result(nexterm_control_plane_t* cp,
 
     size_t size;
     uint8_t* buf = (uint8_t*)flatcc_builder_finalize_buffer(&builder, &size);
-    int ret = nexterm_send_frame_s(cp->sock_fd, cp->ssl, buf, size, &cp->send_mutex);
+    const int ret = nexterm_send_frame_s(cp->sock_fd, cp->ssl, buf, size, &cp->send_mutex);
     flatcc_builder_clear(&builder);
     free(buf);
     return ret;
 }
 
-static void parse_url_endpoint(const char* url, char* host, size_t host_sz, uint16_t* port) {
+static void parse_url_endpoint(const char* url, char* host, const size_t host_sz, uint16_t* port) {
     CURLU* parsed = curl_url();
     if (parsed && curl_url_set(parsed, CURLUPART_URL, url, 0) == CURLUE_OK) {
         char* part = NULL;
         if (curl_url_get(parsed, CURLUPART_HOST, &part, 0) == CURLUE_OK && part) {
-            size_t len = strlen(part);
-            bool bracketed = len > 2 && part[0] == '[' && part[len - 1] == ']';
+            const size_t len = strlen(part);
+            const bool bracketed = len > 2 && part[0] == '[' && part[len - 1] == ']';
             snprintf(host, host_sz, "%.*s",
                      (int)(bracketed ? len - 2 : len), bracketed ? part + 1 : part);
             curl_free(part);
         }
         part = NULL;
         if (curl_url_get(parsed, CURLUPART_PORT, &part, CURLU_DEFAULT_PORT) == CURLUE_OK && part) {
-            *port = (uint16_t)atoi(part);
+            *port = (uint16_t)strtol(part, NULL, 10);
             curl_free(part);
         }
     }
@@ -236,7 +236,7 @@ static void* http_fetch_thread(void* arg) {
         curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, (long)strlen(ctx->body));
     }
 
-    CURLcode res = curl_easy_perform(curl);
+    const CURLcode res = curl_easy_perform(curl);
 
     if (res != CURLE_OK) {
         send_http_fetch_result(ctx->cp, ctx->request_id, false, 0,
@@ -272,12 +272,12 @@ void nexterm_http_fetch(nexterm_control_plane_t* cp,
                         const char* url,
                         const char** header_names,
                         const char** header_values,
-                        size_t header_count,
+                        const size_t header_count,
                         const char* body,
-                        uint32_t timeout_ms,
+                        const uint32_t timeout_ms,
                         const char* trust_mode,
                         const char* trust_pins,
-                        bool trust_ca) {
+                        const bool trust_ca) {
 
     http_fetch_ctx_t* ctx = calloc(1, sizeof(http_fetch_ctx_t));
     if (!ctx) {

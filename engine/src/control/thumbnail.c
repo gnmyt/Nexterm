@@ -21,14 +21,14 @@
 #define STBI_ONLY_TGA
 #define STBI_MAX_DIMENSIONS 32768
 #define STB_IMAGE_IMPLEMENTATION
-#include "../thirdparty/stb_image.h"
+#include "stb_image.h"
 
 #define STB_IMAGE_RESIZE_IMPLEMENTATION
-#include "../thirdparty/stb_image_resize2.h"
+#include "stb_image_resize2.h"
 
 #define STBI_WRITE_NO_STDIO
 #define STB_IMAGE_WRITE_IMPLEMENTATION
-#include "../thirdparty/stb_image_write.h"
+#include "stb_image_write.h"
 
 #pragma GCC diagnostic pop
 
@@ -48,8 +48,8 @@ typedef struct {
     int      err;
 } jpg_sink_t;
 
-static void jpg_write_cb(void* context, void* data, int size) {
-    jpg_sink_t* s = (jpg_sink_t*)context;
+static void jpg_write_cb(void* context, void* data, const int size) {
+    jpg_sink_t* s = context;
     if (s->err || size <= 0) return;
     if (s->len + (size_t)size > s->cap) {
         size_t nc = s->cap ? s->cap * 2 : 65536;
@@ -63,7 +63,7 @@ static void jpg_write_cb(void* context, void* data, int size) {
     s->len += (size_t)size;
 }
 
-int nexterm_make_thumbnail(const uint8_t* in, size_t in_len, int target,
+int nexterm_make_thumbnail(const uint8_t* in, const size_t in_len, int target,
                            uint8_t** out, size_t* out_len, int* ow, int* oh) {
     if (!in || in_len == 0 || !out || !out_len) return -1;
     if (target < THUMB_MIN) target = 100;
@@ -110,9 +110,9 @@ int nexterm_make_thumbnail(const uint8_t* in, size_t in_len, int target,
         return -1;
     }
 
-    int side = w < h ? w : h;
-    int ox = (w - side) / 2;
-    int oy = (h - side) / 2;
+    const int side = w < h ? w : h;
+    const int ox = (w - side) / 2;
+    const int oy = (h - side) / 2;
     const unsigned char* crop = rgb + ((size_t)oy * (size_t)w + (size_t)ox) * 3;
 
     unsigned char* resized = malloc((size_t)target * (size_t)target * 3);

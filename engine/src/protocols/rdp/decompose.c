@@ -58,7 +58,7 @@
  * key followed by the "o" key. The dead key and base key are pressed and
  * released in sequence; they are not held down.
  */
-typedef struct guac_rdp_decomposed_key {
+typedef struct nx_rdp_decomposed_key {
 
     /**
      * The keysym of the dead key which must first be pressed and released to
@@ -75,7 +75,7 @@ typedef struct guac_rdp_decomposed_key {
      */
     int base_keysym;
 
-} guac_rdp_decomposed_key;
+} nx_rdp_decomposed_key;
 
 /**
  * A lookup table of all known decomposed forms of various keysyms. Keysyms map
@@ -83,7 +83,7 @@ typedef struct guac_rdp_decomposed_key {
  * this table does not have a defined decomposed form (or at least does not
  * have a decomposed form relevant to RDP).
  */
-guac_rdp_decomposed_key guac_rdp_decomposed_keys[256] = {
+static nx_rdp_decomposed_key nx_rdp_decomposed_keys[256] = {
 
     /* ^ */ [0x005E] = { DEAD_CIRCUMFLEX, ' ' },
     /* ` */ [0x0060] = { DEAD_GRAVE,      ' ' },
@@ -144,30 +144,30 @@ guac_rdp_decomposed_key guac_rdp_decomposed_keys[256] = {
 
 };
 
-int guac_rdp_decompose_keysym(guac_rdp_keyboard* keyboard, int keysym) {
+int nx_rdp_decompose_keysym(nx_rdp_keyboard* keyboard, const int keysym) {
 
     /* Verify keysym is within range of lookup table */
     if (keysym < 0x00 || keysym > 0xFF)
         return 1;
 
     /* Verify keysym is actually defined within lookup table */
-    guac_rdp_decomposed_key* key = &guac_rdp_decomposed_keys[keysym];
+    nx_rdp_decomposed_key* key = &nx_rdp_decomposed_keys[keysym];
     if (!key->dead_keysym)
         return 1;
 
     /* Cannot type using decomposed keys if those keys are not defined within
      * the current layout */
-    if (!guac_rdp_keyboard_is_defined(keyboard, key->dead_keysym)
-            || !guac_rdp_keyboard_is_defined(keyboard, key->base_keysym))
+    if (!nx_rdp_keyboard_is_defined(keyboard, key->dead_keysym)
+            || !nx_rdp_keyboard_is_defined(keyboard, key->base_keysym))
         return 1;
 
     /* Press dead key */
-    guac_rdp_keyboard_update_keysym(keyboard, key->dead_keysym, 1, GUAC_RDP_KEY_SOURCE_SYNTHETIC);
-    guac_rdp_keyboard_update_keysym(keyboard, key->dead_keysym, 0, GUAC_RDP_KEY_SOURCE_SYNTHETIC);
+    nx_rdp_keyboard_update_keysym(keyboard, key->dead_keysym, 1, NX_RDP_KEY_SOURCE_SYNTHETIC);
+    nx_rdp_keyboard_update_keysym(keyboard, key->dead_keysym, 0, NX_RDP_KEY_SOURCE_SYNTHETIC);
 
     /* Press base key */
-    guac_rdp_keyboard_update_keysym(keyboard, key->base_keysym, 1, GUAC_RDP_KEY_SOURCE_SYNTHETIC);
-    guac_rdp_keyboard_update_keysym(keyboard, key->base_keysym, 0, GUAC_RDP_KEY_SOURCE_SYNTHETIC);
+    nx_rdp_keyboard_update_keysym(keyboard, key->base_keysym, 1, NX_RDP_KEY_SOURCE_SYNTHETIC);
+    nx_rdp_keyboard_update_keysym(keyboard, key->base_keysym, 0, NX_RDP_KEY_SOURCE_SYNTHETIC);
 
     /* Decomposed key successfully typed */
     return 0;

@@ -1,15 +1,13 @@
+#include "platform.h"
 #include "ssh_common.h"
 
 #include <stdio.h>
 
-#include "io.h"
+#include "nexterm_io.h"
 #include "log.h"
 
 #include <string.h>
-#include <unistd.h>
 #include <pthread.h>
-#include <sys/socket.h>
-#include <poll.h>
 #include <errno.h>
 #include <stdlib.h>
 
@@ -20,7 +18,7 @@
     "rsa-sha2-512,rsa-sha2-256,ssh-rsa"
 
 static void ssh_prefer_pinned_hostkey(LIBSSH2_SESSION* session, const nexterm_trust_t* trust,
-                                      const char* host, uint16_t port) {
+                                      const char* host, const uint16_t port) {
     char pinned[64];
     if (!nexterm_trust_pinned_algorithm(trust, NEXTERM_TRUST_KIND_SSH, host, port,
                                         pinned, sizeof(pinned)))
@@ -34,12 +32,12 @@ static void ssh_prefer_pinned_hostkey(LIBSSH2_SESSION* session, const nexterm_tr
     libssh2_session_method_pref(session, LIBSSH2_METHOD_HOSTKEY, methods);
 }
 
-static void ssh_hostkey_algorithm(const char* key, size_t key_len, char* out, size_t out_sz) {
+static void ssh_hostkey_algorithm(const char* key, const size_t key_len, char* out, const size_t out_sz) {
     snprintf(out, out_sz, "unknown");
     if (key_len < 4) return;
 
     const unsigned char* raw = (const unsigned char*)key;
-    size_t name_len = ((size_t)raw[0] << 24) | ((size_t)raw[1] << 16)
+    const size_t name_len = ((size_t)raw[0] << 24) | ((size_t)raw[1] << 16)
                     | ((size_t)raw[2] << 8) | (size_t)raw[3];
     if (name_len == 0 || name_len > key_len - 4 || name_len >= out_sz) return;
 
@@ -48,7 +46,7 @@ static void ssh_hostkey_algorithm(const char* key, size_t key_len, char* out, si
 }
 
 static int ssh_verify_hostkey(LIBSSH2_SESSION* session, const nexterm_trust_t* trust,
-                              const char* host, uint16_t port) {
+                              const char* host, const uint16_t port) {
     if (trust && trust->accept_any) return 0;
 
     size_t key_len = 0;
@@ -79,8 +77,8 @@ static int ssh_verify_hostkey(LIBSSH2_SESSION* session, const nexterm_trust_t* t
     return -1;
 }
 
-static int ssh_handshake_trusted(LIBSSH2_SESSION* session, int sock, const nexterm_trust_t* trust,
-                                 const char* host, uint16_t port) {
+static int ssh_handshake_trusted(LIBSSH2_SESSION* session, const int sock, const nexterm_trust_t* trust,
+                                 const char* host, const uint16_t port) {
     libssh2_session_set_timeout(session, 30000);
     ssh_prefer_pinned_hostkey(session, trust, host, port);
 
@@ -99,20 +97,20 @@ static int ssh_handshake_trusted(LIBSSH2_SESSION* session, int sock, const nexte
     return 0;
 }
 
-int nexterm_ssh_setup(const char* host, uint16_t port, const nexterm_trust_t* trust,
+int nexterm_ssh_setup(const char* host, const uint16_t port, const nexterm_trust_t* trust,
                       int* out_sock, LIBSSH2_SESSION** out_session) {
-    int sock = nexterm_tcp_connect(host, port);
+    const int sock = nexterm_tcp_connect(host, port);
     if (sock < 0) return -1;
 
     LIBSSH2_SESSION* session = libssh2_session_init();
     if (!session) {
-        close(sock);
+        nx_sock_close(sock);
         return -1;
     }
 
     if (ssh_handshake_trusted(session, sock, trust, host, port) != 0) {
         libssh2_session_free(session);
-        close(sock);
+        nx_sock_close(sock);
         return -1;
     }
 
@@ -130,25 +128,25 @@ typedef struct {
 } channel_proxy_ctx_t;
 
 static void* channel_proxy_thread(void* arg) {
-    channel_proxy_ctx_t* ctx = (channel_proxy_ctx_t*)arg;
+    channel_proxy_ctx_t* ctx = arg;
     LIBSSH2_SESSION* parent_session = ctx->parent_session;
     LIBSSH2_CHANNEL* channel = ctx->channel;
-    int sockfd = ctx->sockfd;
-    int parent_sock = ctx->parent_sock;
-    volatile int* stop = ctx->stop;
+    const int sockfd = ctx->sockfd;
+    const int parent_sock = ctx->parent_sock;
+    const volatile int* stop = ctx->stop;
     free(ctx);
 
     char buf[16384];
-    int was_blocking = libssh2_session_get_blocking(parent_session);
+    const int was_blocking = libssh2_session_get_blocking(parent_session);
     libssh2_session_set_blocking(parent_session, 0);
 
     while (!*stop) {
         for (;;) {
-            ssize_t n = libssh2_channel_read(channel, buf, sizeof(buf));
+            const ssize_t n = libssh2_channel_read(channel, buf, sizeof(buf));
             if (n > 0) {
                 ssize_t off = 0;
                 while (off < n) {
-                    ssize_t w = write(sockfd, buf + off, (size_t)(n - off));
+                    const ssize_t w = nx_sock_write(sockfd, buf + off, (size_t)(n - off));
                     if (w <= 0) goto done;
                     off += w;
                 }
@@ -166,21 +164,21 @@ static void* channel_proxy_thread(void* arg) {
             { .fd = sockfd,      .events = POLLIN, .revents = 0 },
             { .fd = parent_sock, .events = POLLIN, .revents = 0 },
         };
-        int ret = poll(fds, 2, 200);
+        const int ret = nx_poll(fds, 2, 200);
         if (ret < 0) {
             if (errno == EINTR) continue;
             goto done;
         }
 
         if (fds[0].revents & POLLIN) {
-            ssize_t nr = read(sockfd, buf, sizeof(buf));
+            const ssize_t nr = nx_sock_read(sockfd, buf, sizeof(buf));
             if (nr <= 0) goto done;
             ssize_t off = 0;
             while (off < nr) {
-                ssize_t w = libssh2_channel_write(channel, buf + off, (size_t)(nr - off));
+                const ssize_t w = libssh2_channel_write(channel, buf + off, (size_t)(nr - off));
                 if (w == LIBSSH2_ERROR_EAGAIN) {
                     struct pollfd wp = { .fd = parent_sock, .events = POLLOUT, .revents = 0 };
-                    poll(&wp, 1, 1000);
+                    nx_poll(&wp, 1, 1000);
                     continue;
                 }
                 if (w < 0) goto done;
@@ -191,11 +189,11 @@ static void* channel_proxy_thread(void* arg) {
         if (fds[0].revents & (POLLHUP | POLLERR)) goto done;
         if (fds[1].revents & (POLLHUP | POLLERR)) {
             for (;;) {
-                ssize_t n = libssh2_channel_read(channel, buf, sizeof(buf));
+                const ssize_t n = libssh2_channel_read(channel, buf, sizeof(buf));
                 if (n <= 0) break;
                 ssize_t off = 0;
                 while (off < n) {
-                    ssize_t w = write(sockfd, buf + off, (size_t)(n - off));
+                    const ssize_t w = nx_sock_write(sockfd, buf + off, (size_t)(n - off));
                     if (w <= 0) goto done;
                     off += w;
                 }
@@ -206,28 +204,28 @@ static void* channel_proxy_thread(void* arg) {
 
 done:
     libssh2_session_set_blocking(parent_session, was_blocking);
-    close(sockfd);
+    nx_sock_close(sockfd);
     return NULL;
 }
 
 static int ssh_setup_on_channel(jump_chain_t* chain,
                                 LIBSSH2_SESSION* parent_session,
-                                int parent_sock,
+                                const int parent_sock,
                                 LIBSSH2_CHANNEL* channel,
                                 const nexterm_trust_t* trust,
-                                const char* host, uint16_t port,
+                                const char* host, const uint16_t port,
                                 LIBSSH2_SESSION** out_session,
                                 int* out_proxy_sock) {
     int sv[2];
-    if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv) != 0) {
+    if (nx_socketpair(sv) != 0) {
         LOG_ERROR("socketpair failed for jump host tunnel");
         return -1;
     }
 
     channel_proxy_ctx_t* ctx = malloc(sizeof(channel_proxy_ctx_t));
     if (!ctx) {
-        close(sv[0]);
-        close(sv[1]);
+        nx_sock_close(sv[0]);
+        nx_sock_close(sv[1]);
         return -1;
     }
     ctx->parent_session = parent_session;
@@ -240,21 +238,21 @@ static int ssh_setup_on_channel(jump_chain_t* chain,
     if (pthread_create(&tid, NULL, channel_proxy_thread, ctx) != 0) {
         LOG_ERROR("Failed to create channel proxy thread");
         free(ctx);
-        close(sv[0]);
-        close(sv[1]);
+        nx_sock_close(sv[0]);
+        nx_sock_close(sv[1]);
         return -1;
     }
     chain->proxies[chain->proxy_count++] = tid;
 
     LIBSSH2_SESSION* session = libssh2_session_init();
     if (!session) {
-        close(sv[0]);
+        nx_sock_close(sv[0]);
         return -1;
     }
 
     if (ssh_handshake_trusted(session, sv[0], trust, host, port) != 0) {
         libssh2_session_free(session);
-        close(sv[0]);
+        nx_sock_close(sv[0]);
         return -1;
     }
 
@@ -263,8 +261,8 @@ static int ssh_setup_on_channel(jump_chain_t* chain,
     return 0;
 }
 
-int nexterm_ssh_setup_with_jumphosts(const char* target_host, uint16_t target_port,
-                                     const jump_host_t* jump_hosts, int jump_count,
+int nexterm_ssh_setup_with_jumphosts(const char* target_host, const uint16_t target_port,
+                                     const jump_host_t* jump_hosts, const int jump_count,
                                      const nexterm_trust_t* trust,
                                      int* out_sock, LIBSSH2_SESSION** out_session,
                                      jump_chain_t* chain) {
@@ -372,7 +370,7 @@ int nexterm_ssh_auth(LIBSSH2_SESSION* session, const char* username,
 }
 
 void nexterm_ssh_teardown(LIBSSH2_SESSION* session, LIBSSH2_CHANNEL* channel,
-                          int sock, const char* reason) {
+                          const int sock, const char* reason) {
     if (channel) {
         libssh2_channel_send_eof(channel);
         libssh2_channel_close(channel);
@@ -383,7 +381,7 @@ void nexterm_ssh_teardown(LIBSSH2_SESSION* session, LIBSSH2_CHANNEL* channel,
         libssh2_session_disconnect(session, reason);
         libssh2_session_free(session);
     }
-    if (sock >= 0) close(sock);
+    if (sock >= 0) nx_sock_close(sock);
 }
 
 void nexterm_jump_chain_teardown(jump_chain_t* chain) {
@@ -393,7 +391,7 @@ void nexterm_jump_chain_teardown(jump_chain_t* chain) {
 
     for (int i = chain->count - 1; i >= 0; i--) {
         if (chain->sockets[i] >= 0) {
-            close(chain->sockets[i]);
+            nx_sock_close(chain->sockets[i]);
             chain->sockets[i] = -1;
         }
     }
@@ -417,27 +415,27 @@ void nexterm_jump_chain_teardown(jump_chain_t* chain) {
 }
 
 void nexterm_ssh_full_cleanup(LIBSSH2_SESSION* session, LIBSSH2_CHANNEL* channel,
-                              int sock, jump_chain_t* chain, const char* reason) {
+                              const int sock, jump_chain_t* chain, const char* reason) {
     nexterm_ssh_teardown(session, channel,
                          (chain && chain->count > 0) ? -1 : sock, reason);
     if (chain && chain->count > 0) {
         nexterm_jump_chain_teardown(chain);
-        if (sock >= 0) close(sock);
+        if (sock >= 0) nx_sock_close(sock);
     }
 }
 
 void nexterm_ssh_read_stream(LIBSSH2_CHANNEL* channel, char* buf,
-                             size_t buf_sz, int use_stderr) {
+                             const size_t buf_sz, const int use_stderr) {
     char tmp[4096];
     size_t len = 0;
 
     while (len < buf_sz - 1) {
-        ssize_t n = use_stderr
+        const ssize_t n = use_stderr
             ? libssh2_channel_read_stderr(channel, tmp, sizeof(tmp))
             : libssh2_channel_read(channel, tmp, sizeof(tmp));
         if (n <= 0) break;
-        size_t remaining = buf_sz - 1 - len;
-        size_t copy = ((size_t)n <= remaining) ? (size_t)n : remaining;
+        const size_t remaining = buf_sz - 1 - len;
+        const size_t copy = ((size_t)n <= remaining) ? (size_t)n : remaining;
         memcpy(buf + len, tmp, copy);
         len += copy;
     }

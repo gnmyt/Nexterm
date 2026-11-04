@@ -3,9 +3,6 @@
 
 #include "session.h"
 
-#include <guacamole/client.h>
-#include <guacamole/user.h>
-
 struct nexterm_control_plane;
 
 int nexterm_web_prepare(nexterm_session_t* session,
@@ -14,9 +11,10 @@ int nexterm_web_prepare(nexterm_session_t* session,
 
 void nexterm_web_teardown(nexterm_session_t* session);
 
-void nexterm_web_attach_client(nexterm_session_t* session, guac_client* client);
+typedef void (*nexterm_web_event_sink)(void* user, const char* json, int sticky_slot);
 
-int nexterm_web_pipe_handler(guac_user* user, guac_stream* stream,
-                             char* mimetype, char* name);
+void nexterm_web_attach_sink(const nexterm_session_t* session, nexterm_web_event_sink sink, void* user);
+
+int nexterm_web_command(const nexterm_session_t* session, const char* command);
 
 #endif

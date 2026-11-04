@@ -1,30 +1,30 @@
+#include "platform.h"
 #include "file_proto.h"
-#include "io.h"
+#include "nexterm_io.h"
 #include "log.h"
 
 #include "sftp_protocol_builder.h"
 #include "sftp_protocol_reader.h"
 
 #include <ctype.h>
-#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
-static int fp_finalize_and_send(flatcc_builder_t* b, int fd) {
+static int fp_finalize_and_send(flatcc_builder_t* b, const int fd) {
     size_t sz;
     uint8_t* buf = (uint8_t*)flatcc_builder_finalize_buffer(b, &sz);
-    int ret = nexterm_send_frame(fd, buf, sz, NULL);
+    const int ret = nexterm_send_frame(fd, buf, sz, NULL);
     flatcc_builder_clear(b);
     free(buf);
     return ret;
 }
 
-int fp_entries_push(fp_entries_t* list, const char* name, bool is_dir,
-                    bool is_symlink, uint64_t size, uint32_t mtime, uint32_t mode) {
+int fp_entries_push(fp_entries_t* list, const char* name, const bool is_dir,
+                    const bool is_symlink, const uint64_t size, const uint32_t mtime, const uint32_t mode) {
     if (list->count == list->cap) {
-        size_t new_cap = list->cap ? list->cap * 2 : 64;
+        const size_t new_cap = list->cap ? list->cap * 2 : 64;
         fp_entry_t* items = realloc(list->items, new_cap * sizeof(fp_entry_t));
         if (!items) return -1;
         list->items = items;
@@ -53,29 +53,29 @@ void fp_entries_free(fp_entries_t* list) {
 }
 
 static void fp_start_message(flatcc_builder_t* b,
-                             Nexterm_SftpProtocol_SftpMsgType_enum_t type,
-                             uint32_t rid) {
+                             const Nexterm_SftpProtocol_SftpMsgType_enum_t type,
+                             const uint32_t rid) {
     flatcc_builder_init(b);
     Nexterm_SftpProtocol_SftpMessage_start_as_root(b);
     Nexterm_SftpProtocol_SftpMessage_msg_type_add(b, type);
     Nexterm_SftpProtocol_SftpMessage_request_id_add(b, rid);
 }
 
-int fp_send_ready(int fd) {
+int fp_send_ready(const int fd) {
     flatcc_builder_t b;
     fp_start_message(&b, Nexterm_SftpProtocol_SftpMsgType_Ready, 0);
     Nexterm_SftpProtocol_SftpMessage_end_as_root(&b);
     return fp_finalize_and_send(&b, fd);
 }
 
-int fp_send_ok(int fd, uint32_t rid) {
+int fp_send_ok(const int fd, const uint32_t rid) {
     flatcc_builder_t b;
     fp_start_message(&b, Nexterm_SftpProtocol_SftpMsgType_Ok, rid);
     Nexterm_SftpProtocol_SftpMessage_end_as_root(&b);
     return fp_finalize_and_send(&b, fd);
 }
 
-int fp_send_error(int fd, uint32_t rid, const char* message, int32_t code) {
+int fp_send_error(const int fd, const uint32_t rid, const char* message, const int32_t code) {
     flatcc_builder_t b;
     fp_start_message(&b, Nexterm_SftpProtocol_SftpMsgType_Error, rid);
     Nexterm_SftpProtocol_SftpMessage_error_res_start(&b);
@@ -86,8 +86,8 @@ int fp_send_error(int fd, uint32_t rid, const char* message, int32_t code) {
     return fp_finalize_and_send(&b, fd);
 }
 
-int fp_send_file_data(int fd, uint32_t rid, const uint8_t* data, size_t len,
-                      uint64_t total_size) {
+int fp_send_file_data(const int fd, const uint32_t rid, const uint8_t* data, const size_t len,
+                      const uint64_t total_size) {
     flatcc_builder_t b;
     fp_start_message(&b, Nexterm_SftpProtocol_SftpMsgType_FileData, rid);
     Nexterm_SftpProtocol_SftpMessage_file_data_res_start(&b);
@@ -98,15 +98,15 @@ int fp_send_file_data(int fd, uint32_t rid, const uint8_t* data, size_t len,
     return fp_finalize_and_send(&b, fd);
 }
 
-int fp_send_file_end(int fd, uint32_t rid) {
+int fp_send_file_end(const int fd, const uint32_t rid) {
     flatcc_builder_t b;
     fp_start_message(&b, Nexterm_SftpProtocol_SftpMsgType_FileEnd, rid);
     Nexterm_SftpProtocol_SftpMessage_end_as_root(&b);
     return fp_finalize_and_send(&b, fd);
 }
 
-int fp_send_thumbnail(int fd, uint32_t rid, const uint8_t* data, size_t len,
-                      uint32_t w, uint32_t h) {
+int fp_send_thumbnail(const int fd, const uint32_t rid, const uint8_t* data, const size_t len,
+                      const uint32_t w, const uint32_t h) {
     flatcc_builder_t b;
     fp_start_message(&b, Nexterm_SftpProtocol_SftpMsgType_ThumbnailResult, rid);
     Nexterm_SftpProtocol_SftpMessage_thumbnail_res_start(&b);
@@ -118,7 +118,7 @@ int fp_send_thumbnail(int fd, uint32_t rid, const uint8_t* data, size_t len,
     return fp_finalize_and_send(&b, fd);
 }
 
-int fp_send_dir_list(int fd, uint32_t rid, const fp_entries_t* list) {
+int fp_send_dir_list(const int fd, const uint32_t rid, const fp_entries_t* list) {
     flatcc_builder_t b;
     fp_start_message(&b, Nexterm_SftpProtocol_SftpMsgType_DirList, rid);
     Nexterm_SftpProtocol_SftpMessage_dir_list_res_start(&b);
@@ -142,7 +142,7 @@ int fp_send_dir_list(int fd, uint32_t rid, const fp_entries_t* list) {
     return fp_finalize_and_send(&b, fd);
 }
 
-int fp_send_stat(int fd, uint32_t rid, const fp_stat_t* st) {
+int fp_send_stat(const int fd, const uint32_t rid, const fp_stat_t* st) {
     flatcc_builder_t b;
     fp_start_message(&b, Nexterm_SftpProtocol_SftpMsgType_StatResult, rid);
     Nexterm_SftpProtocol_SftpMessage_stat_res_start(&b);
@@ -160,7 +160,7 @@ int fp_send_stat(int fd, uint32_t rid, const fp_stat_t* st) {
     return fp_finalize_and_send(&b, fd);
 }
 
-int fp_send_realpath(int fd, uint32_t rid, const char* path, bool is_dir) {
+int fp_send_realpath(const int fd, const uint32_t rid, const char* path, bool is_dir) {
     flatcc_builder_t b;
     fp_start_message(&b, Nexterm_SftpProtocol_SftpMsgType_RealpathResult, rid);
     Nexterm_SftpProtocol_SftpMessage_realpath_res_start(&b);
@@ -171,8 +171,8 @@ int fp_send_realpath(int fd, uint32_t rid, const char* path, bool is_dir) {
     return fp_finalize_and_send(&b, fd);
 }
 
-int fp_send_exec_result(int fd, uint32_t rid, const char* stdout_data,
-                        const char* stderr_data, int32_t exit_code) {
+int fp_send_exec_result(const int fd, const uint32_t rid, const char* stdout_data,
+                        const char* stderr_data, const int32_t exit_code) {
     flatcc_builder_t b;
     fp_start_message(&b, Nexterm_SftpProtocol_SftpMsgType_ExecResult, rid);
     Nexterm_SftpProtocol_SftpMessage_exec_res_start(&b);
@@ -184,7 +184,7 @@ int fp_send_exec_result(int fd, uint32_t rid, const char* stdout_data,
     return fp_finalize_and_send(&b, fd);
 }
 
-int fp_send_search_result(int fd, uint32_t rid, const fp_search_t* ctx) {
+int fp_send_search_result(const int fd, const uint32_t rid, const fp_search_t* ctx) {
     flatcc_builder_t b;
     fp_start_message(&b, Nexterm_SftpProtocol_SftpMsgType_SearchResult, rid);
     Nexterm_SftpProtocol_SftpMessage_search_res_start(&b);
@@ -197,9 +197,9 @@ int fp_send_search_result(int fd, uint32_t rid, const fp_search_t* ctx) {
     return fp_finalize_and_send(&b, fd);
 }
 
-fp_cancel_state_t fp_poll_cancel(int fd, uint32_t rid) {
+fp_cancel_state_t fp_poll_cancel(const int fd, const uint32_t rid) {
     struct pollfd pfd = { .fd = fd, .events = POLLIN, .revents = 0 };
-    int ret = poll(&pfd, 1, 0);
+    const int ret = nx_poll(&pfd, 1, 0);
     if (ret == 0) return FP_CANCEL_NONE;
     if (ret < 0) return FP_CANCEL_NONE;
     if (pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) return FP_CANCEL_CONNECTION_LOST;
@@ -209,12 +209,12 @@ fp_cancel_state_t fp_poll_cancel(int fd, uint32_t rid) {
     if (!payload) return FP_CANCEL_CONNECTION_LOST;
 
     fp_cancel_state_t state = FP_CANCEL_NONE;
-    Nexterm_SftpProtocol_SftpMessage_table_t msg =
+    const Nexterm_SftpProtocol_SftpMessage_table_t msg =
         Nexterm_SftpProtocol_SftpMessage_as_root(payload);
     if (msg) {
-        Nexterm_SftpProtocol_SftpMsgType_enum_t mt =
+        const Nexterm_SftpProtocol_SftpMsgType_enum_t mt =
             Nexterm_SftpProtocol_SftpMessage_msg_type(msg);
-        uint32_t incoming_rid = Nexterm_SftpProtocol_SftpMessage_request_id(msg);
+        const uint32_t incoming_rid = Nexterm_SftpProtocol_SftpMessage_request_id(msg);
         if (mt == Nexterm_SftpProtocol_SftpMsgType_CancelRead && incoming_rid == rid) {
             state = FP_CANCEL_REQUESTED;
         } else {
@@ -234,7 +234,7 @@ int64_t fp_monotonic_ms(void) {
 }
 
 bool fp_name_matches(const char* name, const char* search_term) {
-    size_t tlen = strlen(search_term);
+    const size_t tlen = strlen(search_term);
     if (tlen == 0) return true;
     if (strlen(name) < tlen) return false;
 
@@ -245,9 +245,9 @@ bool fp_name_matches(const char* name, const char* search_term) {
     return true;
 }
 
-void fp_parse_search_path(const char* search_path, char* base_path, size_t base_sz,
-                          char* search_term, size_t term_sz, bool* inside) {
-    size_t sp_len = strlen(search_path);
+void fp_parse_search_path(const char* search_path, char* base_path, const size_t base_sz,
+                          char* search_term, const size_t term_sz, bool* inside) {
+    const size_t sp_len = strlen(search_path);
     *inside = (sp_len > 0 && search_path[sp_len - 1] == '/');
 
     if (*inside) {
@@ -255,7 +255,7 @@ void fp_parse_search_path(const char* search_path, char* base_path, size_t base_
             snprintf(base_path, base_sz, "/");
         } else {
             snprintf(base_path, base_sz, "%s", search_path);
-            size_t copied = strlen(base_path);
+            const size_t copied = strlen(base_path);
             if (copied > 0) base_path[copied - 1] = '\0';
         }
         search_term[0] = '\0';
@@ -282,7 +282,7 @@ void fp_parse_search_path(const char* search_path, char* base_path, size_t base_
         *p = (char)tolower((unsigned char)*p);
 }
 
-void fp_join_path(const char* base, const char* name, char* out, size_t out_sz) {
+void fp_join_path(const char* base, const char* name, char* out, const size_t out_sz) {
     if (strcmp(base, "/") == 0)
         snprintf(out, out_sz, "/%s", name);
     else
