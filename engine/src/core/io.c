@@ -1,59 +1,52 @@
-#include "io.h"
+#include "platform.h"
+#include "nexterm_io.h"
 #include "log.h"
 
-#include <arpa/inet.h>
-#include <netdb.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
-#include <unistd.h>
-#include <poll.h>
 #include <errno.h>
-#include <fcntl.h>
 #include <openssl/err.h>
 
-int nexterm_read_exact(int fd, uint8_t* buf, size_t len) {
+int nexterm_read_exact(const int fd, uint8_t* buf, const size_t len) {
     size_t total = 0;
     while (total < len) {
-        ssize_t n = read(fd, buf + total, len - total);
+        const ssize_t n = nx_sock_read(fd, buf + total, len - total);
         if (n <= 0) return -1;
         total += (size_t)n;
     }
     return 0;
 }
 
-int nexterm_write_exact(int fd, const uint8_t* buf, size_t len) {
+int nexterm_write_exact(const int fd, const uint8_t* buf, const size_t len) {
     size_t total = 0;
     while (total < len) {
-        ssize_t n = write(fd, buf + total, len - total);
+        const ssize_t n = nx_sock_write(fd, buf + total, len - total);
         if (n <= 0) return -1;
         total += (size_t)n;
     }
     return 0;
 }
 
-int nexterm_tcp_connect(const char* host, uint16_t port) {
-    struct addrinfo hints = { .ai_family = AF_UNSPEC, .ai_socktype = SOCK_STREAM };
+int nexterm_tcp_connect(const char* host, const uint16_t port) {
+    const struct addrinfo hints = { .ai_family = AF_UNSPEC, .ai_socktype = SOCK_STREAM };
 
     char port_str[8];
     snprintf(port_str, sizeof(port_str), "%u", port);
 
     struct addrinfo* result;
-    int ret = getaddrinfo(host, port_str, &hints, &result);
+    const int ret = getaddrinfo(host, port_str, &hints, &result);
     if (ret != 0) {
         LOG_ERROR("getaddrinfo(%s:%s): %s", host, port_str, gai_strerror(ret));
         return -1;
     }
 
     int fd = -1;
-    for (struct addrinfo* rp = result; rp; rp = rp->ai_next) {
-        fd = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
+    for (const struct addrinfo* rp = result; rp; rp = rp->ai_next) {
+        fd = (int)socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
         if (fd < 0) continue;
-        if (connect(fd, rp->ai_addr, rp->ai_addrlen) == 0) break;
-        close(fd);
+        if (connect(fd, rp->ai_addr, (socklen_t)rp->ai_addrlen) == 0) break;
+        nx_sock_close(fd);
         fd = -1;
     }
     freeaddrinfo(result);
@@ -63,14 +56,14 @@ int nexterm_tcp_connect(const char* host, uint16_t port) {
         return -1;
     }
 
-    int enable = 1;
-    (void)setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &enable, sizeof(enable));
-    (void)setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &enable, sizeof(enable));
+    const int enable = 1;
+    (void)setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, (const void*)&enable, sizeof(enable));
+    (void)setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, (const void*)&enable, sizeof(enable));
 
     return fd;
 }
 
-SSL_CTX* nexterm_tls_client_ctx_create(const char* ca_cert_path, bool skip_verify) {
+SSL_CTX* nexterm_tls_client_ctx_create(const char* ca_cert_path, const bool skip_verify) {
     const SSL_METHOD* method = TLS_client_method();
     SSL_CTX* ctx = SSL_CTX_new(method);
     if (!ctx) {
@@ -98,7 +91,7 @@ SSL_CTX* nexterm_tls_client_ctx_create(const char* ca_cert_path, bool skip_verif
         }
         LOG_INFO("Control plane TLS: verifying server certificate against %s", ca_cert_path);
     } else {
-        if (SSL_CTX_set_default_verify_paths(ctx) != 1)
+        if (nx_tls_load_system_roots(ctx) != 0)
             LOG_WARN("Failed to load default CA store");
         LOG_WARN("Control plane TLS: no ca_cert_path set - verifying against the "
                  "system CA store. For a self-signed server cert, set ca_cert_path "
@@ -108,7 +101,7 @@ SSL_CTX* nexterm_tls_client_ctx_create(const char* ca_cert_path, bool skip_verif
     return ctx;
 }
 
-SSL* nexterm_tls_handshake(SSL_CTX* ctx, int fd) {
+SSL* nexterm_tls_handshake(SSL_CTX* ctx, const int fd) {
     SSL* ssl = SSL_new(ctx);
     if (!ssl) {
         LOG_ERROR("Failed to create SSL object");
@@ -121,9 +114,9 @@ SSL* nexterm_tls_handshake(SSL_CTX* ctx, int fd) {
         return NULL;
     }
 
-    int ret = SSL_connect(ssl);
+    const int ret = SSL_connect(ssl);
     if (ret != 1) {
-        int err = SSL_get_error(ssl, ret);
+        const int err = SSL_get_error(ssl, ret);
         char errbuf[256];
         ERR_error_string_n(ERR_get_error(), errbuf, sizeof(errbuf));
         LOG_ERROR("TLS handshake failed (err=%d): %s", err, errbuf);
@@ -142,31 +135,31 @@ void nexterm_tls_cleanup(SSL* ssl) {
     SSL_free(ssl);
 }
 
-int nexterm_read_exact_s(int fd, SSL* ssl, uint8_t* buf, size_t len) {
+int nexterm_read_exact_s(const int fd, SSL* ssl, uint8_t* buf, const size_t len) {
     if (!ssl) return nexterm_read_exact(fd, buf, len);
 
     size_t total = 0;
     while (total < len) {
-        int n = SSL_read(ssl, buf + total, (int)(len - total));
+        const int n = SSL_read(ssl, buf + total, (int)(len - total));
         if (n <= 0) return -1;
         total += (size_t)n;
     }
     return 0;
 }
 
-int nexterm_write_exact_s(int fd, SSL* ssl, const uint8_t* buf, size_t len) {
+int nexterm_write_exact_s(const int fd, SSL* ssl, const uint8_t* buf, const size_t len) {
     if (!ssl) return nexterm_write_exact(fd, buf, len);
 
     size_t total = 0;
     while (total < len) {
-        int n = SSL_write(ssl, buf + total, (int)(len - total));
+        const int n = SSL_write(ssl, buf + total, (int)(len - total));
         if (n <= 0) return -1;
         total += (size_t)n;
     }
     return 0;
 }
 
-int nexterm_send_frame_s(int fd, SSL* ssl, const uint8_t* data, size_t len,
+int nexterm_send_frame_s(const int fd, SSL* ssl, const uint8_t* data, const size_t len,
                          pthread_mutex_t* mutex) {
     uint32_t header = htonl((uint32_t)len);
 
@@ -179,14 +172,14 @@ int nexterm_send_frame_s(int fd, SSL* ssl, const uint8_t* data, size_t len,
     return ret;
 }
 
-uint8_t* nexterm_read_frame_s(int fd, SSL* ssl, uint32_t max_size, uint32_t* out_len) {
+uint8_t* nexterm_read_frame_s(const int fd, SSL* ssl, const uint32_t max_size, uint32_t* out_len) {
     uint8_t header[FRAME_HEADER_SIZE];
     if (nexterm_read_exact_s(fd, ssl, header, FRAME_HEADER_SIZE) != 0)
         return NULL;
 
     uint32_t net_len;
     memcpy(&net_len, header, sizeof(net_len));
-    uint32_t payload_len = ntohl(net_len);
+    const uint32_t payload_len = ntohl(net_len);
 
     if (payload_len == 0 || payload_len > max_size) {
         LOG_ERROR("Invalid frame length: %u", payload_len);
@@ -217,20 +210,18 @@ typedef struct {
 #define TLS_PROXY_BUF_SIZE (256 * 1024)
 
 static void* tls_proxy_thread(void* arg) {
-    tls_proxy_args_t* a = (tls_proxy_args_t*)arg;
+    tls_proxy_args_t* a = arg;
     char* buf = malloc(TLS_PROXY_BUF_SIZE);
     if (!buf) {
-        close(a->plain_fd);
+        nx_sock_close(a->plain_fd);
         SSL_shutdown(a->ssl);
         SSL_free(a->ssl);
-        close(a->tls_fd);
+        nx_sock_close(a->tls_fd);
         free(a);
         return NULL;
     }
 
-    int flags = fcntl(a->tls_fd, F_GETFL, 0);
-    if (flags >= 0)
-        fcntl(a->tls_fd, F_SETFL, flags | O_NONBLOCK);
+    nx_sock_set_nonblocking(a->tls_fd);
 
     struct pollfd fds[2] = {
         { .fd = a->plain_fd, .events = POLLIN },
@@ -238,25 +229,25 @@ static void* tls_proxy_thread(void* arg) {
     };
 
     for (;;) {
-        int has_pending = SSL_pending(a->ssl) > 0;
-        int timeout = has_pending ? 0 : 200;
+        const int has_pending = SSL_pending(a->ssl) > 0;
+        const int timeout = has_pending ? 0 : 200;
 
-        int ret = poll(fds, 2, timeout);
+        const int ret = nx_poll(fds, 2, timeout);
         if (ret < 0 && errno != EINTR) break;
 
         if (fds[0].revents & POLLIN) {
-            ssize_t n = read(a->plain_fd, buf, TLS_PROXY_BUF_SIZE);
+            const ssize_t n = nx_sock_read(a->plain_fd, buf, TLS_PROXY_BUF_SIZE);
             if (n <= 0) break;
             size_t total = 0;
             while (total < (size_t)n) {
-                int w = SSL_write(a->ssl, buf + total, (int)((size_t)n - total));
+                const int w = SSL_write(a->ssl, buf + total, (int)((size_t)n - total));
                 if (w > 0) {
                     total += (size_t)w;
                 } else {
-                    int err = SSL_get_error(a->ssl, w);
+                    const int err = SSL_get_error(a->ssl, w);
                     if (err == SSL_ERROR_WANT_WRITE || err == SSL_ERROR_WANT_READ) {
                         struct pollfd wpfd = { .fd = a->tls_fd, .events = POLLOUT };
-                        poll(&wpfd, 1, 200);
+                        nx_poll(&wpfd, 1, 200);
                         continue;
                     }
                     goto done;
@@ -265,9 +256,9 @@ static void* tls_proxy_thread(void* arg) {
         }
 
         if ((fds[1].revents & POLLIN) || has_pending) {
-            int n = SSL_read(a->ssl, buf, TLS_PROXY_BUF_SIZE);
+            const int n = SSL_read(a->ssl, buf, TLS_PROXY_BUF_SIZE);
             if (n <= 0) {
-                int err = SSL_get_error(a->ssl, n);
+                const int err = SSL_get_error(a->ssl, n);
                 if (err == SSL_ERROR_WANT_READ || err == SSL_ERROR_WANT_WRITE)
                     continue;
                 break;
@@ -282,25 +273,25 @@ static void* tls_proxy_thread(void* arg) {
 done:
 
     free(buf);
-    close(a->plain_fd);
+    nx_sock_close(a->plain_fd);
     SSL_shutdown(a->ssl);
     SSL_free(a->ssl);
-    close(a->tls_fd);
+    nx_sock_close(a->tls_fd);
     free(a);
     return NULL;
 }
 
-int nexterm_tls_proxy_start(SSL* ssl, int tls_fd) {
+int nexterm_tls_proxy_start(SSL* ssl, const int tls_fd) {
     int sv[2];
-    if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv) != 0) {
+    if (nx_socketpair(sv) != 0) {
         LOG_ERROR("Failed to create socketpair for TLS proxy: %s", strerror(errno));
         return -1;
     }
 
     tls_proxy_args_t* args = malloc(sizeof(tls_proxy_args_t));
     if (!args) {
-        close(sv[0]);
-        close(sv[1]);
+        nx_sock_close(sv[0]);
+        nx_sock_close(sv[1]);
         return -1;
     }
 
@@ -312,8 +303,8 @@ int nexterm_tls_proxy_start(SSL* ssl, int tls_fd) {
     if (pthread_create(&thread, NULL, tls_proxy_thread, args) != 0) {
         LOG_ERROR("Failed to start TLS proxy thread: %s", strerror(errno));
         free(args);
-        close(sv[0]);
-        close(sv[1]);
+        nx_sock_close(sv[0]);
+        nx_sock_close(sv[1]);
         return -1;
     }
     pthread_detach(thread);

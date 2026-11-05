@@ -1,3 +1,4 @@
+#include "platform.h"
 #include "trust.h"
 
 #include <stdio.h>
@@ -15,7 +16,7 @@
 
 static _Thread_local nexterm_peer_t* t_rejected = NULL;
 
-void nexterm_trust_from_values(const char* mode, const char* pins, bool allow_ca,
+void nexterm_trust_from_values(const char* mode, const char* pins, const bool allow_ca,
                                nexterm_trust_t* out) {
     out->accept_any = mode && strcmp(mode, "any") == 0;
     out->allow_ca = allow_ca;
@@ -32,13 +33,13 @@ void nexterm_trust_from_session(const nexterm_session_t* session, nexterm_trust_
 typedef bool (*pin_visitor_t)(const char* algorithm, const char* fingerprint, void* arg);
 
 static void visit_pins(const nexterm_trust_t* trust, const char* kind,
-                       const char* host, uint16_t port, pin_visitor_t visit, void* arg) {
+                       const char* host, const uint16_t port, const pin_visitor_t visit, void* arg) {
     if (!trust || !trust->pins || !kind || !host) return;
 
     const char* line = trust->pins;
     while (*line) {
         const char* end = strchr(line, '\n');
-        size_t len = end ? (size_t)(end - line) : strlen(line);
+        const size_t len = end ? (size_t)(end - line) : strlen(line);
 
         char buf[512];
         if (len > 0 && len < sizeof(buf)) {
@@ -70,7 +71,7 @@ static bool match_fingerprint(const char* algorithm, const char* fingerprint, vo
 }
 
 bool nexterm_trust_is_pinned(const nexterm_trust_t* trust, const char* kind,
-                             const char* host, uint16_t port, const char* fingerprint) {
+                             const char* host, const uint16_t port, const char* fingerprint) {
     if (!fingerprint) return false;
     const char* wanted = fingerprint;
     visit_pins(trust, kind, host, port, match_fingerprint, &wanted);
@@ -92,8 +93,8 @@ static bool take_algorithm(const char* algorithm, const char* fingerprint, void*
 }
 
 bool nexterm_trust_pinned_algorithm(const nexterm_trust_t* trust, const char* kind,
-                                    const char* host, uint16_t port,
-                                    char* out, size_t out_sz) {
+                                    const char* host, const uint16_t port,
+                                    char* out, const size_t out_sz) {
     first_algorithm_t first = { .out = out, .out_sz = out_sz, .found = false };
     visit_pins(trust, kind, host, port, take_algorithm, &first);
     return first.found;
@@ -105,9 +106,9 @@ void nexterm_peer_free(nexterm_peer_t* peer) {
     free(peer);
 }
 
-void nexterm_trust_reject(const char* kind, const char* host, uint16_t port,
+void nexterm_trust_reject(const char* kind, const char* host, const uint16_t port,
                           const char* algorithm, const char* fingerprint,
-                          const unsigned char* raw, size_t raw_len) {
+                          const unsigned char* raw, const size_t raw_len) {
     nexterm_peer_free(t_rejected);
     t_rejected = calloc(1, sizeof(nexterm_peer_t));
     if (!t_rejected) return;
@@ -133,8 +134,8 @@ nexterm_peer_t* nexterm_trust_take_rejected(void) {
     return peer;
 }
 
-static void format_tls_fingerprint(const unsigned char* der, size_t der_len,
-                                   char* out, size_t out_sz) {
+static void format_tls_fingerprint(const unsigned char* der, const size_t der_len,
+                                   char* out, const size_t out_sz) {
     unsigned char digest[SHA256_DIGEST_LENGTH];
     SHA256(der, der_len, digest);
 
@@ -143,7 +144,7 @@ static void format_tls_fingerprint(const unsigned char* der, size_t der_len,
         pos += (size_t)snprintf(out + pos, out_sz - pos, i == 0 ? "%02X" : ":%02X", digest[i]);
 }
 
-static const char* tls_algorithm(X509* cert) {
+static const char* tls_algorithm(const X509* cert) {
     EVP_PKEY* key = cert ? X509_get0_pubkey(cert) : NULL;
     if (!key) return "unknown";
     switch (EVP_PKEY_base_id(key)) {
@@ -160,9 +161,9 @@ static bool host_matches_cert(X509* cert, const char* host) {
     return X509_check_host(cert, host, 0, 0, NULL) == 1;
 }
 
-static bool check_tls_peer(const nexterm_trust_t* trust, const char* host, uint16_t port,
-                           X509* cert, const unsigned char* der, size_t der_len,
-                           bool ca_valid) {
+static bool check_tls_peer(const nexterm_trust_t* trust, const char* host, const uint16_t port,
+                           X509* cert, const unsigned char* der, const size_t der_len,
+                           const bool ca_valid) {
     if (trust && trust->accept_any) return true;
 
     char fingerprint[128];
@@ -185,11 +186,11 @@ static int tls_verify_cb(X509_STORE_CTX* store_ctx, void* arg) {
     if (!cert) return 0;
 
     unsigned char* der = NULL;
-    int der_len = i2d_X509(cert, &der);
+    const int der_len = i2d_X509(cert, &der);
     if (der_len <= 0) return 0;
 
-    bool want_ca = tls->trust && tls->trust->allow_ca && !tls->trust->accept_any;
-    bool ca_valid = want_ca && X509_verify_cert(store_ctx) == 1;
+    const bool want_ca = tls->trust && tls->trust->allow_ca && !tls->trust->accept_any;
+    const bool ca_valid = want_ca && nx_tls_verify_chain(store_ctx) == 1;
 
     bool trusted = check_tls_peer(tls->trust, tls->host, tls->port, cert,
                                   der, (size_t)der_len, ca_valid);
@@ -204,14 +205,14 @@ static int tls_verify_cb(X509_STORE_CTX* store_ctx, void* arg) {
 }
 
 void nexterm_trust_install_tls(SSL_CTX* ctx, nexterm_tls_trust_t* tls) {
-    SSL_CTX_set_default_verify_paths(ctx);
+    nx_tls_load_system_roots(ctx);
     SSL_CTX_set_verify(ctx, SSL_VERIFY_PEER, NULL);
     SSL_CTX_set_cert_verify_callback(ctx, tls_verify_cb, tls);
 }
 
-static CURLcode curl_ssl_ctx_cb(CURL* curl, void* ssl_ctx, void* arg) {
+static CURLcode curl_ssl_ctx_cb(const CURL* curl, void* ssl_ctx, void* arg) {
     (void)curl;
-    nexterm_trust_install_tls((SSL_CTX*)ssl_ctx, arg);
+    nexterm_trust_install_tls(ssl_ctx, arg);
     return CURLE_OK;
 }
 
