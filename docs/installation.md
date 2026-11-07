@@ -121,9 +121,11 @@ services:
     restart: always
     volumes:
       - ./config.yaml:/etc/nexterm/config.yaml
+      - nexterm-engine:/var/lib/nexterm
 
 volumes:
   nexterm:
+  nexterm-engine:
 ```
 
 ```sh
