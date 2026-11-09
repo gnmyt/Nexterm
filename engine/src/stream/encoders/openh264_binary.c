@@ -44,6 +44,7 @@ static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static char g_path[600];
 static char g_problem[512];
 static time_t g_tried;
+static bool g_off;
 
 static const char* directory(void) {
     const char* dir = getenv("NEXTERM_OPENH264_DIR");
@@ -157,6 +158,12 @@ static bool store(const char* path, const uint8_t* data, const size_t size) {
     return ok;
 }
 
+void nx_openh264_switch_off(void) {
+    pthread_mutex_lock(&g_lock);
+    g_off = true;
+    pthread_mutex_unlock(&g_lock);
+}
+
 const char* nx_openh264_binary(void) {
     pthread_mutex_lock(&g_lock);
     if (g_path[0]) {
@@ -164,12 +171,11 @@ const char* nx_openh264_binary(void) {
         return g_path;
     }
     const char* result = NULL;
-    const char* setting = getenv("OPENH264");
     char name[128], path[600];
     binary_name(name, sizeof(name));
     snprintf(path, sizeof(path), "%s" NX_PATH_SEP "%s", directory(), name);
 
-    if (setting && (!strcmp(setting, "off") || !strcmp(setting, "false") || !strcmp(setting, "0"))) {
+    if (g_off) {
         snprintf(g_problem, sizeof(g_problem), "The software H.264 encoder is switched off (openh264: off)");
     } else if (!PLATFORM) {
         snprintf(g_problem, sizeof(g_problem), "Cisco publishes no OpenH264 binary this engine could use on this processor");
