@@ -274,7 +274,7 @@ int nexterm_ssh_setup_with_jumphosts(const char* target_host, const uint16_t tar
         return nexterm_ssh_setup(target_host, target_port, trust, out_sock, out_session);
 
     const jump_host_t* jh = &jump_hosts[0];
-    LOG_INFO("Jump host chain: connecting to hop 1 (%s:%u)", jh->host, jh->port);
+    LOG_DEBUG("Jump host chain: connecting to hop 1 (%s:%u)", jh->host, jh->port);
 
     if (nexterm_ssh_setup(jh->host, jh->port, trust,
                           &chain->sockets[0], &chain->sessions[0]) != 0) {
@@ -292,7 +292,7 @@ int nexterm_ssh_setup_with_jumphosts(const char* target_host, const uint16_t tar
 
     for (int i = 1; i < jump_count; i++) {
         const jump_host_t* next_jh = &jump_hosts[i];
-        LOG_INFO("Jump host chain: forwarding to hop %d (%s:%u)", i + 1, next_jh->host, next_jh->port);
+        LOG_DEBUG("Jump host chain: forwarding to hop %d (%s:%u)", i + 1, next_jh->host, next_jh->port);
 
         LIBSSH2_CHANNEL* fwd = libssh2_channel_direct_tcpip(
             chain->sessions[i - 1], next_jh->host, next_jh->port);
@@ -325,7 +325,7 @@ int nexterm_ssh_setup_with_jumphosts(const char* target_host, const uint16_t tar
         chain->count = i + 1;
     }
 
-    LOG_INFO("Jump host chain: forwarding to target %s:%u", target_host, target_port);
+    LOG_DEBUG("Jump host chain: forwarding to target %s:%u", target_host, target_port);
     LIBSSH2_CHANNEL* target_fwd = libssh2_channel_direct_tcpip(
         chain->sessions[jump_count - 1], target_host, target_port);
     if (!target_fwd) {

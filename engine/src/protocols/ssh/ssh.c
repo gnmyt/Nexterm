@@ -214,7 +214,7 @@ static void* ssh_session_thread(void* arg) {
     jump_host_t jump_hosts[MAX_JUMP_HOSTS];
     const int jump_count = nexterm_extract_jump_hosts(session, jump_hosts, MAX_JUMP_HOSTS);
 
-    LOG_INFO("SSH session %s: connecting to %s:%u as %s (jump_hosts=%d)",
+    LOG_DEBUG("SSH session %s: connecting to %s:%u as %s (jump_hosts=%d)",
              session->session_id, session->host, session->port, username, jump_count);
 
     data_fd = nexterm_cp_open_data_connection(cp, session->session_id);
@@ -269,12 +269,12 @@ static void* ssh_session_thread(void* arg) {
     nexterm_session_advance(session, SESSION_STATE_CONNECTING, SESSION_STATE_ACTIVE);
     nexterm_cp_send_session_result(cp, session->session_id, true, NULL, NULL);
 
-    LOG_INFO("SSH session %s active (target=%s:%d, user=%s)",
+    LOG_DEBUG("SSH session %s active (target=%s:%d, user=%s)",
              session->session_id, session->host, session->port, username);
 
     end_reason = ssh_bridge_data(session, data_fd, channel, ssh_sock);
 
-    LOG_INFO("SSH session %s ending (reason=%s)", session->session_id,
+    LOG_DEBUG("SSH session %s ending (reason=%s)", session->session_id,
         end_reason == SSH_END_DISCONNECTED ? "disconnected" : "normal");
 
 cleanup:
@@ -366,7 +366,7 @@ static void* tunnel_session_thread(void* arg) {
     jump_host_t jump_hosts[MAX_JUMP_HOSTS];
     const int jump_count = nexterm_extract_jump_hosts(session, jump_hosts, MAX_JUMP_HOSTS);
 
-    LOG_INFO("Tunnel session %s: %s:%u -> forward to %s:%ld (jump_hosts=%d)",
+    LOG_DEBUG("Tunnel session %s: %s:%u -> forward to %s:%ld (jump_hosts=%d)",
              session->session_id, session->host, session->port, remote_host, remote_port, jump_count);
 
     data_fd = nexterm_cp_open_data_connection(cp, session->session_id);
@@ -413,12 +413,12 @@ static void* tunnel_session_thread(void* arg) {
     nexterm_session_advance(session, SESSION_STATE_CONNECTING, SESSION_STATE_ACTIVE);
     nexterm_cp_send_session_result(cp, session->session_id, true, NULL, NULL);
 
-    LOG_INFO("Tunnel session %s active (%s:%u -> %s:%ld)",
+    LOG_DEBUG("Tunnel session %s active (%s:%u -> %s:%ld)",
              session->session_id, session->host, session->port, remote_host, remote_port);
 
     ssh_bridge_data(session, data_fd, channel, ssh_sock);
 
-    LOG_INFO("Tunnel session %s ending", session->session_id);
+    LOG_DEBUG("Tunnel session %s ending", session->session_id);
 
 cleanup:
     session->ssh_session = NULL;

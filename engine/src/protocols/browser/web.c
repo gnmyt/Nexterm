@@ -43,11 +43,6 @@
 #define WEB_FAVICON_PREFIX "{\"event\":\"favicon\""
 #define WEB_EVENT_LINE_MAX 65536
 
-static const char* binary_path(const char* env_name, const char* fallback) {
-    const char* override = getenv(env_name);
-    return (override && *override) ? override : fallback;
-}
-
 static bool sibling_binary(const char* name, char* out, const size_t out_sz) {
     char self[512];
     const ssize_t len = readlink("/proc/self/exe", self, sizeof(self) - 1);
@@ -1053,8 +1048,8 @@ int nexterm_web_prepare(nexterm_session_t* session,
         return -1;
     }
 
-    const char* xvnc_bin = binary_path("NEXTERM_XVNC_BIN", "Xvnc");
-    const char* webview_bin = binary_path("NEXTERM_WEBVIEW_BIN", "nexterm-webview");
+    const char* xvnc_bin = "Xvnc";
+    const char* webview_bin = "nexterm-webview";
 
     char webview_sibling[512];
     if (!binary_available(webview_bin) &&
@@ -1150,7 +1145,7 @@ int nexterm_web_prepare(nexterm_session_t* session,
     session->web_ctx = ctx;
     *out_vnc_port = ctx->vnc_port;
 
-    LOG_INFO("Web session %s ready (ssh=%s:%d, proxy=127.0.0.1:%u, vnc=127.0.0.1:%u)",
+    LOG_DEBUG("Web session %s ready (ssh=%s:%d, proxy=127.0.0.1:%u, vnc=127.0.0.1:%u)",
              session->session_id, session->host, session->port,
              ctx->proxy_port, ctx->vnc_port);
     return 0;
@@ -1193,6 +1188,6 @@ void nexterm_web_teardown(nexterm_session_t* session) {
     if (!ctx) return;
 
     session->web_ctx = NULL;
-    LOG_INFO("Web session %s tearing down browser stack", ctx->session_id);
+    LOG_DEBUG("Web session %s tearing down browser stack", ctx->session_id);
     web_ctx_free(ctx);
 }

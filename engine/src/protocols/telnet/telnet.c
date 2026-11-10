@@ -189,7 +189,7 @@ static void* telnet_session_thread(void* arg) {
 
     nexterm_session_advance(session, SESSION_STATE_PENDING, SESSION_STATE_CONNECTING);
 
-    LOG_INFO("Telnet session %s: connecting to %s:%u",
+    LOG_DEBUG("Telnet session %s: connecting to %s:%u",
              session->session_id, session->host, session->port);
 
     data_fd = nexterm_cp_open_data_connection(cp, session->session_id);
@@ -210,13 +210,13 @@ static void* telnet_session_thread(void* arg) {
     nexterm_session_advance(session, SESSION_STATE_CONNECTING, SESSION_STATE_ACTIVE);
     nexterm_cp_send_session_result(cp, session->session_id, true, NULL, NULL);
 
-    LOG_INFO("Telnet session %s active (target=%s:%u)",
+    LOG_DEBUG("Telnet session %s active (target=%s:%u)",
              session->session_id, session->host, session->port);
 
     while (session->state == SESSION_STATE_ACTIVE
             && telnet_bridge_poll(session, data_fd, telnet_fd));
 
-    LOG_INFO("Telnet session %s ending", session->session_id);
+    LOG_DEBUG("Telnet session %s ending", session->session_id);
 
 cleanup:
     session->telnet_sock = -1;

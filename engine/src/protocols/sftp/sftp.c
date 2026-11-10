@@ -420,7 +420,7 @@ static void handle_read_file(LIBSSH2_SFTP* sftp, const int fd, const uint32_t ri
             free(chunk);
             libssh2_sftp_close(fh);
             if (cancel == FP_CANCEL_REQUESTED) {
-                LOG_INFO("SFTP: read of %.200s cancelled by client", path);
+                LOG_DEBUG("SFTP: read of %.200s cancelled by client", path);
                 fp_send_error(fd, rid, FP_TRANSFER_CANCELLED_MSG, FP_ERR_CANCELLED);
             }
             return;
@@ -676,7 +676,7 @@ static void dispatch_write_op(const Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
     }
 
     if (mt == Nexterm_SftpProtocol_SftpMsgType_WriteAbort) {
-        LOG_INFO("SFTP: write of %.200s aborted by client", ws->path);
+        LOG_DEBUG("SFTP: write of %.200s aborted by client", ws->path);
         sftp_discard_write(sftp, ws);
         fp_send_ok(data_fd, rid);
         return;
@@ -884,7 +884,7 @@ static void* sftp_session_thread(void* arg) {
     jump_host_t jump_hosts[MAX_JUMP_HOSTS];
     const int jump_count = nexterm_extract_jump_hosts(session, jump_hosts, MAX_JUMP_HOSTS);
 
-    LOG_INFO("SFTP session %s: connecting to %s:%u as %s (jump_hosts=%d)",
+    LOG_DEBUG("SFTP session %s: connecting to %s:%u as %s (jump_hosts=%d)",
              session->session_id, session->host, session->port, username, jump_count);
 
     data_fd = nexterm_cp_open_data_connection(cp, session->session_id);
@@ -931,12 +931,12 @@ static void* sftp_session_thread(void* arg) {
         goto cleanup;
     }
 
-    LOG_INFO("SFTP session %s active (target=%s:%u, user=%s)",
+    LOG_DEBUG("SFTP session %s active (target=%s:%u, user=%s)",
              session->session_id, session->host, session->port, username);
 
     sftp_request_loop(session, sftp, ssh, data_fd);
 
-    LOG_INFO("SFTP session %s ending", session->session_id);
+    LOG_DEBUG("SFTP session %s ending", session->session_id);
 
 cleanup:
     if (sftp) libssh2_sftp_shutdown(sftp);

@@ -290,7 +290,7 @@ static int ws_handshake(ws_conn_t* c, const char* host, const char* port,
         return -1;
     }
 
-    LOG_INFO("WebSocket handshake complete for session %s", session->session_id);
+    LOG_DEBUG("WebSocket handshake complete for session %s", session->session_id);
     return 0;
 }
 
@@ -397,7 +397,7 @@ static void* websocket_session_thread(void* arg) {
     nexterm_session_advance(session, SESSION_STATE_CONNECTING, SESSION_STATE_ACTIVE);
     nexterm_cp_send_session_result(cp, session->session_id, true, NULL, NULL);
 
-    LOG_INFO("WebSocket session %s active: %s", session->session_id, url);
+    LOG_DEBUG("WebSocket session %s active: %s", session->session_id, url);
 
     uint8_t buf[WS_BUF_SIZE];
     const bool running = true;
@@ -451,7 +451,7 @@ static void* websocket_session_thread(void* arg) {
         if (fds[1].revents & (POLLERR | POLLHUP | POLLNVAL)) break;
     }
 
-    LOG_INFO("WebSocket session %s ending", session->session_id);
+    LOG_DEBUG("WebSocket session %s ending", session->session_id);
 
     ws_send_frame(&conn, 0x08, NULL, 0, true);
 

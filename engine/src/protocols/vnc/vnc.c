@@ -412,7 +412,7 @@ static int vnc_open(nx_source* src, const nx_params* params) {
     setsockopt(rfb->sock, IPPROTO_TCP, TCP_KEEPIDLE, (const void*)&idle, sizeof(idle));
     setsockopt(rfb->sock, IPPROTO_TCP, TCP_KEEPINTVL, (const void*)&interval, sizeof(interval));
     setsockopt(rfb->sock, IPPROTO_TCP, TCP_KEEPCNT, (const void*)&probes, sizeof(probes));
-    LOG_INFO("[vnc] connected to %s:%u (%s), %dx%d", params->host, params->port,
+    LOG_DEBUG("[vnc] connected to %s:%u (%s), %dx%d", params->host, params->port,
              rfb->desktopName ? rfb->desktopName : "", rfb->width, rfb->height);
 
 #ifdef NX_HAVE_XCAPTURE
