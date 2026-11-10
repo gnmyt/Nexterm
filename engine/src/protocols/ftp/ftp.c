@@ -874,7 +874,7 @@ static void handle_read_file(ftp_conn_t* c, const int fd, const uint32_t rid, co
     const CURLcode rc = curl_easy_perform(c->curl);
 
     if (dl.cancelled) {
-        LOG_INFO("FTP: read of %.200s cancelled by client", path);
+        LOG_DEBUG("FTP: read of %.200s cancelled by client", path);
         fp_send_error(fd, rid, FP_TRANSFER_CANCELLED_MSG, FP_ERR_CANCELLED);
         free(dl.buf);
         return;
@@ -1240,7 +1240,7 @@ static void dispatch_write_op(const Nexterm_SftpProtocol_SftpMsgType_enum_t mt,
 
     if (mt == Nexterm_SftpProtocol_SftpMsgType_WriteAbort) {
         if (*upload) {
-            LOG_INFO("FTP: write of %.200s aborted by client", (*upload)->path);
+            LOG_DEBUG("FTP: write of %.200s aborted by client", (*upload)->path);
             ftp_discard_upload(c, *upload);
             free(*upload);
             *upload = NULL;
@@ -1446,7 +1446,7 @@ static void* ftp_session_thread(void* arg) {
     conn.tls_trust.host = session->host;
     conn.tls_trust.port = session->port ? session->port : 21;
 
-    LOG_INFO("FTP session %s: connecting to %s:%u as %s (%s)",
+    LOG_DEBUG("FTP session %s: connecting to %s:%u as %s (%s)",
              session->session_id, session->host, session->port, username,
              ftp_tls_label(conn.tls));
 
@@ -1483,12 +1483,12 @@ static void* ftp_session_thread(void* arg) {
         goto cleanup;
     }
 
-    LOG_INFO("FTP session %s active (target=%s:%u, user=%s, cwd=%.256s)",
+    LOG_DEBUG("FTP session %s active (target=%s:%u, user=%s, cwd=%.256s)",
              session->session_id, session->host, session->port, username, cwd);
 
     ftp_request_loop(session, &conn, data_fd);
 
-    LOG_INFO("FTP session %s ending", session->session_id);
+    LOG_DEBUG("FTP session %s ending", session->session_id);
 
 cleanup:
     if (conn.curl) curl_easy_cleanup(conn.curl);
