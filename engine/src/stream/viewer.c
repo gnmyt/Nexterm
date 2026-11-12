@@ -167,7 +167,7 @@ bool nx_viewer_acks_stopped(nx_viewer* v, const uint64_t now) {
         v->progress_us = now;
     }
     pthread_mutex_unlock(&v->lock);
-    if (stopped) LOG_INFO("Viewer %s acknowledged nothing for %u s: %u frames forgotten, starting over with a key frame",
+    if (stopped) LOG_DEBUG("Viewer %s acknowledged nothing for %u s: %u frames forgotten, starting over with a key frame",
                           v->info.id, ACKS_STOPPED_US / 1000000u, forgotten);
     return stopped;
 }

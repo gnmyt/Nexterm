@@ -52,7 +52,7 @@ static bool load_library(void) {
                      v.uMajor, v.uMinor, v.uRevision, OPENH264_MAJOR, OPENH264_MINOR);
             nx_dl_close(handle);
         } else {
-            LOG_INFO("OpenH264 %u.%u.%u loaded from %s", v.uMajor, v.uMinor, v.uRevision, path);
+            LOG_DEBUG("OpenH264 %u.%u.%u loaded from %s", v.uMajor, v.uMinor, v.uRevision, path);
             LOG_INFO(NX_OPENH264_NOTICE);
             g_lib.create = create;
             g_lib.destroy = destroy;

@@ -536,7 +536,7 @@ static nx_encoder* va_init(const nx_encoder_config* config) {
     nx_packet probe = { 0 };
     const int probe_rc = ok ? va_encode(&e->base, NX_ENCODE_KEY, &probe) : -1;
     if (!ok || probe_rc != 0 || !has_parameter_sets(&probe)) {
-        LOG_INFO("VAAPI: H.264 encoding at %dx%d is not usable with this driver (%s)", e->width, e->height,
+        LOG_DEBUG("VAAPI: H.264 encoding at %dx%d is not usable with this driver (%s)", e->width, e->height,
                  ok ? "no parameter sets in its output" : "setup failed");
         va_close(&e->base);
         return NULL;
@@ -548,7 +548,7 @@ static nx_encoder* va_init(const nx_encoder_config* config) {
 
     e->base.refines = true;
     snprintf(e->base.codec_string, sizeof(e->base.codec_string), "avc1.42e0%02x", e->level);
-    LOG_INFO("VAAPI: %s", vaQueryVendorString(e->display));
+    LOG_DEBUG("VAAPI: %s", vaQueryVendorString(e->display));
     return &e->base;
 }
 

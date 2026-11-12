@@ -17,7 +17,7 @@ static nx_encoder* try_open(const nx_encoder_ops* ops, const nx_encoder_config* 
     nx_encoder* enc = ops->init(config);
     if (!enc) return NULL;
     enc->ops = ops;
-    LOG_INFO("Encoder %s opened: %dx%d, %d fps, %d kbit/s, %d temporal layer(s), %s", ops->name,
+    LOG_DEBUG("Encoder %s opened: %dx%d, %d fps, %d kbit/s, %d temporal layer(s), %s", ops->name,
              config->width, config->height, config->fps, config->bitrate / 1000,
              config->temporal_layers, enc->codec_string);
     return enc;

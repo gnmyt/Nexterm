@@ -48,7 +48,6 @@
 #define PATCH_UPGRADE_ROWS 4
 #define PATCH_UPGRADE_WIDTH 320
 #define PATCH_HARD_IDLE_US 1000000u
-#define PATCH_LOG_US 2000000u
 
 #define BITRATE_PER_PIXEL 5.8
 
@@ -97,8 +96,6 @@ typedef struct nx_mon {
     bool patching;
     bool patch_first;
     bool patch_usable;
-    uint64_t patch_logged_us;
-    unsigned patch_unlogged;
     bool patch_over;
     int patch_holdoff;
     uint64_t video_us;
@@ -255,13 +252,13 @@ static void watch_locked(nx_stream* s, const uint64_t now) {
         s->source_paused = false;
         s->refresh_wanted = true;
         s->source.ops->watch(&s->source, true);
-        LOG_INFO("[stream %s] somebody looks again; the source fetches the picture", s->name);
+        LOG_DEBUG("[stream %s] somebody looks again; the source fetches the picture", s->name);
     } else if (!s->unwatched_since_us) {
         s->unwatched_since_us = now;
     } else if (!s->source_paused && now - s->unwatched_since_us >= UNWATCHED_AFTER_US) {
         s->source_paused = true;
         s->source.ops->watch(&s->source, false);
-        LOG_INFO("[stream %s] nobody looks; the source stops fetching the picture", s->name);
+        LOG_DEBUG("[stream %s] nobody looks; the source stops fetching the picture", s->name);
     }
 }
 
@@ -326,7 +323,7 @@ static int resize_framebuffer(nx_mon* m, const int width, const int height) {
     m->width = width;
     m->height = height;
     m->stride = width * 4;
-    LOG_INFO("[stream %s] monitor %d is %dx%d", m->stream->name, m->index, width, height);
+    LOG_DEBUG("[stream %s] monitor %d is %dx%d", m->stream->name, m->index, width, height);
     return 0;
 }
 
@@ -582,7 +579,7 @@ void nx_emit_event(nx_source* src, const nx_event* event) {
     nx_buf_unref(msg);
     pthread_mutex_unlock(&s->state_lock);
 
-    LOG_INFO("[stream %s] source ended: %s", s->name, message);
+    LOG_DEBUG("[stream %s] source ended: %s", s->name, message);
     if (s->config.on_end) s->config.on_end(s->config.user, message);
 }
 
@@ -992,7 +989,7 @@ static void region_end(nx_mon* m, const uint64_t now, const char* why) {
     nx_damage_clear(&m->vdamage);
     if (m->todo.bits && r.x + r.w <= m->todo.width && r.y + r.h <= m->todo.height) nx_damage_add(&m->todo, r.x, r.y, r.w, r.h);
     m->video_us = now;
-    LOG_INFO("[stream %s] monitor %d: the video region ended (%s)", m->stream->name, m->index, why);
+    LOG_DEBUG("[stream %s] monitor %d: the video region ended (%s)", m->stream->name, m->index, why);
 }
 
 static bool region_grow(nx_mon* m, nx_patch_rect box, const uint64_t now) {
@@ -1007,7 +1004,7 @@ static bool region_grow(nx_mon* m, nx_patch_rect box, const uint64_t now) {
         return true;
     }
     if (!m->region || memcmp(&box, &m->region_rect, sizeof(box)) != 0)
-        LOG_INFO("[stream %s] monitor %d: video region %dx%d at %d,%d", m->stream->name, m->index, box.w, box.h, box.x, box.y);
+        LOG_DEBUG("[stream %s] monitor %d: video region %dx%d at %d,%d", m->stream->name, m->index, box.w, box.h, box.x, box.y);
     m->region = true;
     m->region_rect = box;
     m->region_active_us = now;
@@ -1025,21 +1022,12 @@ static double region_patch_rate(nx_mon* m, const int bitrate, const uint64_t now
     return left > rate / REGION_PATCH_SHARE ? left : rate / REGION_PATCH_SHARE;
 }
 
-static void patch_log(nx_mon* m, const uint64_t now, const bool patches, const char* why, const int bitrate) {
-    if (m->patch_logged_us && now - m->patch_logged_us < PATCH_LOG_US) {
-        m->patch_unlogged++;
-        LOG_DEBUG("[stream %s] monitor %d: %s (%s), %d kbit/s", m->stream->name, m->index, patches ? "patches" : "video", why, bitrate / 1000);
-        return;
-    }
-    char skipped[64] = "";
-    if (m->patch_unlogged) snprintf(skipped, sizeof(skipped), "; %u changes of mode before this one not logged", m->patch_unlogged);
+static void patch_log(const nx_mon* m, const uint64_t now, const bool patches, const char* why, const int bitrate) {
     if (patches)
-        LOG_INFO("[stream %s] monitor %d: patches (%s), %d kbit/s%s", m->stream->name, m->index, why, bitrate / 1000, skipped);
+        LOG_DEBUG("[stream %s] monitor %d: patches (%s), %d kbit/s", m->stream->name, m->index, why, bitrate / 1000);
     else
-        LOG_INFO("[stream %s] monitor %d: video after %.1f s of patches (%s), %d kbit/s%s", m->stream->name, m->index,
-                 (double) (now - m->patch_since_us) / 1e6, why, bitrate / 1000, skipped);
-    m->patch_logged_us = now;
-    m->patch_unlogged = 0;
+        LOG_DEBUG("[stream %s] monitor %d: video after %.1f s of patches (%s), %d kbit/s", m->stream->name, m->index,
+                  (double) (now - m->patch_since_us) / 1e6, why, bitrate / 1000);
 }
 
 static void patch_leave(nx_mon* m, const uint64_t now, const char* why, const int bitrate) {
@@ -1498,7 +1486,7 @@ void nx_stream_viewer_hello(nx_stream* s, nx_viewer* v, const int width, const i
         for (int i = 0; i < NX_STICKY_SLOTS; i++) nx_viewer_send(v, s->sticky[i], false);
         send_viewer_states_locked(s);
         send_monitors_locked(s, v);
-        LOG_INFO("[stream %s] viewer %s attached (%s%s, monitor %d, %d viewer(s))", s->name, v->info.id,
+        LOG_DEBUG("[stream %s] viewer %s attached (%s%s, monitor %d, %d viewer(s))", s->name, v->info.id,
                  v->info.can_write ? "read-write" : "read-only", v->info.is_owner ? ", owner" : "", monitor, s->viewer_count);
     }
     pthread_mutex_unlock(&s->state_lock);
@@ -1653,7 +1641,7 @@ void nx_stream_viewer_gone(nx_stream* s, nx_viewer* v) {
     s->activity_dirty = true;
     send_viewer_states_locked(s);
     watch_locked(s, nx_now_us());
-    LOG_INFO("[stream %s] viewer %s detached (%d left)", s->name, v->info.id, s->viewer_count);
+    LOG_DEBUG("[stream %s] viewer %s detached (%d left)", s->name, v->info.id, s->viewer_count);
     pthread_cond_broadcast(&s->viewers_changed);
     pthread_mutex_unlock(&s->state_lock);
 }
