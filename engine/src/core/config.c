@@ -64,7 +64,7 @@ static int parse_config_file(nexterm_config_t* cfg) {
         } else if (strcmp(key, "tls_skip_verify") == 0) {
             cfg->tls_skip_verify = (strcmp(value, "true") == 0 || strcmp(value, "1") == 0);
         } else if (strcmp(key, "openh264") == 0) {
-            nx_setenv("OPENH264", value, false);
+            cfg->openh264_off = strcmp(value, "off") == 0 || strcmp(value, "false") == 0 || strcmp(value, "0") == 0;
         }
     }
 
@@ -90,7 +90,6 @@ static int write_default_config(const nexterm_config_t* cfg) {
     fprintf(f, "openh264: \"download\"\n");
 
     fclose(f);
-    LOG_INFO("Created default config file: %s", CONFIG_FILE);
     return 0;
 }
 
@@ -112,7 +111,7 @@ int nexterm_config_load(nexterm_config_t* cfg) {
     const char* env_token = getenv("REGISTRATION_TOKEN");
     if (env_token && env_token[0] != '\0') {
         snprintf(cfg->registration_token, sizeof(cfg->registration_token), "%s", env_token);
-        LOG_INFO("Using REGISTRATION_TOKEN from environment variable");
+        LOG_DEBUG("Using REGISTRATION_TOKEN from environment variable");
     }
 
     const char* env_ca = getenv("CONTROL_PLANE_CA_CERT");

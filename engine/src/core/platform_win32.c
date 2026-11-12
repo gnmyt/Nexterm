@@ -540,11 +540,6 @@ int nx_rename_replace(const char* from, const char* to) {
     return -1;
 }
 
-int nx_setenv(const char* name, const char* value, const bool overwrite) {
-    if (!overwrite && getenv(name)) return 0;
-    return _putenv_s(name, value) == 0 ? 0 : -1;
-}
-
 bool nx_path_is_absolute(const char* path) {
     if (!path || !path[0]) return false;
     if (path[0] == '\\' || path[0] == '/') return true;

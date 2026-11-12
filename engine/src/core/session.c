@@ -51,7 +51,7 @@ nexterm_session_t* nexterm_sm_create(nexterm_session_manager_t* sm,
 
     sm->count++;
 
-    LOG_INFO("Session created: %s (type=%d, target=%s:%d)", session_id, type, host, port);
+    LOG_DEBUG("Session created: %s (type=%d, target=%s:%d)", session_id, type, host, port);
     pthread_mutex_unlock(&sm->mutex);
 
     return session;
@@ -89,7 +89,7 @@ static void session_cleanup_resources(nexterm_session_t* session) {
 
 static void session_remove_locked(nexterm_session_manager_t* sm,
                                   nexterm_session_t* s) {
-    LOG_INFO("Session removed: %s", s->session_id);
+    LOG_DEBUG("Session removed: %s", s->session_id);
     session_cleanup_resources(s);
     s->resize_pending = false;
     s->session_id[0] = '\0';

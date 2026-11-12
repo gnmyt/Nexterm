@@ -89,7 +89,7 @@ SSL_CTX* nexterm_tls_client_ctx_create(const char* ca_cert_path, const bool skip
             SSL_CTX_free(ctx);
             return NULL;
         }
-        LOG_INFO("Control plane TLS: verifying server certificate against %s", ca_cert_path);
+        LOG_DEBUG("Control plane TLS: verifying server certificate against %s", ca_cert_path);
     } else {
         if (nx_tls_load_system_roots(ctx) != 0)
             LOG_WARN("Failed to load default CA store");
@@ -124,7 +124,7 @@ SSL* nexterm_tls_handshake(SSL_CTX* ctx, const int fd) {
         return NULL;
     }
 
-    LOG_INFO("TLS handshake complete (protocol: %s, cipher: %s)",
+    LOG_DEBUG("TLS handshake complete (protocol: %s, cipher: %s)",
              SSL_get_version(ssl), SSL_get_cipher_name(ssl));
     return ssl;
 }

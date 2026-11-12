@@ -223,10 +223,6 @@ int nx_rename_replace(const char* from, const char* to) {
     return rename(from, to);
 }
 
-int nx_setenv(const char* name, const char* value, const bool overwrite) {
-    return setenv(name, value, overwrite ? 1 : 0);
-}
-
 bool nx_path_is_absolute(const char* path) {
     return path && path[0] == '/';
 }

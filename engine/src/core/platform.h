@@ -76,7 +76,6 @@ const char* nx_temp_dir(void);
 int nx_mkdir_private(const char* path);
 int nx_mkdir(const char* path);
 int nx_rename_replace(const char* from, const char* to);
-int nx_setenv(const char* name, const char* value, bool overwrite);
 bool nx_path_is_absolute(const char* path);
 void nx_file_make_private(const char* path);
 
