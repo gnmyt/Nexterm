@@ -255,7 +255,7 @@ static void handle_session_open(nexterm_control_plane_t* cp,
         return;
     }
 
-    LOG_INFO("SessionOpen: id=%s type=%d host=%s port=%u", sid, stype, host, port);
+    LOG_DEBUG("SessionOpen: id=%s type=%d host=%s port=%u", sid, stype, host, port);
 
     nexterm_session_t* session = nexterm_sm_create(
         &g_session_manager, sid, stype, host, port);
@@ -296,7 +296,7 @@ static void handle_session_close(nexterm_control_plane_t* cp,
 
     const char* sid = Nexterm_ControlPlane_SessionClose_session_id(close_msg);
     if (!sid) return;
-    LOG_INFO("SessionClose: id=%s", sid);
+    LOG_DEBUG("SessionClose: id=%s", sid);
 
     nexterm_sm_lock(&g_session_manager);
     nexterm_session_t* session = nexterm_sm_find_locked(&g_session_manager, sid);
@@ -339,7 +339,7 @@ static void handle_viewer_attach(nexterm_control_plane_t* cp,
     const char* viewer_id = Nexterm_ControlPlane_ViewerAttach_viewer_id(attach);
     if (!sid || !viewer_id) return;
 
-    LOG_INFO("ViewerAttach: session=%s viewer=%s", sid, viewer_id);
+    LOG_DEBUG("ViewerAttach: session=%s viewer=%s", sid, viewer_id);
     if (nexterm_stream_session_attach(sid, cp, viewer_id,
             Nexterm_ControlPlane_ViewerAttach_can_write(attach),
             Nexterm_ControlPlane_ViewerAttach_monitor(attach),
@@ -529,7 +529,7 @@ static void handle_exec_command(nexterm_control_plane_t* cp,
         Nexterm_ControlPlane_ExecCommand_jump_hosts(exec_msg),
         jump_hosts, &jump_count);
 
-    LOG_INFO("ExecCommand: req=%s host=%s:%u cmd=%.64s... (jump_hosts=%d)",
+    LOG_DEBUG("ExecCommand: req=%s host=%s:%u cmd=%.64s... (jump_hosts=%d)",
              req_id, host, port, command, jump_count);
 
     nexterm_ssh_exec_command(cp, req_id, host, port, &creds, command,
@@ -590,7 +590,7 @@ static void handle_exec_batch(nexterm_control_plane_t* cp,
         Nexterm_ControlPlane_ExecBatch_jump_hosts(batch_msg),
         jump_hosts, &jump_count);
 
-    LOG_INFO("ExecBatch: req=%s host=%s:%u commands=%zu (jump_hosts=%d)",
+    LOG_DEBUG("ExecBatch: req=%s host=%s:%u commands=%zu (jump_hosts=%d)",
              req_id, host, port, count, jump_count);
 
     nexterm_ssh_exec_batch(cp, req_id, host, port, &creds,
@@ -992,7 +992,7 @@ nexterm_control_plane_t* nexterm_cp_create(const char* server_host,
             free(cp);
             return NULL;
         }
-        LOG_INFO("TLS enabled for control plane connections");
+        LOG_DEBUG("TLS enabled for control plane connections");
     }
 
     pthread_mutex_init(&cp->send_mutex, NULL);
@@ -1051,7 +1051,7 @@ int nexterm_cp_start(nexterm_control_plane_t* cp) {
     }
 
     cp->started = true;
-    LOG_INFO("Control plane client started");
+    LOG_DEBUG("Control plane client started");
     return 0;
 
 fail:
@@ -1064,7 +1064,7 @@ void nexterm_cp_stop(nexterm_control_plane_t* cp) {
     if (!cp->started) return;
     cp->started = false;
 
-    LOG_INFO("Stopping control plane client");
+    LOG_DEBUG("Stopping control plane client");
     cp->running = false;
 
     nx_sock_shutdown(cp->sock_fd);
@@ -1398,7 +1398,7 @@ int nexterm_cp_upload_recording(const nexterm_control_plane_t* cp,
     fseek(f, 0, SEEK_SET);
     if (file_size <= 0) { fclose(f); return -1; }
 
-    LOG_INFO("Uploading recording for session %s (%ld bytes)", session_id, file_size);
+    LOG_DEBUG("Uploading recording for session %s (%ld bytes)", session_id, file_size);
 
     cp_raw_conn_t conn;
     if (cp_connect_raw(cp, &conn) != 0) {
@@ -1439,7 +1439,7 @@ int nexterm_cp_upload_recording(const nexterm_control_plane_t* cp,
     cp_close_raw(&conn);
 
     if (ret == 0) {
-        LOG_INFO("Recording uploaded for session %s (%zu bytes)", session_id, total_sent);
+        LOG_DEBUG("Recording uploaded for session %s (%zu bytes)", session_id, total_sent);
         unlink(file_path);
     }
     return ret;
