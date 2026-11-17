@@ -9,7 +9,7 @@ Type=simple
 User=nexterm
 Group=nexterm
 WorkingDirectory=/etc/nexterm-engine
-Environment=FREERDP_EXTENSION_PATH=/usr/lib/nexterm-engine/freerdp3
+Environment=NEXTERM_OPENH264_DIR=/var/lib/nexterm-engine/openh264
 ExecStart=/usr/bin/nexterm-engine
 Restart=on-failure
 RestartSec=5
@@ -18,7 +18,7 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=full
 ProtectHome=yes
-ReadWritePaths=/etc/nexterm-engine
+ReadWritePaths=/etc/nexterm-engine /var/lib/nexterm-engine
 
 [Install]
 WantedBy=multi-user.target

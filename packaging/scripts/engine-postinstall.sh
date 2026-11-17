@@ -17,6 +17,10 @@ if [ -f /etc/nexterm-engine/config.yaml ]; then
     chmod 0660 /etc/nexterm-engine/config.yaml
 fi
 
+mkdir -p /var/lib/nexterm-engine
+chown -R nexterm:nexterm /var/lib/nexterm-engine
+chmod 0750 /var/lib/nexterm-engine
+
 if command -v systemctl >/dev/null 2>&1; then
     systemctl daemon-reload || true
     systemctl enable nexterm-engine.service || true
