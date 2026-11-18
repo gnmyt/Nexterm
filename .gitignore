@@ -148,10 +148,12 @@ docs/public/openapi.json
 
 # Engine Build Cache
 **/build
+engine/build-*/
+engine/compile_commands.json
 
 # CLI
 cli/target/
 
 # VNC server
-vendor/libvncserver/
-vendor/libvncserver-build.log
+engine/third_party/libvncserver/build/
+engine/third_party/libvncserver/build.log
