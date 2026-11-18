@@ -56,11 +56,10 @@
   "scripts": {
     "dev:server": "nodemon --ignore docs --ignore vendor --ignore client --ignore mobile --ignore data server/index.js",
     "dev:client": "cd client && yarn run dev",
-    "dev:guacd": "./scripts/build-guacd.sh",
     "dev:engine": "./scripts/build-engine.sh",
     "dev": "LOCAL_ENGINE_TOKEN=${LOCAL_ENGINE_TOKEN:-nexterm-dev-local-engine-token} concurrently --kill-others-on-fail \"yarn dev:server\" \"yarn dev:client -- --host\" \"yarn schema:watch\" \"yarn dev:engine\"",
     "docs:openapi": "node scripts/generate-openapi.js",
-    "schema:generate": "flatc --ts --ts-flat-files -o server/lib/generated schema/control_plane.fbs schema/sftp_protocol.fbs && esbuild server/lib/generated/nexterm/control-plane.ts --bundle --format=cjs --outfile=server/lib/generated/control_plane_generated.js --allow-overwrite --platform=node --external:flatbuffers && esbuild server/lib/generated/nexterm/sftp-protocol.ts --bundle --format=cjs --outfile=server/lib/generated/sftp_protocol_generated.js --allow-overwrite --platform=node --external:flatbuffers && rm -rf server/lib/generated/nexterm",
+    "schema:generate": "flatc --ts --ts-flat-files -o server/lib/generated schema/control_plane.fbs schema/sftp_protocol.fbs && esbuild server/lib/generated/nexterm/control-plane.ts --bundle --format=cjs --outfile=server/lib/generated/control_plane_generated.js --allow-overwrite --platform=node --external:flatbuffers && esbuild server/lib/generated/nexterm/sftp-protocol.ts --bundle --format=cjs --outfile=server/lib/generated/sftp_protocol_generated.js --allow-overwrite --platform=node --external:flatbuffers && rm -rf server/lib/generated/nexterm && flatc --ts --ts-flat-files -o client/src/common/stream/generated schema/stream.fbs && esbuild client/src/common/stream/generated/nexterm/stream.ts --bundle --format=esm --outfile=client/src/common/stream/generated/stream_generated.js --allow-overwrite --external:flatbuffers && rm -rf client/src/common/stream/generated/nexterm",
     "schema:watch": "nodemon --watch schema -e fbs --exec 'yarn schema:generate'",
     "docs:dev": "yarn docs:openapi && vitepress dev docs",
     "docs:build": "yarn docs:openapi && vitepress build docs",
