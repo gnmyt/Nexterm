@@ -26,9 +26,9 @@ const { getEntryScope, isIdentityAllowedForScope, isSameSecurityScope, validateI
 const PROTOCOL_RENDERERS = {
     ssh: "terminal",
     telnet: "terminal",
-    rdp: "guac",
-    vnc: "guac",
-    demo: "guac",
+    rdp: "display",
+    vnc: "display",
+    demo: "display",
     sftp: "sftp",
     ftp: "sftp",
     ftps: "sftp",

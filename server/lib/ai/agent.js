@@ -3,7 +3,7 @@ const logger = require("../../utils/logger");
 const MAX_STEPS = 25;
 const MAX_HISTORY_MESSAGES = 240;
 
-const COMPACT_TOKEN_THRESHOLD = Number(process.env.AI_COMPACT_TOKENS) || 100000;
+const COMPACT_TOKEN_THRESHOLD = 100000;
 const KEEP_RECENT_MESSAGES = 20;
 
 const estimateTokens = (messages) => JSON.stringify(messages).length / 4;

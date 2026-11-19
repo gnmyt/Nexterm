@@ -31,7 +31,7 @@ const buildRdpParams = async (cfg, identity, accountId) => {
         hostname: cfg.ip,
         port: String(cfg.port || 3389),
         "server-layout": cfg.keyboardLayout || "en-us-qwerty",
-        "resize-method": (cfg.resizeMethod && cfg.resizeMethod !== "none") ? cfg.resizeMethod : "display-update",
+        "resize-method": cfg.resizeMethod === "reconnect" ? "reconnect" : "display-update",
         "secondary-monitors": 3,
     };
 
@@ -49,7 +49,6 @@ const buildRdpParams = async (cfg, identity, accountId) => {
 
     if (cfg.rdpSecurity) params["security"] = cfg.rdpSecurity;
 
-    if (cfg.colorDepth) params["color-depth"] = String(cfg.colorDepth);
     if (cfg.enableWallpaper !== false) params["enable-wallpaper"] = "true";
     if (cfg.enableTheming !== false) params["enable-theming"] = "true";
     if (cfg.enableFontSmoothing !== false) params["enable-font-smoothing"] = "true";
@@ -60,7 +59,6 @@ const buildRdpParams = async (cfg, identity, accountId) => {
     if (accountId !== undefined && accountId !== null) {
         params["enable-drive"] = "true";
         params["drive-name"] = "Shared";
-        params["drive-backend"] = "client";
     }
 
     return params;
@@ -78,18 +76,7 @@ const buildVncParams = async (cfg, identity) => {
         if (credentials?.password) params.password = credentials.password;
     }
 
-    if (cfg.colorDepth) params["color-depth"] = String(cfg.colorDepth);
-    if (cfg.resizeMethod && cfg.resizeMethod !== "none") params["resize-method"] = cfg.resizeMethod;
-
     return params;
 };
 
-const buildWebParams = (vncPort) => ({
-    hostname: "127.0.0.1",
-    port: String(vncPort),
-    "color-depth": "24",
-});
-
-const buildDemoParams = async () => ({});
-
-module.exports = { buildPveQemuParams, buildRdpParams, buildVncParams, buildWebParams, buildDemoParams };
+module.exports = { buildPveQemuParams, buildRdpParams, buildVncParams };

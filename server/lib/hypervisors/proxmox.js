@@ -1,7 +1,7 @@
 const pve = require("../../controllers/pve");
 
 const RESOURCE_META = {
-    "pve-qemu": { renderer: "guac", icon: "server" },
+    "pve-qemu": { renderer: "display", icon: "server" },
     "pve-lxc": { renderer: "terminal", icon: "linux" },
     "pve-shell": { renderer: "terminal", icon: "terminal" },
 };
