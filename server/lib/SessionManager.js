@@ -9,7 +9,7 @@ const { TRUST_CLOSE_CODE, TRUST_CLOSE_REASON } = require("../utils/hostTrust");
 const MAX_LOG_BUFFER_SIZE = 200 * 1024;
 const sessions = new Map();
 const shareIndex = new Map();
-const CONTROL_PLANE_TYPES = new Set(["ssh", "telnet", "sftp", "guac", "pve-lxc"]);
+const CONTROL_PLANE_TYPES = new Set(["ssh", "telnet", "sftp", "stream", "pve-lxc"]);
 
 const TYPING_DURATION_MS = 1500;
 const PRESENCE_THROTTLE_MS = 250;
@@ -124,24 +124,24 @@ module.exports.setConnection = (sessionId, connection) => {
     return true;
 };
 
-module.exports.setGuacReady = (sessionId) => {
+module.exports.setDisplayReady = (sessionId) => {
     const session = module.exports.get(sessionId);
     if (!session) return;
-    session.guacReady = true;
-    if (session._guacReadyWaiters) {
-        for (const resolve of session._guacReadyWaiters) resolve();
-        delete session._guacReadyWaiters;
+    session.displayReady = true;
+    if (session._displayReadyWaiters) {
+        for (const resolve of session._displayReadyWaiters) resolve();
+        delete session._displayReadyWaiters;
     }
 };
 
-module.exports.waitForGuacReady = (sessionId, timeoutMs = 30000) => {
+module.exports.waitForDisplayReady = (sessionId, timeoutMs = 30000) => {
     const session = module.exports.get(sessionId);
     if (!session) return Promise.reject(new Error("Session not found"));
-    if (session.guacReady) return Promise.resolve();
+    if (session.displayReady) return Promise.resolve();
     return new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error("Guac ready timeout")), timeoutMs);
-        if (!session._guacReadyWaiters) session._guacReadyWaiters = [];
-        session._guacReadyWaiters.push((error) => {
+        const timeout = setTimeout(() => reject(new Error("Display ready timeout")), timeoutMs);
+        if (!session._displayReadyWaiters) session._displayReadyWaiters = [];
+        session._displayReadyWaiters.push((error) => {
             clearTimeout(timeout);
             if (error) reject(error);
             else resolve();
@@ -155,7 +155,7 @@ module.exports.setTrustChallenge = (sessionId, challenge) => {
     const session = module.exports.get(sessionId);
     if (!session) return false;
     session.trustChallenge = challenge;
-    session.guacReady = false;
+    session.displayReady = false;
     stateBroadcaster.broadcast("CONNECTIONS", { accountId: session.accountId });
     return true;
 };
@@ -169,7 +169,7 @@ module.exports.isTrustPending = (sessionId) => {
 module.exports.detachConnection = async (sessionId) => {
     const session = module.exports.get(sessionId);
     if (!session) return;
-    session.guacReady = false;
+    session.displayReady = false;
     closeAllWebSockets(sessionId, TRUST_CLOSE_CODE, TRUST_CLOSE_REASON);
     const connection = session.masterConnection;
     session.masterConnection = null;
@@ -190,13 +190,6 @@ module.exports.hasAttachedClients = (sessionId) => {
     const session = module.exports.get(sessionId);
     if (!session?.masterConnection) return false;
     return session.connectedWs.size + session.sharedWs.size > 0;
-};
-
-module.exports.updateConnectionId = (sessionId, connectionId) => {
-    const session = module.exports.get(sessionId);
-    if (session?.masterConnection) {
-        session.masterConnection.guacdConnectionId = connectionId;
-    }
 };
 
 module.exports.onMasterConnectionClosed = (sessionId, reason = "closed") => {
@@ -282,30 +275,7 @@ module.exports.setActiveWs = (sessionId, ws) => {
     if (session) session.activeWs = ws;
 };
 
-module.exports.claimActiveWs = (sessionId, ws) => {
-    const session = module.exports.get(sessionId);
-    if (session && !session.activeWs) session.activeWs = ws;
-};
-
 module.exports.isActiveWs = (sessionId, ws) => module.exports.get(sessionId)?.activeWs === ws;
-
-module.exports.pinMonitor = (sessionId, ws, monitor) => {
-    const session = module.exports.get(sessionId);
-    if (!session) return;
-    session.pinnedMonitors ??= new Map();
-    session.pinnedMonitors.set(ws, monitor);
-};
-
-module.exports.unpinMonitor = (sessionId, ws) => {
-    module.exports.get(sessionId)?.pinnedMonitors?.delete(ws);
-};
-
-module.exports.isMonitorPinnedByOther = (sessionId, ws, monitor) => {
-    for (const [pinnedWs, pinnedMonitor] of module.exports.get(sessionId)?.pinnedMonitors ?? [])
-        if (pinnedWs !== ws && pinnedMonitor === monitor) return true;
-
-    return false;
-};
 
 const collectParticipants = (session) => {
     const now = Date.now();
@@ -435,6 +405,7 @@ module.exports.removeWebSocket = (sessionId, ws, isShared = false) => {
     if (isShared) session.sharedWs.delete(ws);
     else session.connectedWs.delete(ws);
     if (session.activeWs === ws) session.activeWs = null;
+    if (session.connectedWs.size + session.sharedWs.size === 0) session.lastActivity = new Date();
 
     const participant = session.participants.get(ws);
     if (participant) {
@@ -515,12 +486,10 @@ const cleanupConnection = async (conn, sessionId) => {
         try { s.destroy(); } catch {}
     }
     if (conn.keepAliveTimer) clearInterval(conn.keepAliveTimer);
-    try { conn.guacdClient?.close(); } catch {}
     try { conn.sftpClient?.close(); } catch {}
     try { conn.transferClient?.close(); } catch {}
     try { conn.backgroundClient?.close(); } catch {}
     try { conn.agentClient?.close(); } catch {}
-    try { conn.agentDisplay?.close(); } catch {}
     try { conn.agentTerminal?.close(); } catch {}
     if (CONTROL_PLANE_TYPES.has(conn.type)) {
         for (const auxSessionId of conn.auxSessionIds || []) {
@@ -662,9 +631,10 @@ const cleanupIdleSessions = () => {
     for (const [sessionId, session] of sessions) {
         const lastActivity = new Date(session.lastActivity).getTime();
         const unanswered = session.trustChallenge && session.trustChallenge.createdAt < now - TRUST_CHALLENGE_TTL_MS;
+        const attached = session.connectedWs.size + session.sharedWs.size > 0;
         const expired = unanswered || (session.automated
             ? lastActivity < automatedCutoff
-            : !session.isHibernated && lastActivity < sixHoursAgo);
+            : !session.isHibernated && !attached && lastActivity < sixHoursAgo);
         if (!expired) continue;
         logger.info(session.automated ? "Removing idle automated session" : "Removing old session", { sessionId });
         module.exports.remove(sessionId);
