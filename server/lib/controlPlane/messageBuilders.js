@@ -7,8 +7,8 @@ const {
     Pong,
     SessionOpen,
     SessionClose,
-    SessionJoin,
     SessionResize,
+    ViewerAttach,
     ConnectionParam,
     ExecCommand,
     ExecBatch,
@@ -18,6 +18,10 @@ const {
     JumpHost,
     HttpFetch,
     HttpHeader,
+    DisplayCapture,
+    InjectInput,
+    InputEvent,
+    InputKind,
 } = require("../generated/control_plane_generated");
 const packageJson = require("../../../package.json");
 
@@ -137,17 +141,22 @@ const buildSessionClose = (sessionId) => {
     return finishEnvelope(builder, Envelope.endEnvelope(builder));
 };
 
-const buildSessionJoin = (sessionId) => {
-    const builder = new flatbuffers.Builder(128);
+const buildViewerAttach = (sessionId, { viewerId, canWrite, monitor = -1, isOwner = false }) => {
+    const builder = new flatbuffers.Builder(192);
     const sidOff = builder.createString(sessionId);
+    const viewerOff = builder.createString(viewerId);
 
-    SessionJoin.startSessionJoin(builder);
-    SessionJoin.addSessionId(builder, sidOff);
-    const joinOff = SessionJoin.endSessionJoin(builder);
+    ViewerAttach.startViewerAttach(builder);
+    ViewerAttach.addSessionId(builder, sidOff);
+    ViewerAttach.addViewerId(builder, viewerOff);
+    ViewerAttach.addCanWrite(builder, !!canWrite);
+    ViewerAttach.addMonitor(builder, monitor);
+    ViewerAttach.addIsOwner(builder, !!isOwner);
+    const attachOff = ViewerAttach.endViewerAttach(builder);
 
     Envelope.startEnvelope(builder);
-    Envelope.addMsgType(builder, MessageType.SessionJoin);
-    Envelope.addSessionJoin(builder, joinOff);
+    Envelope.addMsgType(builder, MessageType.ViewerAttach);
+    Envelope.addViewerAttach(builder, attachOff);
     return finishEnvelope(builder, Envelope.endEnvelope(builder));
 };
 
@@ -288,13 +297,62 @@ const buildHttpFetch = (requestId, method, url, headers = {}, body = null, timeo
     return finishEnvelope(builder, Envelope.endEnvelope(builder));
 };
 
+const buildDisplayCapture = (sessionId, requestId, { monitor = 0, pixels = true, cursor = true } = {}) => {
+    const builder = new flatbuffers.Builder(192);
+    const sidOff = builder.createString(sessionId);
+    const requestOff = builder.createString(requestId);
+
+    DisplayCapture.startDisplayCapture(builder);
+    DisplayCapture.addSessionId(builder, sidOff);
+    DisplayCapture.addRequestId(builder, requestOff);
+    DisplayCapture.addMonitor(builder, monitor);
+    DisplayCapture.addPixels(builder, !!pixels);
+    DisplayCapture.addCursor(builder, !!cursor);
+    const captureOff = DisplayCapture.endDisplayCapture(builder);
+
+    Envelope.startEnvelope(builder);
+    Envelope.addMsgType(builder, MessageType.DisplayCapture);
+    Envelope.addDisplayCapture(builder, captureOff);
+    return finishEnvelope(builder, Envelope.endEnvelope(builder));
+};
+
+const INPUT_KINDS = { key: InputKind.Key, pointer: InputKind.Pointer, button: InputKind.Button };
+
+const buildInjectInput = (sessionId, { events = [], monitor = 0, clipboard = null, resize = null } = {}) => {
+    const builder = new flatbuffers.Builder(256 + events.length * 48 + (clipboard ? clipboard.length * 3 : 0));
+    const sidOff = builder.createString(sessionId);
+    const clipboardOff = clipboard === null ? 0 : builder.createString(clipboard);
+    const eventOffs = events.map((event) => InputEvent.createInputEvent(builder, INPUT_KINDS[event.kind], (event.keysym || 0) >>> 0,
+        !!event.pressed, Math.round(event.x || 0), Math.round(event.y || 0), event.button || 0,
+        Math.round(event.wheelX || 0), Math.round(event.wheelY || 0)));
+    const eventsOff = InjectInput.createEventsVector(builder, eventOffs);
+
+    InjectInput.startInjectInput(builder);
+    InjectInput.addSessionId(builder, sidOff);
+    InjectInput.addMonitor(builder, monitor);
+    InjectInput.addEvents(builder, eventsOff);
+    if (clipboardOff) InjectInput.addClipboard(builder, clipboardOff);
+    if (resize) {
+        InjectInput.addResizeWidth(builder, resize.width);
+        InjectInput.addResizeHeight(builder, resize.height);
+    }
+    const injectOff = InjectInput.endInjectInput(builder);
+
+    Envelope.startEnvelope(builder);
+    Envelope.addMsgType(builder, MessageType.InjectInput);
+    Envelope.addInjectInput(builder, injectOff);
+    return finishEnvelope(builder, Envelope.endEnvelope(builder));
+};
+
 module.exports = {
+    buildDisplayCapture,
+    buildInjectInput,
     buildEngineHelloAck,
     buildPong,
     buildPing,
     buildSessionOpen,
     buildSessionClose,
-    buildSessionJoin,
+    buildViewerAttach,
     buildSessionResize,
     buildExecCommand,
     buildExecBatch,

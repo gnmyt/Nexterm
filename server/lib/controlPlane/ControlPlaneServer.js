@@ -15,12 +15,14 @@ const {
     buildPing,
     buildSessionOpen,
     buildSessionClose,
-    buildSessionJoin,
+    buildViewerAttach,
     buildSessionResize,
     buildExecCommand,
     buildExecBatch,
     buildPortCheck,
     buildHttpFetch,
+    buildDisplayCapture,
+    buildInjectInput,
 } = require("./messageBuilders");
 const logger = require("../../utils/logger");
 const packageJson = require("../../../package.json");
@@ -44,6 +46,7 @@ const readPeer = (peer) => peer ? {
 const SESSION_TIMEOUT = 30000;
 const PORT_CHECK_RESPONSE_MARGIN = 15000;
 const DATA_CONNECTION_TIMEOUT = 30000;
+const STREAM_RECORDING_TYPE = "nxrec";
 
 class ControlPlaneServer extends EventEmitter {
     constructor() {
@@ -68,7 +71,7 @@ class ControlPlaneServer extends EventEmitter {
 
     start() {
         return new Promise((resolve, reject) => {
-            this.server = net.createServer((rawSocket) => this._handleRawConnection(rawSocket));
+            this.server = net.createServer({ noDelay: true }, (rawSocket) => this._handleRawConnection(rawSocket));
             this.server.on("error", (err) => {
                 logger.error("Control plane server error", { error: err.message });
                 reject(err);
@@ -118,7 +121,7 @@ class ControlPlaneServer extends EventEmitter {
             if (!result.success) this._sessionEngineMap.delete(sessionId);
         }, () => {
             this._sendFrame(engine.socket, buildSessionOpen(sessionId, sessionType, host, port, params, jumpHosts));
-        }, null, engine.engineId);
+        }, engine.engineId);
     }
 
     closeSession(sessionId, engineId = null) {
@@ -150,14 +153,37 @@ class ControlPlaneServer extends EventEmitter {
         });
     }
 
-    joinSession(sessionId, engineId = null) {
+    attachViewer(sessionId, viewer, engineId = null) {
         const engine = this._resolveEngineForSession(sessionId, engineId);
         if (!engine) return Promise.reject(new Error("No engine connected"));
 
-        const key = `join:${sessionId}:${Date.now()}`;
-        return this._createPendingRequest(key, null, () => {
-            this._sendFrame(engine.socket, buildSessionJoin(sessionId));
-        }, sessionId, engine.engineId);
+        return this._createPendingRequest(`viewer:${viewer.viewerId}`, null, () => {
+            this._sendFrame(engine.socket, buildViewerAttach(sessionId, viewer));
+        }, engine.engineId);
+    }
+
+    updateViewer(sessionId, viewer, engineId = null) {
+        const engine = this._resolveEngineForSession(sessionId, engineId);
+        if (engine) this._sendFrame(engine.socket, buildViewerAttach(sessionId, viewer));
+    }
+
+    captureDisplay(sessionId, options = {}, engineId = null) {
+        const engine = this._resolveEngineForSession(sessionId, engineId);
+        if (!engine) return Promise.reject(new Error("No engine connected"));
+
+        const requestId = `capture-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
+        return this._createPendingRequest(requestId, null, () => {
+            this._sendFrame(engine.socket, buildDisplayCapture(sessionId, requestId, options));
+        }, engine.engineId).then((result) => {
+            if (result.error) throw new Error(result.error);
+            return result;
+        });
+    }
+
+    injectInput(sessionId, input, engineId = null) {
+        const engine = this._resolveEngineForSession(sessionId, engineId);
+        if (!engine) throw new Error("No engine connected");
+        this._sendFrame(engine.socket, buildInjectInput(sessionId, input));
     }
 
     sendSessionResize(sessionId, cols, rows, engineId = null) {
@@ -173,7 +199,7 @@ class ControlPlaneServer extends EventEmitter {
         const requestId = `exec-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
         return this._createPendingRequest(requestId, null, () => {
             this._sendFrame(engine.socket, buildExecCommand(requestId, host, port, params, command, jumpHosts));
-        }, null, engine.engineId);
+        }, engine.engineId);
     }
 
     execCommandBatch(host, port, params, commands, jumpHosts = [], engineId = null) {
@@ -186,7 +212,7 @@ class ControlPlaneServer extends EventEmitter {
         const requestId = `execbatch-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
         return this._createPendingRequest(requestId, null, () => {
             this._sendFrame(engine.socket, buildExecBatch(requestId, host, port, params, commands, jumpHosts));
-        }, null, engine.engineId);
+        }, engine.engineId);
     }
 
     portCheck(targets, timeoutMs = 2000, engineId = null) {
@@ -196,7 +222,7 @@ class ControlPlaneServer extends EventEmitter {
         const requestId = `portcheck-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
         return this._createPendingRequest(requestId, null, () => {
             this._sendFrame(engine.socket, buildPortCheck(requestId, targets, timeoutMs));
-        }, null, engine.engineId, timeoutMs + PORT_CHECK_RESPONSE_MARGIN);
+        }, engine.engineId, timeoutMs + PORT_CHECK_RESPONSE_MARGIN);
     }
 
     httpFetch(method, url, headers = {}, body = null, timeoutMs = 30000, trust = null, engineId = null) {
@@ -206,7 +232,7 @@ class ControlPlaneServer extends EventEmitter {
         const requestId = `fetch-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
         return this._createPendingRequest(requestId, null, () => {
             this._sendFrame(engine.socket, buildHttpFetch(requestId, method, url, headers, body, timeoutMs, trust));
-        }, null, engine.engineId);
+        }, engine.engineId);
     }
 
     _markTrustFailure(sessionId) {
@@ -258,14 +284,14 @@ class ControlPlaneServer extends EventEmitter {
         return true;
     }
 
-    _createPendingRequest(key, onResult, onSend, joinSessionId = null, ownerEngineId = null, timeoutMs = SESSION_TIMEOUT) {
+    _createPendingRequest(key, onResult, onSend, ownerEngineId = null, timeoutMs = SESSION_TIMEOUT) {
         return new Promise((resolve, reject) => {
             const timeout = setTimeout(() => {
                 this._pending.delete(key);
                 reject(new Error("Request timeout"));
             }, timeoutMs);
 
-            this._pending.set(key, { resolve, reject, timeout, onResult, joinSessionId, ownerEngineId });
+            this._pending.set(key, { resolve, reject, timeout, onResult, ownerEngineId });
             onSend();
         });
     }
@@ -305,13 +331,6 @@ class ControlPlaneServer extends EventEmitter {
             entry.reject(err);
         }
         this._pending.clear();
-    }
-
-    _findPendingByJoinSession(sessionId) {
-        for (const [key, entry] of this._pending) {
-            if (entry.joinSessionId === sessionId) return key;
-        }
-        return null;
     }
 
     _resolveEngine(engineId) {
@@ -514,11 +533,13 @@ class ControlPlaneServer extends EventEmitter {
             this.emit("dataConnectionClosed", { sessionId });
         });
 
-        const pendingKey = this._findPendingByJoinSession(sessionId);
-        if (pendingKey) {
-            this._resolvePending(pendingKey, socket);
-        } else {
+        const viewerId = ready.connectionId();
+        if (!viewerId) {
             this.emit("dataConnectionReady", { sessionId, socket });
+        } else if (!this._resolvePending(`viewer:${viewerId}`, socket)) {
+            logger.warn(`Control plane: no viewer is waiting for data connection ${viewerId} of session ${sessionId}`);
+            socket.destroy();
+            return;
         }
 
         if (residualBuf && residualBuf.length > 0) {
@@ -580,11 +601,11 @@ class ControlPlaneServer extends EventEmitter {
             }
 
             try {
-                await compressRecording(rawPath, getRecordingPath(auditLogId, "guac", true));
+                await compressRecording(rawPath, getRecordingPath(auditLogId, STREAM_RECORDING_TYPE, true));
                 const log = await AuditLog.findByPk(auditLogId);
                 if (log) {
                     await AuditLog.update(
-                        { details: { ...log.details, hasRecording: true, recordingType: "guac" } },
+                        { details: { ...log.details, hasRecording: true, recordingType: STREAM_RECORDING_TYPE } },
                         { where: { id: auditLogId } }
                     );
                 }
@@ -647,6 +668,35 @@ class ControlPlaneServer extends EventEmitter {
                 this._sessionEngineMap.delete(sessionId);
                 logger.info(`SessionClosed: session=${sessionId} reason=${closed.reason()}`);
                 this.emit("sessionClosed", { sessionId, reason: closed.reason() });
+                break;
+            }
+
+            case MessageType.SessionActivity: {
+                const activity = envelope.sessionActivity();
+                if (!activity) break;
+                const viewers = [];
+                for (let i = 0; i < activity.viewersLength(); i++) {
+                    const viewer = activity.viewers(i);
+                    viewers.push({ viewerId: viewer.viewerId(), typing: viewer.typing(), input: viewer.input(), active: viewer.active() });
+                }
+                this.emit("sessionActivity", { sessionId: activity.sessionId(), viewers });
+                break;
+            }
+
+            case MessageType.DisplayCaptureResult: {
+                const result = envelope.displayCaptureResult();
+                if (!result) break;
+                const data = result.dataArray();
+                this._resolvePending(result.requestId(), {
+                    error: result.error() || null,
+                    format: [null, "bgra", "webp"][result.format()] || null,
+                    width: result.width(),
+                    height: result.height(),
+                    data: data ? Buffer.from(data.buffer, data.byteOffset, data.byteLength) : null,
+                    idleMs: result.idleMs(),
+                    cursorVisible: result.cursorVisible(),
+                    clipboard: result.clipboard(),
+                }, respondingEngineId);
                 break;
             }
 
