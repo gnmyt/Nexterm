@@ -14,8 +14,40 @@ on:
         type: string
 
 jobs:
+  generate-schema:
+    name: "Generate Schema"
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Install flatc
+        run: |
+          curl -sSL -o /tmp/flatc.zip https://github.com/google/flatbuffers/releases/download/v25.12.19/Linux.flatc.binary.g++-13.zip
+          sudo unzip -o /tmp/flatc.zip -d /usr/local/bin
+          sudo chmod +x /usr/local/bin/flatc
+
+      - name: Generate stream schema
+        run: |
+          npm install -g esbuild
+          flatc --ts --ts-flat-files -o client/src/common/stream/generated schema/stream.fbs
+          esbuild client/src/common/stream/generated/nexterm/stream.ts --bundle --format=esm --outfile=client/src/common/stream/generated/stream_generated.js --allow-overwrite --external:flatbuffers
+          rm -rf client/src/common/stream/generated/nexterm
+
+      - name: Upload generated client schema
+        uses: actions/upload-artifact@v7
+        with:
+          name: connector-client-generated-schema
+          path: client/src/common/stream/generated/
+          retention-days: 1
+
   build-windows:
     name: "Windows (${{ matrix.arch }} ${{ matrix.format }})"
+    needs: generate-schema
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -66,6 +98,12 @@ jobs:
           npm install -g yarn
           yarn install
 
+      - name: Download generated client schema
+        uses: actions/download-artifact@v8
+        with:
+          name: connector-client-generated-schema
+          path: client/src/common/stream/generated/
+
       - name: Build client
         working-directory: client
         run: yarn build
@@ -100,6 +138,7 @@ jobs:
 
   build-macos:
     name: "macOS (${{ matrix.arch }})"
+    needs: generate-schema
     runs-on: macos-latest
     strategy:
       fail-fast: false
@@ -141,6 +180,12 @@ jobs:
         run: |
           npm install -g yarn
           yarn install
+
+      - name: Download generated client schema
+        uses: actions/download-artifact@v8
+        with:
+          name: connector-client-generated-schema
+          path: client/src/common/stream/generated/
 
       - name: Build client
         working-directory: client
@@ -185,6 +230,7 @@ jobs:
 
   build-linux:
     name: "Linux (${{ matrix.arch }} ${{ matrix.format }})"
+    needs: generate-schema
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -233,6 +279,12 @@ jobs:
         run: |
           npm install -g yarn
           yarn install
+
+      - name: Download generated client schema
+        uses: actions/download-artifact@v8
+        with:
+          name: connector-client-generated-schema
+          path: client/src/common/stream/generated/
 
       - name: Build client
         working-directory: client
