@@ -10,7 +10,7 @@
 #include <string.h>
 
 #define SUBSYSTEM "nexterm"
-#define REPORTED_LATENCY_MS 20
+#define REPORTED_LATENCY_MS 100
 
 typedef struct {
     rdpsndDevicePlugin device;

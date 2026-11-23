@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #define NX_COPY_HINTS 6
+#define NX_COPY_FOUND 4
 
 typedef struct {
     int sum_x, sum_y;
@@ -15,9 +16,11 @@ typedef struct {
     int16_t recent[NX_COPY_HINTS][2];
     int recent_count;
 
-    int last_x, last_y;
+    int16_t found[NX_COPY_FOUND][2];
+    int found_count;
     unsigned failures, skip;
     uint32_t* table;
+    uint32_t generation;
 } nx_copy;
 
 void nx_copy_free(nx_copy* c);

@@ -21,6 +21,8 @@
 #define MAX_SKIP 32
 #define HASH_BASE 0x9e3779b1u
 #define MAX_SUM 16384
+#define GENERATION_SHIFT 26
+#define GENERATIONS 63u
 
 typedef struct {
     const uint8_t* bgra;
@@ -136,37 +138,69 @@ static inline uint32_t colour(const uint32_t pixel) {
     return pixel & 0xffffffu;
 }
 
+static void index_span(uint32_t* table, const uint32_t* row, const int y, const int xa, const int xb, const uint32_t leaving,
+                       const uint32_t tag) {
+    uint32_t hash = 0;
+    int same = 0;
+    for (int i = 0; i < PATTERN; i++) {
+        hash = hash * HASH_BASE + colour(row[xa + i]);
+        if (i && colour(row[xa + i]) == colour(row[xa + i - 1])) same++;
+    }
+    for (int x = xa;; x++) {
+        if (same != PATTERN - 1) table[hash >> (32 - TABLE_BITS)] = tag | ((((uint32_t) y << 13) | (uint32_t) x) + 1);
+        if (x + PATTERN >= xb) break;
+        if (colour(row[x]) == colour(row[x + 1])) same--;
+        if (colour(row[x + PATTERN]) == colour(row[x + PATTERN - 1])) same++;
+        hash = (hash - colour(row[x]) * leaving) * HASH_BASE + colour(row[x + PATTERN]);
+    }
+}
+
 static int search(nx_copy* c, const look* l, int16_t out[SEARCH_CANDIDATES][2]) {
     uint16_t x0, y0, bw, bh;
     if (!nx_damage_bounds(l->damage, &x0, &y0, &bw, &bh) || bw < PATTERN) return 0;
-    if (!c->table) c->table = malloc(sizeof(uint32_t) << TABLE_BITS);
+    if (!c->table) c->table = calloc((size_t) 1 << TABLE_BITS, sizeof(uint32_t));
     if (!c->table) return 0;
-    memset(c->table, 0, sizeof(uint32_t) << TABLE_BITS);
+    if (++c->generation > GENERATIONS) {
+        memset(c->table, 0, sizeof(uint32_t) << TABLE_BITS);
+        c->generation = 1;
+    }
+    const uint32_t tag = c->generation << GENERATION_SHIFT;
 
     uint32_t leaving = 1;
     for (int i = 1; i < PATTERN; i++) leaving *= HASH_BASE;
 
-    const int x1 = x0 + bw, y1 = y0 + bh;
+    const nx_damage* d = l->damage;
+    const int y1 = y0 + bh;
     for (int y = (y0 + ROW_STEP - 1) / ROW_STEP * ROW_STEP; y < y1; y += ROW_STEP) {
-        const uint32_t* row = l->shadow + (size_t) y * (size_t) l->width;
-        uint32_t hash = 0;
-        int same = 0;
-        for (int i = 0; i < PATTERN; i++) {
-            hash = hash * HASH_BASE + colour(row[x0 + i]);
-            if (i && colour(row[x0 + i]) == colour(row[x0 + i - 1])) same++;
-        }
-        for (int x = x0;; x++) {
-            if (same != PATTERN - 1) c->table[hash >> (32 - TABLE_BITS)] = (((uint32_t) y << 13) | (uint32_t) x) + 1;
-            if (x + PATTERN >= x1) break;
-            if (colour(row[x]) == colour(row[x + 1])) same--;
-            if (colour(row[x + PATTERN]) == colour(row[x + PATTERN - 1])) same++;
-            hash = (hash - colour(row[x]) * leaving) * HASH_BASE + colour(row[x + PATTERN]);
+        const int by = y / NX_BLOCK;
+        const uint64_t* above = d->bits + (size_t) (by > 0 ? by - 1 : by) * d->words;
+        const uint64_t* here = d->bits + (size_t) by * d->words;
+        const uint64_t* below = d->bits + (size_t) (by + 1 < d->rows ? by + 1 : by) * d->words;
+        for (int col = 0; col < d->cols;) {
+            const int w = col / 64, bit = col % 64;
+            const uint64_t near = (above[w] | here[w] | below[w]) >> bit;
+            if (!near) {
+                col = (w + 1) * 64;
+                continue;
+            }
+            const int first = col + __builtin_ctzll(near);
+            int last = first;
+            while (last + 1 < d->cols) {
+                const int nw = (last + 1) / 64, nb = (last + 1) % 64;
+                if (!(((above[nw] | here[nw] | below[nw]) >> nb) & 1)) break;
+                last++;
+            }
+            col = last + 1;
+            const int xa = (first > 0 ? first - 1 : 0) * NX_BLOCK;
+            int xb = (last + 2) * NX_BLOCK;
+            if (xb > l->width) xb = l->width;
+            if (xb - xa < PATTERN) continue;
+            index_span(c->table, l->shadow + (size_t) y * (size_t) l->width, y, xa, xb, leaving, tag);
         }
     }
 
     struct { uint32_t key; uint32_t votes; } slots[VOTE_SLOTS];
     memset(slots, 0, sizeof(slots));
-    const nx_damage* d = l->damage;
     const int step = d->count > MAX_ANCHOR_BLOCKS ? (d->count + MAX_ANCHOR_BLOCKS - 1) / MAX_ANCHOR_BLOCKS : 1;
     int per_block = MAX_ANCHOR_BLOCKS / d->count;
     if (per_block < 1) per_block = 1;
@@ -189,8 +223,9 @@ static int search(nx_copy* c, const look* l, int16_t out[SEARCH_CANDIDATES][2]) 
                         if (colour(now[i]) != colour(now[0])) flat = false;
                     }
                     if (flat) continue;
-                    const uint32_t entry = c->table[hash >> (32 - TABLE_BITS)];
-                    if (!entry) continue;
+                    const uint32_t stored = c->table[hash >> (32 - TABLE_BITS)];
+                    if ((stored >> GENERATION_SHIFT) != c->generation) continue;
+                    const uint32_t entry = stored & ((1u << GENERATION_SHIFT) - 1);
                     const int dx = ax - (int) ((entry - 1) & 0x1fff), dy = ay - (int) ((entry - 1) >> 13);
                     if (!dx && !dy) continue;
                     const uint32_t key = ((uint32_t) (dx + 0x8000) << 16) | (uint32_t) (dy + 0x8000);
@@ -297,10 +332,20 @@ static void consider(const look* l, const int dx, const int dy, nx_damage* moved
     *best_y = dy;
 }
 
+static void remember(nx_copy* c, const int dx, const int dy) {
+    int at = 0;
+    while (at < c->found_count && (c->found[at][0] != dx || c->found[at][1] != dy)) at++;
+    if (at == c->found_count && c->found_count < NX_COPY_FOUND) c->found_count++;
+    if (at == NX_COPY_FOUND) at--;
+    memmove(c->found + 1, c->found, sizeof(c->found[0]) * (size_t) at);
+    c->found[0][0] = (int16_t) dx;
+    c->found[0][1] = (int16_t) dy;
+}
+
 int nx_copy_find(nx_copy* c, const uint8_t* bgra, const size_t stride, const uint32_t* shadow, const int width, const int height,
                  const nx_damage* damage, const nx_damage* lossy, nx_damage* moved, nx_damage* scratch, int* dx, int* dy) {
     const look l = { bgra, stride, shadow, width, height, damage, lossy };
-    int16_t candidates[NX_COPY_HINTS + 2][2], found[SEARCH_CANDIDATES][2];
+    int16_t candidates[NX_COPY_HINTS + NX_COPY_FOUND + 1][2], found[SEARCH_CANDIDATES][2];
     int count = 0;
 
     candidates[count][0] = (int16_t) c->sum_x;
@@ -309,8 +354,10 @@ int nx_copy_find(nx_copy* c, const uint8_t* bgra, const size_t stride, const uin
         candidates[count][0] = c->recent[i][0];
         candidates[count++][1] = c->recent[i][1];
     }
-    candidates[count][0] = (int16_t) c->last_x;
-    candidates[count++][1] = (int16_t) c->last_y;
+    for (int i = 0; i < c->found_count; i++) {
+        candidates[count][0] = c->found[i][0];
+        candidates[count++][1] = c->found[i][1];
+    }
     c->sum_x = c->sum_y = c->recent_count = 0;
     if (damage->count < MIN_DAMAGE || width > 8191 || height > 8191) return 0;
 
@@ -333,12 +380,10 @@ int nx_copy_find(nx_copy* c, const uint8_t* bgra, const size_t stride, const uin
         }
     }
     if (!worth(best, damage->count)) {
-        c->last_x = c->last_y = 0;
         nx_damage_clear(moved);
         return 0;
     }
-    c->last_x = best_x;
-    c->last_y = best_y;
+    remember(c, best_x, best_y);
     fill_bounds(&l, moved, best_x, best_y);
     *dx = best_x;
     *dy = best_y;

@@ -62,6 +62,7 @@ typedef struct {
     double x, y, vx, vy;
     int width, height;
     uint32_t* pixels;
+    uint32_t* on_background;
 } logo_t;
 
 typedef struct {
@@ -320,10 +321,21 @@ static uint32_t logo_sample(const demo_t* d, double x0, double y0, double x1, do
     return out;
 }
 
+static uint32_t blend_logo(const uint32_t under, const uint32_t p) {
+    const unsigned alpha = p >> 24;
+    uint32_t out = 0xff000000u;
+    for (int shift = 0; shift < 24; shift += 8) {
+        const unsigned value = ((under >> shift) & 255) * (255 - alpha) / 255 + ((p >> shift) & 255);
+        out |= (value > 255 ? 255u : value) << shift;
+    }
+    return out;
+}
+
 static void logo_rescale(demo_t* d) {
     logo_t* logo = &d->logo;
     free(logo->pixels);
-    logo->pixels = NULL;
+    free(logo->on_background);
+    logo->pixels = logo->on_background = NULL;
     const double scale = d->logo_source ? d->width * LOGO_SCREEN_RATIO / d->logo_source_w : 0;
     logo->width = d->logo_source ? (int) ceil(d->logo_source_w * scale) : (int) (d->width * LOGO_SCREEN_RATIO);
     logo->height = d->logo_source ? (int) ceil(d->logo_source_h * scale) : logo->width / 6;
@@ -334,6 +346,9 @@ static void logo_rescale(demo_t* d) {
         for (int x = 0; x < logo->width; x++)
             logo->pixels[(size_t) y * (size_t) logo->width + (size_t) x] =
                 logo_sample(d, x / scale, y / scale, (x + 1) / scale, (y + 1) / scale);
+    if (logo->pixels) logo->on_background = malloc((size_t) logo->width * (size_t) logo->height * sizeof(uint32_t));
+    for (size_t i = 0; logo->on_background && i < (size_t) logo->width * (size_t) logo->height; i++)
+        logo->on_background[i] = logo->pixels[i] >> 24 ? blend_logo(DEMO_BACKGROUND, logo->pixels[i]) : DEMO_BACKGROUND;
 
     if (logo->x < 0) {
         logo->x = (d->width - logo->width) / 2.0;
@@ -479,16 +494,10 @@ static void render_logo(demo_t* d, const bool fresh) {
             if (y + ly < 0 || y + ly >= h) continue;
             for (int lx = 0; lx < logo->width; lx++) {
                 if (x + lx < 0 || x + lx >= w) continue;
-                const uint32_t p = logo->pixels[(size_t) ly * (size_t) logo->width + (size_t) lx];
-                const unsigned alpha = p >> 24;
-                if (!alpha) continue;
+                const size_t at = (size_t) ly * (size_t) logo->width + (size_t) lx;
                 uint32_t* dst = &d->fb[(size_t) (y + ly) * (size_t) w + (size_t) (x + lx)];
-                uint32_t out = 0xff000000u;
-                for (int shift = 0; shift < 24; shift += 8) {
-                    const unsigned value = ((*dst >> shift) & 255) * (255 - alpha) / 255 + ((p >> shift) & 255);
-                    out |= (value > 255 ? 255u : value) << shift;
-                }
-                *dst = out;
+                if (*dst == DEMO_BACKGROUND && logo->on_background) *dst = logo->on_background[at];
+                else if (logo->pixels[at] >> 24) *dst = blend_logo(*dst, logo->pixels[at]);
             }
         }
         const int ux = old_x < x ? old_x : x, uy = old_y < y ? old_y : y;
@@ -803,6 +812,7 @@ static void demo_close(nx_source* src) {
     free(d->page);
     free(d->noise);
     free(d->logo.pixels);
+    free(d->logo.on_background);
     free(d->logo_source);
     free(d);
     src->data = NULL;

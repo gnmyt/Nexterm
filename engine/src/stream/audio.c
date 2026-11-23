@@ -19,7 +19,7 @@ struct nx_audio {
     int fill;
     uint32_t seq;
     uint64_t time;
-    uint64_t last_us;
+    uint64_t due_us;
     double position;
     int16_t previous[CHANNELS];
     bool have_previous;
@@ -64,14 +64,14 @@ void nx_audio_write(nx_audio* a, const int16_t* samples, const size_t frames, co
     if (rate < 8000 || rate > 192000 || channels < 1 || channels > 2 || !frames) return;
 
     const uint64_t now = nx_now_us();
-    if (a->last_us && now - a->last_us > GAP_US) {
-        a->time += (now - a->last_us) * RATE / 1000000u;
+    if (a->due_us && now > a->due_us + GAP_US) {
+        a->time += (now - a->due_us) * RATE / 1000000u;
         a->fill = 0;
         a->have_previous = false;
         a->position = 0;
         opus_encoder_ctl(a->encoder, OPUS_RESET_STATE);
     }
-    a->last_us = now;
+    a->due_us = (a->due_us > now ? a->due_us : now) + (uint64_t) frames * 1000000u / (uint64_t) rate;
 
     #define LEFT(i) samples[(i) * (size_t) channels]
     #define RIGHT(i) samples[(i) * (size_t) channels + (channels == 2 ? 1 : 0)]
