@@ -5,7 +5,7 @@ import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { UserContext } from "@/common/contexts/UserContext.jsx";
 import { getRequest } from "@/common/utils/RequestUtil";
-import GuacamoleRenderer from "@/pages/Servers/components/ViewContainer/renderer/GuacamoleRenderer.jsx";
+import StreamRenderer from "@/pages/Servers/components/ViewContainer/renderer/StreamRenderer.jsx";
 import BrowserRenderer from "@/pages/Servers/components/ViewContainer/renderer/BrowserRenderer.jsx";
 import XtermRenderer from "@/pages/Servers/components/ViewContainer/renderer/XtermRenderer.jsx";
 import Loading from "@/common/components/Loading";
@@ -67,17 +67,17 @@ export const Popout = () => {
     return (
         <div className="popout-container">
             {isConnectorMode && <TitleBar title={titleOf(session.server?.name || "Session")} />}
-            {renderer === "guac" && (
+            {renderer === "display" && (
                 <>
                     <SessionOverlayBar session={session} controls={controls}
                                        fullscreenEnabled={fullscreenEnabled} onFullscreenToggle={fullscreen} />
-                    <GuacamoleRenderer session={session} disconnectFromServer={closeWindow}
-                                       registerGuacamoleRef={noop} onFullscreenToggle={fullscreen} onControlsChange={setControls}
+                    <StreamRenderer session={session} disconnectFromServer={closeWindow}
+                                       registerDisplayRef={noop} onFullscreenToggle={fullscreen} onControlsChange={setControls}
                                        pinnedMonitor={pinnedMonitor} />
                 </>
             )}
             {renderer === "web" && <BrowserRenderer session={session} disconnectFromServer={closeWindow}
-                                                    registerGuacamoleRef={noop} onFullscreenToggle={fullscreen} />}
+                                                    registerDisplayRef={noop} onFullscreenToggle={fullscreen} />}
             {renderer === "terminal" && <XtermRenderer session={session} disconnectFromServer={closeWindow} registerTerminalRef={noop} broadcastMode={false} terminalRefs={refs} updateProgress={noop} layoutMode="single" onBroadcastToggle={noop} onFullscreenToggle={fullscreen} />}
         </div>
     );

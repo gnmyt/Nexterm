@@ -79,7 +79,7 @@ export const AuditTable = ({ logs, loading, pagination, onPageChange, getIconFor
         e.stopPropagation();
         setPlayingRecording({
             auditLogId: log.id,
-            recordingType: log.details?.recordingType || "guac",
+            recordingType: log.details?.recordingType || null,
         });
     }, []);
 

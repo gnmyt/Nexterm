@@ -6,18 +6,9 @@ import { AUTO_SCALE, SCALE_STEPS } from "@/common/utils/displayScale.js";
 import { SectionBlock, SettingRow } from "@/common/components/SectionedDialog";
 import Field from "@/common/components/Field";
 
-const COLOR_DEPTHS = [
-    { label: "Auto", value: "" },
-    { label: "256 colors (8-bit)", value: "8" },
-    { label: "Low color (16-bit)", value: "16" },
-    { label: "True color (24-bit)", value: "24" },
-    { label: "True color (32-bit)", value: "32" },
-];
-
 const RESIZE_METHODS = [
     { label: "Display Update (recommended)", value: "display-update" },
     { label: "Reconnect", value: "reconnect" },
-    { label: "None", value: "none" },
 ];
 
 const DISPLAY_SCALES = SCALE_STEPS.map(scale => ({ label: `${scale}%`, value: String(scale) }));
@@ -42,13 +33,17 @@ const KEYBOARD_LAYOUTS = [
     { label: "Spanish (Latin America) (Qwerty)", value: "es-latam-qwerty" },
     { label: "Unicode", value: "failsafe" },
     { label: "Belgian French (Azerty)", value: "fr-be-azerty" },
+    { label: "Canadian French (Qwerty)", value: "fr-ca-qwerty" },
     { label: "Schweiz/Französisch (Qwertz)", value: "fr-ch-qwertz" },
     { label: "French (Azerty)", value: "fr-fr-azerty" },
     { label: "Hungarian (Qwertz)", value: "hu-hu-qwertz" },
     { label: "Italian (Qwerty)", value: "it-it-qwerty" },
     { label: "Japanese (Qwerty)", value: "ja-jp-qwerty" },
+    { label: "Norwegian (Qwerty)", value: "no-no-qwerty" },
+    { label: "Polish (Qwerty)", value: "pl-pl-qwerty" },
     { label: "Portuguese (PT) (Qwerty)", value: "pt-pt-qwerty" },
     { label: "Portuguese-Brazil (BR) (Qwerty)", value: "pt-br-qwerty" },
+    { label: "Romanian (Qwerty)", value: "ro-ro-qwerty" },
     { label: "Swedish (Qwerty)", value: "sv-se-qwerty" },
     { label: "Turkish (Qwerty)", value: "tr-tr-qwerty" },
 ];
@@ -67,16 +62,10 @@ export const DisplayFields = ({ config, setConfig, fieldConfig }) => {
             )}
 
             {fieldConfig.showDisplaySettings && (
-                <div className="sd-row sd-row--split">
-                    <Field label={t("servers.dialog.settings.display.colorDepth")} configKey="colorDepth">
-                        <SelectBox options={COLOR_DEPTHS} selected={config.colorDepth || ""}
-                                   setSelected={(value) => update({ colorDepth: value })} />
-                    </Field>
-                    <Field label={t("servers.dialog.settings.display.resizeMethod")} configKey="resizeMethod">
-                        <SelectBox options={RESIZE_METHODS} selected={config.resizeMethod || "display-update"}
-                                   setSelected={(value) => update({ resizeMethod: value })} />
-                    </Field>
-                </div>
+                <Field label={t("servers.dialog.settings.display.resizeMethod")} configKey="resizeMethod">
+                    <SelectBox options={RESIZE_METHODS} selected={config.resizeMethod === "reconnect" ? "reconnect" : "display-update"}
+                               setSelected={(value) => update({ resizeMethod: value })} />
+                </Field>
             )}
 
             {fieldConfig.showDisplayScale && (

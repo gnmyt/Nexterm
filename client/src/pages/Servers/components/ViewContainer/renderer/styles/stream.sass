@@ -1,6 +1,6 @@
 @use "@/common/styles/colors"
 
-.guac-drop-overlay
+.stream-drop-overlay
   position: absolute
   inset: 0
   z-index: 200
@@ -17,7 +17,7 @@
     opacity: 1
     pointer-events: auto
 
-  .guac-drop-overlay__content
+  .stream-drop-overlay__content
     position: relative
     padding: 2.5rem 3rem
     max-width: 24rem
@@ -38,7 +38,7 @@
       border-radius: 0.5rem
       pointer-events: none
 
-    .guac-drop-overlay__icon
+    .stream-drop-overlay__icon
       display: flex
       align-items: center
       justify-content: center
@@ -58,3 +58,17 @@
       font-size: 1.125rem
       text-align: center
       color: colors.$white
+
+.stream-remote-pointer
+  display: none
+  position: absolute
+  top: 0
+  left: 0
+  width: 0.75rem
+  height: 0.75rem
+  margin: -0.375rem 0 0 -0.375rem
+  border-radius: 50%
+  border: 2px solid colors.$primary
+  background-color: rgba(255, 255, 255, 0.6)
+  pointer-events: none
+  z-index: 5

@@ -1,4 +1,6 @@
-import { mdiInformationOutline, mdiAccountKeyOutline, mdiLanConnect, mdiTuneVariant, mdiMonitorDashboard, mdiKeyboardOutline } from "@mdi/js";
+import {
+    mdiInformationOutline, mdiAccountKeyOutline, mdiLanConnect, mdiTuneVariant, mdiMonitorDashboard, mdiKeyboardOutline,
+} from "@mdi/js";
 
 export const getFieldConfig = (type, protocol) => {
     if (type === "server") {
@@ -46,8 +48,6 @@ export const getFieldConfig = (type, protocol) => {
                     showIdentities: true,
                     showMonitoring: false,
                     showKeyboardLayout: false,
-                    showDisplaySettings: true,
-                    showAudioSettings: true,
                     allowedAuthTypes: ["password-only", "password"],
                     showWakeOnLan: true,
                 };
