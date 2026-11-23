@@ -17,8 +17,6 @@
  * under the License.
  */
 
-var Guacamole = Guacamole || {};
-
 /** XT scancodes for QEMU Extended Key Event. Extended keys use 0x80 high bit. */
 var XT_SCANCODES = {
     /* Function keys */
@@ -82,36 +80,36 @@ var codeToScancode = function(code) { return code ? (XT_SCANCODES[code] || 0) : 
  * @param {Element|Document} [element]
  *    The Element to use to provide keyboard events. If omitted, at least one
  *    Element must be manually provided through the listenTo() function for
- *    the Guacamole.Keyboard instance to have any effect.
+ *    the Keyboard instance to have any effect.
  */
-Guacamole.Keyboard = function Keyboard(element) {
+const Keyboard = function Keyboard(element) {
 
     /**
-     * Reference to this Guacamole.Keyboard.
+     * Reference to this Keyboard.
      *
      * @private
-     * @type {!Guacamole.Keyboard}
+     * @type {!Keyboard}
      */
-    var guac_keyboard = this;
+    var nx_keyboard = this;
 
     /**
-     * An integer value which uniquely identifies this Guacamole.Keyboard
-     * instance with respect to other Guacamole.Keyboard instances.
+     * An integer value which uniquely identifies this Keyboard
+     * instance with respect to other Keyboard instances.
      *
      * @private
      * @type {!number}
      */
-    var guacKeyboardID = Guacamole.Keyboard._nextID++;
+    var keyboardID = Keyboard._nextID++;
 
     /**
      * The name of the property which is added to event objects via markEvent()
-     * to note that they have already been handled by this Guacamole.Keyboard.
+     * to note that they have already been handled by this Keyboard.
      *
      * @private
      * @constant
      * @type {!string}
      */
-    var EVENT_MARKER = '_GUAC_KEYBOARD_HANDLED_BY_' + guacKeyboardID;
+    var EVENT_MARKER = '_NX_KEYBOARD_HANDLED_BY_' + keyboardID;
 
     /** Fired on keydown. Receives keysym and optional XT scancode. */
     this.onkeydown = null;
@@ -231,9 +229,9 @@ Guacamole.Keyboard = function Keyboard(element) {
          * The state of all local keyboard modifiers at the time this event was
          * received.
          *
-         * @type {!Guacamole.Keyboard.ModifierState}
+         * @type {!Keyboard.ModifierState}
          */
-        this.modifiers = orig ? Guacamole.Keyboard.ModifierState.fromKeyboardEvent(orig) : new Guacamole.Keyboard.ModifierState();
+        this.modifiers = orig ? Keyboard.ModifierState.fromKeyboardEvent(orig) : new Keyboard.ModifierState();
 
         /** Physical key code (KeyboardEvent.code) for scancode lookup. */
         this.code = orig && orig.code;
@@ -292,7 +290,7 @@ Guacamole.Keyboard = function Keyboard(element) {
      *
      * @private
      * @constructor
-     * @augments Guacamole.Keyboard.KeyEvent
+     * @augments Keyboard.KeyEvent
      * @param {!KeyboardEvent} orig
      *     The relevant DOM "keydown" event.
      */
@@ -363,7 +361,7 @@ Guacamole.Keyboard = function Keyboard(element) {
      *
      * @private
      * @constructor
-     * @augments Guacamole.Keyboard.KeyEvent
+     * @augments Keyboard.KeyEvent
      * @param {!KeyboardEvent} orig
      *     The relevant DOM "keypress" event.
      */
@@ -389,7 +387,7 @@ Guacamole.Keyboard = function Keyboard(element) {
      *
      * @private
      * @constructor
-     * @augments Guacamole.Keyboard.KeyEvent
+     * @augments Keyboard.KeyEvent
      * @param {!KeyboardEvent} orig
      *     The relevant DOM "keyup" event.
      */
@@ -405,7 +403,7 @@ Guacamole.Keyboard = function Keyboard(element) {
 
         // Fall back to the most recently pressed keysym associated with the
         // keyCode if the inferred key doesn't seem to actually be pressed
-        if (!guac_keyboard.pressed[this.keysym])
+        if (!nx_keyboard.pressed[this.keysym])
             this.keysym = recentKeysym[this.keyCode] || this.keysym;
 
         // Keyup is as reliable as it will ever be
@@ -632,9 +630,9 @@ Guacamole.Keyboard = function Keyboard(element) {
     /**
      * All modifiers and their states.
      *
-     * @type {!Guacamole.Keyboard.ModifierState}
+     * @type {!Keyboard.ModifierState}
      */
-    this.modifiers = new Guacamole.Keyboard.ModifierState();
+    this.modifiers = new Keyboard.ModifierState();
         
     /**
      * The state of every key, indexed by keysym. If a particular key is
@@ -848,13 +846,13 @@ Guacamole.Keyboard = function Keyboard(element) {
      */
     this.press = function(keysym, scancode) {
         if (keysym === null) return;
-        if (guac_keyboard.pressed[keysym]) return last_keydown_result[keysym] || false;
+        if (nx_keyboard.pressed[keysym]) return last_keydown_result[keysym] || false;
 
-        guac_keyboard.pressed[keysym] = true;
+        nx_keyboard.pressed[keysym] = true;
         if (scancode) pressedScancode[keysym] = scancode;
 
-        if (guac_keyboard.onkeydown) {
-            var result = guac_keyboard.onkeydown(keysym, scancode);
+        if (nx_keyboard.onkeydown) {
+            var result = nx_keyboard.onkeydown(keysym, scancode);
             last_keydown_result[keysym] = result;
 
             window.clearTimeout(key_repeat_timeout);
@@ -863,14 +861,13 @@ Guacamole.Keyboard = function Keyboard(element) {
             if (!no_repeat[keysym])
                 key_repeat_timeout = window.setTimeout(function() {
                     key_repeat_interval = window.setInterval(function() {
-                        guac_keyboard.onkeyup(keysym, scancode);
-                        guac_keyboard.onkeydown(keysym, scancode);
+                        nx_keyboard.onkeyup(keysym, scancode);
+                        nx_keyboard.onkeydown(keysym, scancode);
                     }, 50);
                 }, 500);
 
             return result;
         }
-        return last_keydown_result[keysym] || false;
         return last_keydown_result[keysym] || false;
 
     };
@@ -879,18 +876,18 @@ Guacamole.Keyboard = function Keyboard(element) {
      * Marks a key as released, firing the keyup event if registered.
      */
     this.release = function(keysym, scancode) {
-        if (!guac_keyboard.pressed[keysym]) return;
+        if (!nx_keyboard.pressed[keysym]) return;
 
         var sc = scancode || pressedScancode[keysym] || 0;
-        delete guac_keyboard.pressed[keysym];
+        delete nx_keyboard.pressed[keysym];
         delete pressedScancode[keysym];
         delete implicitlyPressed[keysym];
 
         window.clearTimeout(key_repeat_timeout);
         window.clearInterval(key_repeat_interval);
 
-        if (keysym !== null && guac_keyboard.onkeyup)
-            guac_keyboard.onkeyup(keysym, sc);
+        if (keysym !== null && nx_keyboard.onkeyup)
+            nx_keyboard.onkeyup(keysym, sc);
     };
 
     /**
@@ -910,8 +907,8 @@ Guacamole.Keyboard = function Keyboard(element) {
             var keysym = keysym_from_charcode(codepoint);
 
             // Press and release key for current character
-            guac_keyboard.press(keysym);
-            guac_keyboard.release(keysym);
+            nx_keyboard.press(keysym);
+            nx_keyboard.release(keysym);
 
         }
 
@@ -924,8 +921,8 @@ Guacamole.Keyboard = function Keyboard(element) {
     this.reset = function() {
 
         // Release all pressed keys
-        for (var keysym in guac_keyboard.pressed)
-            guac_keyboard.release(parseInt(keysym));
+        for (var keysym in nx_keyboard.pressed)
+            nx_keyboard.release(parseInt(keysym));
 
         // Clear event log
         eventLog = [];
@@ -940,21 +937,21 @@ Guacamole.Keyboard = function Keyboard(element) {
      *
      * @private
      * @param {!string} modifier
-     *     The name of the {@link Guacamole.Keyboard.ModifierState} property
+     *     The name of the {@link Keyboard.ModifierState} property
      *     being updated.
      *
      * @param {!number[]} keysyms
      *     The keysyms which represent the modifier being updated.
      *
      * @param {!KeyEvent} keyEvent
-     *     Guacamole's current best interpretation of the key event being
+     *     The current best interpretation of the key event being
      *     processed.
      */
     var updateModifierState = function updateModifierState(modifier,
         keysyms, keyEvent) {
 
         var localState = keyEvent.modifiers[modifier];
-        var remoteState = guac_keyboard.modifiers[modifier];
+        var remoteState = nx_keyboard.modifiers[modifier];
 
         var i;
 
@@ -969,7 +966,7 @@ Guacamole.Keyboard = function Keyboard(element) {
         // Release all related keys if modifier is implicitly released
         if (remoteState && localState === false) {
             for (i = 0; i < keysyms.length; i++) {
-                guac_keyboard.release(keysyms[i]);
+                nx_keyboard.release(keysyms[i]);
             }
         }
 
@@ -979,7 +976,7 @@ Guacamole.Keyboard = function Keyboard(element) {
             // Verify that modifier flag isn't already pressed or already set
             // due to another version of the same key being held down
             for (i = 0; i < keysyms.length; i++) {
-                if (guac_keyboard.pressed[keysyms[i]])
+                if (nx_keyboard.pressed[keysyms[i]])
                     return;
             }
 
@@ -992,7 +989,7 @@ Guacamole.Keyboard = function Keyboard(element) {
             if (keyEvent.keysym)
                 implicitlyPressed[keysym] = true;
 
-            guac_keyboard.press(keysym);
+            nx_keyboard.press(keysym);
 
         }
 
@@ -1005,7 +1002,7 @@ Guacamole.Keyboard = function Keyboard(element) {
      *
      * @private
      * @param {!KeyEvent} keyEvent
-     *     Guacamole's current best interpretation of the key event being
+     *     The current best interpretation of the key event being
      *     processed.
      */
     var syncModifierStates = function syncModifierStates(keyEvent) {
@@ -1042,7 +1039,7 @@ Guacamole.Keyboard = function Keyboard(element) {
         ], keyEvent);
 
         // Update state
-        guac_keyboard.modifiers = keyEvent.modifiers;
+        nx_keyboard.modifiers = keyEvent.modifiers;
 
     };
 
@@ -1058,7 +1055,7 @@ Guacamole.Keyboard = function Keyboard(element) {
      */
     var isStateImplicit = function isStateImplicit() {
 
-        for (var keysym in guac_keyboard.pressed) {
+        for (var keysym in nx_keyboard.pressed) {
             if (!implicitlyPressed[keysym])
                 return false;
         }
@@ -1093,7 +1090,7 @@ Guacamole.Keyboard = function Keyboard(element) {
         // Reset keyboard state if we cannot expect to receive any further
         // keyup events
         if (isStateImplicit())
-            guac_keyboard.reset();
+            nx_keyboard.reset();
 
         return last_event.defaultPrevented;
 
@@ -1110,7 +1107,7 @@ Guacamole.Keyboard = function Keyboard(element) {
     var release_simulated_altgr = function release_simulated_altgr(keysym) {
 
         // Both Ctrl+Alt must be pressed if simulated AltGr is in use
-        if (!guac_keyboard.modifiers.ctrl || !guac_keyboard.modifiers.alt)
+        if (!nx_keyboard.modifiers.ctrl || !nx_keyboard.modifiers.alt)
             return;
 
         // Assume [A-Z] never require AltGr
@@ -1123,10 +1120,10 @@ Guacamole.Keyboard = function Keyboard(element) {
 
         // Release Ctrl+Alt if the keysym is printable
         if (keysym <= 0xFF || (keysym & 0xFF000000) === 0x01000000) {
-            guac_keyboard.release(0xFFE3); // Left ctrl 
-            guac_keyboard.release(0xFFE4); // Right ctrl 
-            guac_keyboard.release(0xFFE9); // Left alt
-            guac_keyboard.release(0xFFEA); // Right alt
+            nx_keyboard.release(0xFFE3);
+            nx_keyboard.release(0xFFE4);
+            nx_keyboard.release(0xFFE9);
+            nx_keyboard.release(0xFFEA);
         }
 
     };
@@ -1210,13 +1207,13 @@ Guacamole.Keyboard = function Keyboard(element) {
 
                     // Fire event with scancode
                     release_simulated_altgr(keysym);
-                    var defaultPrevented = !guac_keyboard.press(keysym, scancode);
+                    var defaultPrevented = !nx_keyboard.press(keysym, scancode);
                     recentKeysym[first.keyCode] = keysym;
 
                     // Release the key now if we cannot rely on the associated
                     // keyup event
                     if (!first.keyupReliable)
-                        guac_keyboard.release(keysym, scancode);
+                        nx_keyboard.release(keysym, scancode);
 
                     // Record whether default was prevented
                     for (var i=0; i<accepted_events.length; i++)
@@ -1236,14 +1233,14 @@ Guacamole.Keyboard = function Keyboard(element) {
             // Release specific key if known
             var keysym = first.keysym;
             if (keysym) {
-                guac_keyboard.release(keysym, codeToScancode(first.code));
+                nx_keyboard.release(keysym, codeToScancode(first.code));
                 delete recentKeysym[first.keyCode];
                 first.defaultPrevented = true;
             }
 
             // Otherwise, fall back to releasing all keys
             else {
-                guac_keyboard.reset();
+                nx_keyboard.reset();
                 return first;
             }
 
@@ -1282,10 +1279,6 @@ Guacamole.Keyboard = function Keyboard(element) {
         if ('location' in e)
             return e.location;
 
-        // Failing that, attempt to use deprecated keyLocation
-        if ('keyLocation' in e)
-            return e.keyLocation;
-
         // If no location is available, assume left side
         return 0;
 
@@ -1293,7 +1286,7 @@ Guacamole.Keyboard = function Keyboard(element) {
 
     /**
      * Attempts to mark the given Event as having been handled by this
-     * Guacamole.Keyboard. If the Event has already been marked as handled,
+     * Keyboard. If the Event has already been marked as handled,
      * false is returned.
      *
      * @param {!Event} e
@@ -1318,7 +1311,7 @@ Guacamole.Keyboard = function Keyboard(element) {
     /**
      * Attaches event listeners to the given Element, automatically translating
      * received key, input, and composition events into simple keydown/keyup
-     * events signalled through this Guacamole.Keyboard's onkeydown and
+     * events signalled through this Keyboard's onkeydown and
      * onkeyup handlers.
      *
      * @param {!(Element|Document)} element
@@ -1331,7 +1324,7 @@ Guacamole.Keyboard = function Keyboard(element) {
         element.addEventListener("keydown", function(e) {
 
             // Only intercept if handler set
-            if (!guac_keyboard.onkeydown) return;
+            if (!nx_keyboard.onkeydown) return;
 
             // Ignore events which have already been handled
             if (!markEvent(e)) return;
@@ -1357,7 +1350,7 @@ Guacamole.Keyboard = function Keyboard(element) {
         element.addEventListener("keypress", function(e) {
 
             // Only intercept if handler set
-            if (!guac_keyboard.onkeydown && !guac_keyboard.onkeyup) return;
+            if (!nx_keyboard.onkeydown && !nx_keyboard.onkeyup) return;
 
             // Ignore events which have already been handled
             if (!markEvent(e)) return;
@@ -1375,7 +1368,7 @@ Guacamole.Keyboard = function Keyboard(element) {
         element.addEventListener("keyup", function(e) {
 
             // Only intercept if handler set
-            if (!guac_keyboard.onkeyup) return;
+            if (!nx_keyboard.onkeyup) return;
 
             // Ignore events which have already been handled
             if (!markEvent(e)) return;
@@ -1398,14 +1391,14 @@ Guacamole.Keyboard = function Keyboard(element) {
         var handleInput = function handleInput(e) {
 
             // Only intercept if handler set
-            if (!guac_keyboard.onkeydown && !guac_keyboard.onkeyup) return;
+            if (!nx_keyboard.onkeydown && !nx_keyboard.onkeyup) return;
 
             // Ignore events which have already been handled
             if (!markEvent(e)) return;
 
             // Type all content written
             if (e.data && !e.isComposing)
-                guac_keyboard.type(e.data);
+                nx_keyboard.type(e.data);
 
         };
 
@@ -1437,14 +1430,14 @@ Guacamole.Keyboard = function Keyboard(element) {
         var handleCompositionEnd = function handleCompositionEnd(e) {
 
             // Only intercept if handler set
-            if (!guac_keyboard.onkeydown && !guac_keyboard.onkeyup) return;
+            if (!nx_keyboard.onkeydown && !nx_keyboard.onkeyup) return;
 
             // Ignore events which have already been handled
             if (!markEvent(e)) return;
 
             // Type all content written
             if (e.data)
-                guac_keyboard.type(e.data);
+                nx_keyboard.type(e.data);
 
         };
 
@@ -1457,24 +1450,24 @@ Guacamole.Keyboard = function Keyboard(element) {
 
     // Listen to given element, if any
     if (element)
-        guac_keyboard.listenTo(element);
+        nx_keyboard.listenTo(element);
 
 };
 
 /**
- * The unique numerical identifier to assign to the next Guacamole.Keyboard
+ * The unique numerical identifier to assign to the next Keyboard
  * instance.
  *
  * @private
  * @type {!number}
  */
-Guacamole.Keyboard._nextID = 0;
+Keyboard._nextID = 0;
 
 /**
  * The state of all supported keyboard modifiers.
  * @constructor
  */
-Guacamole.Keyboard.ModifierState = function() {
+Keyboard.ModifierState = function() {
     
     /**
      * Whether shift is currently pressed.
@@ -1519,12 +1512,12 @@ Guacamole.Keyboard.ModifierState = function() {
  * @param {!KeyboardEvent} e
  *     The keyboard event to read.
  *
- * @returns {!Guacamole.Keyboard.ModifierState}
+ * @returns {!Keyboard.ModifierState}
  *     The current state of keyboard modifiers.
  */
-Guacamole.Keyboard.ModifierState.fromKeyboardEvent = function(e) {
+Keyboard.ModifierState.fromKeyboardEvent = function(e) {
     
-    var state = new Guacamole.Keyboard.ModifierState();
+    var state = new Keyboard.ModifierState();
 
     // Assign states from old flags
     state.shift = e.shiftKey;
@@ -1543,3 +1536,5 @@ Guacamole.Keyboard.ModifierState.fromKeyboardEvent = function(e) {
     return state;
     
 };
+
+export default Keyboard;
