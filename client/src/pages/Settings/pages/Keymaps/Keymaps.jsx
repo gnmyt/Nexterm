@@ -2,7 +2,7 @@ import "./styles.sass";
 import { useKeymaps, keyFromEvent } from "@/common/contexts/KeymapContext.jsx";
 import { useEffect, useState } from "react";
 import Button from "@/common/components/Button";
-import { mdiRestore, mdiMagnify, mdiRobotOutline, mdiCodeArray, mdiKeyboard, mdiBroadcast, mdiContentCopy, mdiContentPaste, mdiFullscreen, mdiFlash, mdiKey, mdiCheckCircleOutline, mdiAutoFix } from "@mdi/js";
+import { mdiRestore, mdiMagnify, mdiRobotOutline, mdiCodeArray, mdiKeyboard, mdiBroadcast, mdiContentCopy, mdiContentPaste, mdiFullscreen, mdiFlash, mdiKey, mdiCheckCircleOutline, mdiAutoFix, mdiChartLine } from "@mdi/js";
 import Icon from "@mdi/react";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/common/contexts/ToastContext.jsx";
@@ -21,6 +21,7 @@ const KEYMAP_ICONS = {
     "fullscreen": mdiFullscreen,
     "paste": mdiContentPaste,
     "paste-identity-password": mdiKey,
+    "stream-stats": mdiChartLine,
 };
 
 const KeybindRecorder = ({ action, currentKey, enabled, onUpdate, onReset }) => {
