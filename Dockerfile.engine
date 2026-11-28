@@ -1,15 +1,3 @@
-FROM alpine:3.24 AS guac-builder
-
-WORKDIR /src
-
-COPY scripts/build-engine-release.sh ./scripts/build-engine-release.sh
-RUN sh scripts/build-engine-release.sh deps-guac
-
-COPY vendor/guacamole-server/ ./vendor/guacamole-server/
-
-RUN sh scripts/build-engine-release.sh guac
-
-
 FROM alpine:3.24 AS engine-builder
 
 WORKDIR /src
@@ -21,12 +9,11 @@ RUN sh scripts/build-engine-release.sh deps-webview
 
 ARG VERSION
 
-COPY --from=guac-builder /src/vendor/guacamole-server/dist/ ./vendor/guacamole-server/dist/
 COPY schema/ ./schema/
 COPY engine/ ./engine/
 
 RUN if [ -n "$VERSION" ]; then \
-        sed -i "s/^#define NEXTERM_ENGINE_VERSION \".*\"/#define NEXTERM_ENGINE_VERSION \"$VERSION\"/" engine/src/proto/control_plane.h; \
+        sed -i "s/^#define NEXTERM_ENGINE_VERSION \".*\"/#define NEXTERM_ENGINE_VERSION \"$VERSION\"/" engine/src/control/control_plane.h; \
     fi
 
 RUN sh scripts/build-engine-release.sh engine
@@ -74,33 +61,33 @@ WORKDIR /src
 COPY scripts/build-engine-release.sh ./scripts/build-engine-release.sh
 RUN sh scripts/build-engine-release.sh deps-libvnc
 
-COPY vendor/patches/ ./vendor/patches/
+COPY engine/third_party/libvncserver/patches/ ./engine/third_party/libvncserver/patches/
 RUN sh scripts/build-engine-release.sh libvnc
 
 FROM alpine:3.24
 
 RUN apk add --no-cache \
-    cairo jpeg libpng ossp-uuid libuuid \
-    pango libwebp openssl \
-    libpulse libvorbis libogg libssh2 \
-    libvncserver freerdp-libs libcurl
+    libwebp openssl libssh2 \
+    libvncserver freerdp-libs libcurl \
+    libyuv libva opus libxcb libbz2 \
+    gcompat libstdc++ libgcc
 
 COPY scripts/install-browser-runtime.sh /tmp/install-browser-runtime.sh
 RUN sh /tmp/install-browser-runtime.sh && rm -f /tmp/install-browser-runtime.sh
 
 COPY --from=mesa-builder /usr/local/lib/ /usr/lib/
 
-COPY --from=libvnc-builder /src/vendor/libvncserver/dist/lib/libvncclient.so.1 /usr/lib/
-
-COPY --from=guac-builder /src/vendor/guacamole-server/dist/lib/ /usr/local/lib/
+COPY --from=libvnc-builder /src/engine/third_party/libvncserver/build/dist/lib/libvncclient.so.1 /usr/lib/
 
 COPY --from=engine-builder /src/engine/build/nexterm-engine /usr/local/bin/nexterm-engine
 COPY --from=engine-builder /src/engine/build/nexterm-webview /usr/local/bin/nexterm-webview
 
-RUN cp /usr/local/lib/freerdp3/*.so /usr/lib/freerdp3/ \
-    && ldconfig /usr/lib /usr/local/lib 2>/dev/null || true
+COPY engine/third_party/openh264/BINARY_LICENSE.txt /usr/share/licenses/openh264/
 
 ENV LOG_LEVEL=info
+ENV NEXTERM_OPENH264_DIR=/var/lib/nexterm/openh264
+
+VOLUME /var/lib/nexterm
 
 WORKDIR /etc/nexterm
 

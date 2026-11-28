@@ -5,10 +5,10 @@ FROM ${ENGINE_IMAGE} AS engine
 FROM ${SERVER_IMAGE}
 
 RUN apk add --no-cache \
-    cairo jpeg libpng ossp-uuid \
-    pango libwebp openssl \
-    libpulse libvorbis libogg libssh2 \
+    libwebp openssl libssh2 \
     libvncserver freerdp-libs libcurl \
+    libyuv libva opus libxcb libbz2 \
+    gcompat libstdc++ libgcc \
     util-linux samba-client
 
 COPY scripts/install-browser-runtime.sh /tmp/install-browser-runtime.sh
@@ -21,15 +21,11 @@ COPY --from=engine /usr/lib/libEGL.so* /usr/lib/libGL.so* /usr/lib/libGLESv2.so*
 
 COPY --from=engine /usr/lib/libvncclient.so.1 /usr/lib/
 
-COPY --from=engine /usr/local/lib/ /usr/local/lib/
-
 COPY --from=engine /usr/local/bin/nexterm-engine /usr/local/bin/nexterm-engine
 
 COPY --from=engine /usr/local/bin/nexterm-webview /usr/local/bin/nexterm-webview
 
-COPY --from=engine /usr/local/lib/freerdp3/ /usr/lib/freerdp3/
-
-RUN ldconfig /usr/lib /usr/local/lib 2>/dev/null || true
+COPY --from=engine /usr/share/licenses/openh264/ /usr/share/licenses/openh264/
 
 EXPOSE 6989
 
