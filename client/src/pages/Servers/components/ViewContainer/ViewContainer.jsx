@@ -5,7 +5,7 @@ import { useState, useRef, useCallback, useEffect, useMemo, lazy, Suspense } fro
 import { createPortal } from "react-dom";
 import { useDragLayer } from "react-dnd";
 import { collectLeaves, computeGeometry, findNodeById } from "./utils/layoutTree.js";
-import GuacamoleRenderer from "@/pages/Servers/components/ViewContainer/renderer/GuacamoleRenderer.jsx";
+import StreamRenderer from "@/pages/Servers/components/ViewContainer/renderer/StreamRenderer.jsx";
 import TrustPrompt from "@/pages/Servers/components/ViewContainer/renderer/components/TrustPrompt";
 import { useTauriWindow } from "@/common/hooks/useTauriWindow.js";
 import { useBodyClass } from "@/common/hooks/useBodyClass.js";
@@ -19,6 +19,15 @@ const NotesRenderer = lazy(() => import("@/pages/Servers/components/ViewContaine
 const SASH_SIZE = 4;
 const MIN_PANE_SIZE = 96;
 const FULL_SIZE_STYLE = { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" };
+
+const typeOnDisplay = (display, command) => {
+    const press = (keysym, delay) => setTimeout(() => {
+        display.sendKey(1, keysym);
+        setTimeout(() => display.sendKey(0, keysym), 10);
+    }, delay);
+    for (let i = 0; i < command.length; i++) press(command.charCodeAt(i), i * 20);
+    press(0xff0d, command.length * 20);
+};
 
 export const ViewContainer = ({
                                   activeSessions,
@@ -44,7 +53,7 @@ export const ViewContainer = ({
     const layoutMode = tree ? "split" : "single";
     const sessionRefs = useRef({});
     const terminalRefs = useRef({});
-    const guacamoleRefs = useRef({});
+    const displayRefs = useRef({});
     const scriptStateRefs = useRef({});
     const tabOrderRef = useRef([]);
     const [broadcastMode, setBroadcastMode] = useState(false);
@@ -110,8 +119,8 @@ export const ViewContainer = ({
         refs ? terminalRefs.current[sessionId] = refs : delete terminalRefs.current[sessionId];
     }, []);
 
-    const registerGuacamoleRef = useCallback((sessionId, refs) => {
-        refs ? guacamoleRefs.current[sessionId] = refs : delete guacamoleRefs.current[sessionId];
+    const registerDisplayRef = useCallback((sessionId, refs) => {
+        refs ? displayRefs.current[sessionId] = refs : delete displayRefs.current[sessionId];
     }, []);
 
     const registerSessionControls = useCallback((sessionId, controls) => {
@@ -168,23 +177,7 @@ export const ViewContainer = ({
                 }
             });
 
-            Object.entries(guacamoleRefs.current).forEach(([, { client }]) => {
-                if (client) {
-                    for (let i = 0; i < command.length; i++) {
-                        const char = command.charCodeAt(i);
-                        setTimeout(() => {
-                            client.sendKeyEvent(1, char);
-                            setTimeout(() => client.sendKeyEvent(0, char), 10);
-                        }, i * 20);
-                    }
-                    if (commandWithNewline.endsWith("\n")) {
-                        setTimeout(() => {
-                            client.sendKeyEvent(1, 0xff0d);
-                            setTimeout(() => client.sendKeyEvent(0, 0xff0d), 10);
-                        }, command.length * 20);
-                    }
-                }
-            });
+            Object.values(displayRefs.current).forEach((display) => typeOnDisplay(display, command));
         } else {
             const activeSession = activeSessions.find(s => s.id === activeSessionId);
 
@@ -196,23 +189,9 @@ export const ViewContainer = ({
                         activeTerminal.term.focus();
                     }
                 }
-            } else if (activeSession?.server.renderer === "guac") {
-                const activeGuacamole = guacamoleRefs.current[activeSessionId];
-                if (activeGuacamole && activeGuacamole.client) {
-                    for (let i = 0; i < command.length; i++) {
-                        const char = command.charCodeAt(i);
-                        setTimeout(() => {
-                            activeGuacamole.client.sendKeyEvent(1, char);
-                            setTimeout(() => activeGuacamole.client.sendKeyEvent(0, char), 10);
-                        }, i * 20);
-                    }
-                    if (commandWithNewline.endsWith("\n")) {
-                        setTimeout(() => {
-                            activeGuacamole.client.sendKeyEvent(1, 0xff0d);
-                            setTimeout(() => activeGuacamole.client.sendKeyEvent(0, 0xff0d), 10);
-                        }, command.length * 20);
-                    }
-                }
+            } else if (activeSession?.server.renderer === "display") {
+                const activeDisplay = displayRefs.current[activeSessionId];
+                if (activeDisplay) typeOnDisplay(activeDisplay, command);
             }
         }
     }, [layoutMode, activeSessionId, broadcastMode, activeSessions]);
@@ -382,15 +361,15 @@ export const ViewContainer = ({
         const renderer = session.type || session.server.renderer;
 
         switch (renderer) {
-            case "guac":
-                return <GuacamoleRenderer key={rendererKey} session={session} disconnectFromServer={scopedDisconnect}
+            case "display":
+                return <StreamRenderer key={rendererKey} session={session} disconnectFromServer={scopedDisconnect}
                                           reconnectSession={reconnectSession}
                                           reconnectNow={reconnectNow}
                                           markSessionConnected={scopedConnected}
                                           reconnectInfo={reconnectStates?.[session.reconnectKey]}
                                           markSessionErrored={scopedError}
                                           getSessionError={getSessionError}
-                                          registerGuacamoleRef={registerGuacamoleRef}
+                                          registerDisplayRef={registerDisplayRef}
                                           onControlsChange={(controls) => registerSessionControls(session.id, controls)}
                                           isShared={!!session.isJoined}
                                           onFullscreenToggle={toggleFullscreenMode} />;
@@ -399,7 +378,7 @@ export const ViewContainer = ({
                                         onPageInfo={(info) => updatePageInfo(session.id, info)}
                                         markSessionErrored={scopedError}
                                         getSessionError={getSessionError}
-                                        registerGuacamoleRef={registerGuacamoleRef}
+                                        registerDisplayRef={registerDisplayRef}
                                         isShared={!!session.isJoined}
                                         fullscreenEnabled={fullscreenMode}
                                         onFullscreenToggle={toggleFullscreenMode} />;
