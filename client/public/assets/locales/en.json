@@ -1033,6 +1033,10 @@
         "pasteidentitypassword": {
           "title": "Paste Identity Password",
           "description": "Paste the password of the current SSH connection's identity"
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
         }
       },
       "recorder": {
@@ -1925,7 +1929,6 @@
         "display": {
           "title": "Display Settings",
           "description": "Configure color depth, resize behavior and scaling for the remote display",
-          "colorDepth": "Color Depth",
           "resizeMethod": "Resize Method",
           "displayScale": "Display Scale",
           "displayScaleAuto": "Automatic (match this device)",
@@ -2253,14 +2256,32 @@
       "address": "Address",
       "addressPlaceholder": "Enter an address"
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "Drop files to upload to remote",
       "toast": {
         "uploadedSingle": "Uploaded \"{{name}}\" to remote drive",
         "uploadedMultiple": "Uploaded {{count}} files to remote drive",
         "uploadFailed": "{{count}} file(s) failed to upload",
-        "uploadPartial": "{{failed}} file(s) failed to upload, {{succeeded}} succeeded",
-        "downloaded": "Downloaded \"{{name}}\" from remote"
+        "uploadPartial": "{{failed}} file(s) failed to upload, {{succeeded}} succeeded"
       }
     },
     "automatedSession": {
