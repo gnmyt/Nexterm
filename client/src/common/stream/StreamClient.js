@@ -356,9 +356,10 @@ export class StreamClient {
             this.context.drawImage(frame, region.x, region.y, region.w, region.h, region.x, region.y, region.w, region.h);
             this.regionDone = Math.min(this.regionSent, this.regionDone + 1);
         } else {
-            if (canvas.width !== frame.displayWidth || canvas.height !== frame.displayHeight) {
-                canvas.width = frame.displayWidth;
-                canvas.height = frame.displayHeight;
+            const { width, height } = this.config;
+            if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width;
+                canvas.height = height;
                 this.stats.width = canvas.width;
                 this.stats.height = canvas.height;
                 this.callbacks.onResize?.(canvas.width, canvas.height);

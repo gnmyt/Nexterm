@@ -222,14 +222,7 @@ static size_t write_sps(const va_encoder* e, uint8_t* out) {
     put_ue(&w, (unsigned) e->coded_height / 16 - 1);
     put_bits(&w, 1, 1);
     put_bits(&w, 1, 1);
-    const bool crop = e->coded_width != e->width || e->coded_height != e->height;
-    put_bits(&w, crop, 1);
-    if (crop) {
-        put_ue(&w, 0);
-        put_ue(&w, (unsigned) (e->coded_width - e->width) / 2);
-        put_ue(&w, 0);
-        put_ue(&w, (unsigned) (e->coded_height - e->height) / 2);
-    }
+    put_bits(&w, 0, 1);
 
     put_bits(&w, 1, 1);
     put_bits(&w, 0, 1);
@@ -340,11 +333,6 @@ static bool render_sequence(va_encoder* e) {
     seq.vui_fields.bits.motion_vectors_over_pic_boundaries_flag = 1;
     seq.vui_fields.bits.log2_max_mv_length_horizontal = 16;
     seq.vui_fields.bits.log2_max_mv_length_vertical = 16;
-    if (e->coded_width != e->width || e->coded_height != e->height) {
-        seq.frame_cropping_flag = 1;
-        seq.frame_crop_right_offset = (uint32_t) (e->coded_width - e->width) / 2;
-        seq.frame_crop_bottom_offset = (uint32_t) (e->coded_height - e->height) / 2;
-    }
     return render(e, VAEncSequenceParameterBufferType, sizeof(seq), &seq);
 }
 

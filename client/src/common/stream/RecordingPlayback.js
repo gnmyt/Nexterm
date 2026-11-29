@@ -73,6 +73,7 @@ export class RecordingPlayback {
     }
 
     resetDecoder(config) {
+        this.config = config;
         this.closeDecoder();
         const generation = ++this.generation;
         const decoder = new VideoDecoder({
@@ -102,9 +103,10 @@ export class RecordingPlayback {
 
     draw(frame) {
         const canvas = this.canvas;
-        if (canvas.width !== frame.displayWidth || canvas.height !== frame.displayHeight) {
-            canvas.width = frame.displayWidth;
-            canvas.height = frame.displayHeight;
+        const { width, height } = this.config;
+        if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
             Object.assign(this.element.style, { width: canvas.width + "px", height: canvas.height + "px" });
             this.onresize?.(canvas.width, canvas.height);
         }

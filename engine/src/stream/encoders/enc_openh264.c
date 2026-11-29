@@ -99,8 +99,8 @@ static nx_encoder* oh_init(const nx_encoder_config* config) {
     oh_encoder* e = calloc(1, sizeof(*e));
     if (!e) return NULL;
     e->fps = config->fps;
-    e->width = config->width & ~1;
-    e->height = config->height & ~1;
+    e->width = ((config->width & ~1) + 15) & ~15;
+    e->height = ((config->height & ~1) + 15) & ~15;
 
     if (g_lib.create(&e->enc) != 0 || !e->enc) {
         free(e);
