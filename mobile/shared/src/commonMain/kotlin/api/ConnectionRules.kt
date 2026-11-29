@@ -97,7 +97,7 @@ internal class ServerContext(
 object ConnectionRules {
     fun defaultType(server: Server): ConnectionType = when {
         server.isFileTransfer -> ConnectionType.SFTP
-        server.isGuacamole -> ConnectionType.GUACAMOLE
+        server.isDisplay -> ConnectionType.DISPLAY
         else -> ConnectionType.TERMINAL
     }
 

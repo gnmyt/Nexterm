@@ -1,14 +1,14 @@
 package dev.gnm.nexterm.session
 
 import dev.gnm.nexterm.api.DirectIdentity
-import dev.gnm.nexterm.guacamole.GuacamoleSession
+import dev.gnm.nexterm.display.DisplaySession
 import dev.gnm.nexterm.model.Server
 import dev.gnm.nexterm.model.ServerAccount
 import dev.gnm.nexterm.util.Formatters
 import kotlinx.coroutines.flow.StateFlow
 
 enum class ConnectionType(val label: String, val iconKey: String) {
-    GUACAMOLE("Remote Desktop", "monitor-small"),
+    DISPLAY("Remote Desktop", "monitor-small"),
     TERMINAL("Terminal", "console"),
     SFTP("File Browser", "folder-outline"),
     BROWSER("Web Browser", "web"),
@@ -49,7 +49,7 @@ class AppSession internal constructor(
     val account: ServerAccount,
     val terminal: TerminalConnection?,
     val sftp: SftpBrowser?,
-    val guacamole: GuacamoleSession?,
+    val display: DisplaySession?,
     val agent: AgentOrigin? = null,
     val script: ScriptRun? = null,
     val browser: BrowserControl? = null,
@@ -63,7 +63,7 @@ class AppSession internal constructor(
     val isJoined: Boolean get() = origin.joinedSessionId != null
 
     val connectionState: StateFlow<ConnectionState>
-        get() = terminal?.state ?: sftp?.connectionState ?: guacamole!!.state
+        get() = terminal?.state ?: sftp?.connectionState ?: display!!.connectionState
 
     val supportsSnippets: Boolean get() = type == ConnectionType.TERMINAL && !isViewOnly
     val supportsAI: Boolean get() = type == ConnectionType.TERMINAL && !isViewOnly && !isJoined
@@ -83,12 +83,12 @@ class AppSession internal constructor(
     internal fun disconnect() {
         terminal?.close()
         sftp?.close()
-        guacamole?.close()
+        display?.close()
     }
 
     internal fun reconnect() {
         terminal?.reconnect()
         sftp?.reconnect()
-        guacamole?.reconnect()
+        display?.reconnect()
     }
 }

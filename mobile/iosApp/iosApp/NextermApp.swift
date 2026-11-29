@@ -8,7 +8,7 @@ struct NextermApp: App {
     var body: some Scene {
         WindowGroup { RootView() }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { nx.onResume() }
+                if phase == .active { nx.onResume() } else if phase == .background { nx.onPause() }
             }
     }
 }

@@ -1,9 +1,11 @@
-package dev.gnm.nexterm.guacamole
+package dev.gnm.nexterm.display
 
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -12,20 +14,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.hypot
 import kotlin.math.min
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
-enum class GuacMouseMode { DIRECT, VIRTUAL_MOUSE }
+enum class MouseMode { DIRECT, VIRTUAL_MOUSE }
 
 @Stable
-class GuacamoleViewport internal constructor(val state: GuacamoleDisplayState) {
+class DisplayViewport internal constructor(val state: DisplayState) {
     private val scope = MainScope()
 
-    fun dispose() = scope.cancel()
+    internal fun dispose() = scope.cancel()
 
     private val client get() = state.client
 
-    var mouseMode by mutableStateOf(GuacMouseMode.DIRECT)
+    var mouseMode by mutableStateOf(MouseMode.DIRECT)
     var userScale by mutableFloatStateOf(1f)
         private set
     var panX by mutableFloatStateOf(0f)
@@ -51,9 +53,22 @@ class GuacamoleViewport internal constructor(val state: GuacamoleDisplayState) {
         get() = if (displayWidth <= 0 || displayHeight <= 0 || availableWidth <= 0f || availableHeight <= 0f) 1f
         else min(availableWidth / displayWidth, availableHeight / displayHeight)
 
+    var keyboardShift by mutableFloatStateOf(0f)
+        private set
+
     val scale: Float get() = displayScale * userScale
     val offsetX: Float get() = (availableWidth - displayWidth * scale) / 2 + panX
-    val offsetY: Float get() = (availableHeight - displayHeight * scale) / 2 + panY
+    val offsetY: Float get() = (availableHeight - displayHeight * scale) / 2 + panY - keyboardShift
+
+    fun setObscuredBottom(pixels: Float) {
+        if (pixels <= 0f) {
+            keyboardShift = 0f
+            return
+        }
+        val pointer = (availableHeight - displayHeight * scale) / 2 + panY + mouseY * scale
+        val visibleBottom = availableHeight - pixels - KEYBOARD_MARGIN
+        keyboardShift = (pointer - visibleBottom).coerceIn(0f, pixels)
+    }
 
     fun screenToRemoteX(x: Float): Float = ((x - offsetX) / scale).coerceIn(0f, displayWidth.toFloat())
     fun screenToRemoteY(y: Float): Float = ((y - offsetY) / scale).coerceIn(0f, displayHeight.toFloat())
@@ -73,11 +88,14 @@ class GuacamoleViewport internal constructor(val state: GuacamoleDisplayState) {
     private var downPosition: Offset? = null
     private var hasMoved = false
     private var buttonHeld = false
-    private var releaseJob: Job? = null
+    private var dragging = false
+    private var pendingClick: Job? = null
     private var longPressJob: Job? = null
+    private var lastTap = TimeSource.Monotonic.markNow() - DOUBLE_TAP_WINDOW
+    private var lastTapPosition = Offset.Zero
 
     private fun send(left: Boolean = false, right: Boolean = false) =
-        client.sendMouseState(GuacMouseState(x = mouseX.toDouble(), y = mouseY.toDouble(), left = left, right = right))
+        client.sendMouse(mouseX.toInt(), mouseY.toInt(), left, right)
 
     private fun moveMouseTo(x: Float, y: Float) {
         mouseX = screenToRemoteX(x)
@@ -89,6 +107,7 @@ class GuacamoleViewport internal constructor(val state: GuacamoleDisplayState) {
         pointers[id] = position
         if (pointers.size == 2) {
             cancelTimers()
+            dragging = false
             if (buttonHeld) sendMouseUp()
             startPinch()
             return
@@ -97,9 +116,15 @@ class GuacamoleViewport internal constructor(val state: GuacamoleDisplayState) {
 
         downPosition = position
         hasMoved = false
-        releaseJob?.cancel()
-        releaseJob = null
         longPressJob?.cancel()
+        if (mouseMode == MouseMode.VIRTUAL_MOUSE && pendingClick?.isActive == true) {
+            pendingClick?.cancel()
+            pendingClick = null
+            dragging = true
+            buttonHeld = true
+            send(left = true)
+            return
+        }
         longPressJob = scope.launch {
             delay(LONG_PRESS_MILLIS)
             if (!hasMoved && pointers.size == 1) onLongPress(position)
@@ -118,15 +143,13 @@ class GuacamoleViewport internal constructor(val state: GuacamoleDisplayState) {
         if (pointers.size != 1) return
 
         val down = downPosition
-        if (!hasMoved && down != null) {
-            if ((position - down).getDistanceSquared() > moveThresholdSquared) {
-                hasMoved = true
-                longPressJob?.cancel()
-            }
+        if (!hasMoved && down != null && (position - down).getDistanceSquared() > moveThresholdSquared) {
+            hasMoved = true
+            longPressJob?.cancel()
         }
         if (!hasMoved) return
 
-        if (mouseMode == GuacMouseMode.DIRECT) {
+        if (mouseMode == MouseMode.DIRECT) {
             moveMouseTo(x, y)
             buttonHeld = true
             send(left = true)
@@ -145,24 +168,42 @@ class GuacamoleViewport internal constructor(val state: GuacamoleDisplayState) {
             if (pointers.isEmpty()) pinching = false
             return
         }
+        if (dragging) {
+            dragging = false
+            sendMouseUp()
+            if (!hasMoved) click()
+            return
+        }
         if (hasMoved) {
             if (buttonHeld) sendMouseUp()
             return
         }
-        if (mouseMode == GuacMouseMode.DIRECT) moveMouseTo(x, y)
-        if (!buttonHeld) {
-            buttonHeld = true
-            send(left = true)
+        if (mouseMode == MouseMode.VIRTUAL_MOUSE) {
+            pendingClick?.cancel()
+            pendingClick = scope.launch {
+                delay(TAP_DRAG_WINDOW)
+                pendingClick = null
+                click()
+            }
+            return
         }
-        releaseJob?.cancel()
-        releaseJob = scope.launch {
-            delay(RELEASE_DELAY_MILLIS)
-            if (buttonHeld) sendMouseUp()
-        }
+        val position = Offset(x, y)
+        val repeated = lastTap.elapsedNow() < DOUBLE_TAP_WINDOW &&
+            (position - lastTapPosition).getDistanceSquared() < moveThresholdSquared * DOUBLE_TAP_SLOP_FACTOR
+        lastTap = TimeSource.Monotonic.markNow()
+        lastTapPosition = position
+        if (!repeated) moveMouseTo(x, y)
+        click()
+    }
+
+    private fun click() {
+        send(left = true)
+        sendMouseUp()
     }
 
     fun onPointerCancel(id: Long) {
         pointers.remove(id)
+        dragging = false
         cancelTimers()
         if (buttonHeld) sendMouseUp()
         if (pointers.isEmpty()) pinching = false
@@ -171,9 +212,7 @@ class GuacamoleViewport internal constructor(val state: GuacamoleDisplayState) {
     fun onScroll(x: Float, y: Float, deltaY: Float) {
         if (deltaY == 0f) return
         moveMouseTo(x, y)
-        val up = deltaY < 0
-        client.sendMouseState(GuacMouseState(x = mouseX.toDouble(), y = mouseY.toDouble(), up = up, down = !up))
-        send()
+        client.sendPointer(mouseX.toInt(), mouseY.toInt(), (deltaY * WHEEL_NOTCH).toInt().coerceIn(-32768, 32767))
     }
 
     private fun sendMouseUp() {
@@ -183,12 +222,10 @@ class GuacamoleViewport internal constructor(val state: GuacamoleDisplayState) {
 
     private fun cancelTimers() {
         longPressJob?.cancel()
-        releaseJob?.cancel()
-        releaseJob = null
     }
 
     private fun onLongPress(position: Offset) {
-        if (mouseMode == GuacMouseMode.DIRECT) moveMouseTo(position.x, position.y)
+        if (mouseMode == MouseMode.DIRECT) moveMouseTo(position.x, position.y)
         if (buttonHeld) sendMouseUp()
         send(right = true)
         scope.launch {
@@ -217,9 +254,13 @@ class GuacamoleViewport internal constructor(val state: GuacamoleDisplayState) {
 
     private companion object {
         const val LONG_PRESS_MILLIS = 500L
-        const val RELEASE_DELAY_MILLIS = 250L
+        val DOUBLE_TAP_WINDOW = 500.milliseconds
+        val TAP_DRAG_WINDOW = 300.milliseconds
+        const val DOUBLE_TAP_SLOP_FACTOR = 36f
         const val RIGHT_CLICK_RELEASE_MILLIS = 50L
         const val MIN_SCALE = 0.5f
         const val MAX_SCALE = 3f
+        const val WHEEL_NOTCH = 120f
+        const val KEYBOARD_MARGIN = 48f
     }
 }

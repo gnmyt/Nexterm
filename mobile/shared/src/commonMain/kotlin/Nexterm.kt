@@ -80,10 +80,13 @@ class Nexterm private constructor(appVersion: String) {
     fun newMonitoring(): MonitoringController = MonitoringController(api, childScope(), 60_000)
 
     fun onResume() {
+        sessions.setForeground(true)
         if (!accounts.isAuthenticated.value) return
         scope.launch { sessions.restoreSessions() }
         if (!ai.isAvailable.value) scope.launch { ai.loadSettings() }
     }
+
+    fun onPause() = sessions.setForeground(false)
 
     fun close() {
         sessions.disconnectAll()

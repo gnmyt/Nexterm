@@ -7,7 +7,6 @@ data class TrustChallenge(
     val kind: String = "tls",
     val host: String = "",
     val port: Int = 0,
-    val algorithm: String? = null,
     val fingerprint: String = "",
     val certificate: Certificate? = null,
     val status: String = "new",

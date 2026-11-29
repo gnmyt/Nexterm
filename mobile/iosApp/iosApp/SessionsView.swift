@@ -13,7 +13,8 @@ struct ActiveSessionView: View {
         let fullscreen = app.fullscreen.value
         Group {
             if let s = app.active.value {
-                SessionContent(session: s)
+                let immersive = fullscreen || (s.display != nil && s.browser == nil)
+                SessionContent(session: s) { displayMenu(s) }
                     .overlay { if let challenge = app.trust.value[s.sessionId] { TrustPrompt(sessionId: s.sessionId, challenge: challenge).id(challenge.fingerprint) } }
                     .id(s.sessionId)
                     .navigationBarTitleDisplayMode(.inline)
@@ -32,11 +33,11 @@ struct ActiveSessionView: View {
                     }
                     .sheet(isPresented: $snippets) { SnippetsSheet { s.terminal?.send(data: $0) } }
                     .sheet(isPresented: $generate) { GenerateCommandSheet(session: s) }
-                    .toolbarVisibility(fullscreen ? .hidden : .automatic, for: .navigationBar)
-                    .statusBarHidden(fullscreen)
-                    .persistentSystemOverlays(fullscreen ? .hidden : .automatic)
+                    .toolbarVisibility(immersive ? .hidden : .automatic, for: .navigationBar)
+                    .statusBarHidden(immersive)
+                    .persistentSystemOverlays(immersive ? .hidden : .automatic)
                     .overlay(alignment: .topTrailing) {
-                        if fullscreen {
+                        if fullscreen && s.display == nil {
                             Button("Exit Full Screen", systemImage: "arrow.down.right.and.arrow.up.left") { nx.sessions.setFullscreen(value: false) }
                                 .labelStyle(.iconOnly).font(.footnote.weight(.bold)).foregroundStyle(.white)
                                 .frame(width: 36, height: 36).background(.black.opacity(0.45), in: Circle())
@@ -62,6 +63,22 @@ struct ActiveSessionView: View {
         guard let id = closingAfterSwitcher else { return }
         closingAfterSwitcher = nil
         closeSession(id)
+    }
+
+    @ViewBuilder private func displayMenu(_ s: AppSession) -> some View {
+        Button("Switch Session", systemImage: "square.stack") { switcher = true }
+        Button("Minimise", systemImage: "chevron.down") { app.sessionOpen = false }
+        if !s.isViewOnly, let keyboard = s.display?.viewport.state.keyboard {
+            Button("Paste", systemImage: "doc.on.clipboard") {
+                if let text = UIPasteboard.general.string { s.display?.viewport.state.paste(text: text) }
+            }
+            Button("Send Ctrl+Alt+Del", systemImage: "command") { keyboard.sendCtrlAltDel() }
+        }
+        Section {
+            ForEach(s.actions, id: \.self) { action in
+                Button(action.label, systemImage: sfSymbol(action.iconKey), role: action.isDestructive ? .destructive : nil) { perform(action, on: s) }
+            }
+        }
     }
 
     @ViewBuilder private func actions(_ s: AppSession) -> some View {
@@ -202,8 +219,9 @@ private struct SessionSwitcher: View {
     }
 }
 
-private struct SessionContent: View {
+private struct SessionContent<DisplayMenu: View>: View {
     let session: AppSession
+    @ViewBuilder let displayMenu: () -> DisplayMenu
 
     var body: some View {
         if let terminal = session.terminal, let run = session.script {
@@ -215,7 +233,7 @@ private struct SessionContent: View {
         } else if let control = session.browser {
             BrowserSessionView(session: session, browser: control)
         } else {
-            GuacamoleSessionView(session: session)
+            DisplaySessionView(session: session, menu: displayMenu)
         }
     }
 }

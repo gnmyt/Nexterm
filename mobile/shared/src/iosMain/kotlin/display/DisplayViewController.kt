@@ -1,11 +1,11 @@
-package dev.gnm.nexterm.guacamole
+package dev.gnm.nexterm.display
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
 import platform.UIKit.UIViewController
 
-fun GuacamoleViewController(viewport: GuacamoleViewport): UIViewController =
+fun DisplayViewController(viewport: DisplayViewport): UIViewController =
     ComposeUIViewController(configure = { enforceStrictPlistSanityCheck = false }) {
-        GuacamoleCanvas(viewport = viewport, modifier = Modifier.fillMaxSize())
+        DisplayCanvas(viewport = viewport, modifier = Modifier.fillMaxSize())
     }

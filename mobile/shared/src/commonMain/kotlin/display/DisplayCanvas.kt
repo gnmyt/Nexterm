@@ -1,9 +1,15 @@
-package dev.gnm.nexterm.guacamole
+package dev.gnm.nexterm.display
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -15,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -25,31 +32,39 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
-import androidx.compose.runtime.getValue
+
+private class FrameSlots {
+    var front by mutableStateOf<FrameBitmap?>(null)
+    var spare: FrameBitmap? = null
+}
 
 @Composable
-fun GuacamoleCanvas(
-    viewport: GuacamoleViewport,
-    modifier: Modifier = Modifier,
-) {
+fun DisplayCanvas(viewport: DisplayViewport, modifier: Modifier = Modifier) {
     val state = viewport.state
-    val version by state.frameVersion.collectAsState()
     val size by state.size.collectAsState()
     val cursor by state.cursor.collectAsState()
-    val clientState by state.client.state.collectAsState()
     val threshold = with(LocalDensity.current) { 4.dp.toPx() }
+    val slots = remember(state) { FrameSlots() }
 
     LaunchedEffect(size) {
         viewport.displayWidth = size.width
         viewport.displayHeight = size.height
     }
     LaunchedEffect(threshold) { viewport.moveThresholdSquared = threshold * threshold }
-
-    val connected = clientState == GuacClientState.CONNECTED || clientState == GuacClientState.WAITING
-    LaunchedEffect(connected, clientState, viewport.availableWidth, viewport.availableHeight) {
-        val w = viewport.availableWidth.toInt()
-        val h = viewport.availableHeight.toInt()
-        if (connected && w > 0 && h > 0) state.client.sendSize(w, h)
+    LaunchedEffect(viewport.availableWidth, viewport.availableHeight) {
+        state.client.attach(viewport.availableWidth.toInt(), viewport.availableHeight.toInt())
+    }
+    LaunchedEffect(state) {
+        state.revision.collect {
+            withFrameNanos { }
+            val next = state.publish(slots.spare) ?: return@collect
+            slots.spare = slots.front
+            slots.front = next
+        }
+    }
+    DisposableEffect(state) {
+        state.client.setVisible(true)
+        onDispose { state.client.setVisible(false) }
     }
 
     val input = Modifier.onSizeChanged {
@@ -59,18 +74,17 @@ fun GuacamoleCanvas(
 
     Canvas(modifier.then(input).clipToBounds()) {
         drawRect(Color.Black)
-        version
-        val frame = state.frame ?: return@Canvas
+        val frame = slots.front ?: return@Canvas
         val scale = viewport.scale
         translate(viewport.offsetX, viewport.offsetY) {
             drawImage(
-                frame,
+                frame.image,
                 srcOffset = IntOffset.Zero,
                 srcSize = IntSize(frame.width, frame.height),
                 dstSize = IntSize((frame.width * scale).toInt(), (frame.height * scale).toInt()),
-                filterQuality = FilterQuality.Low,
+                filterQuality = if (scale == 1f) FilterQuality.None else FilterQuality.Low,
             )
-            if (viewport.mouseMode == GuacMouseMode.VIRTUAL_MOUSE) {
+            if (viewport.mouseMode == MouseMode.VIRTUAL_MOUSE) {
                 withTransform({ scale(scale, scale, Offset.Zero) }) {
                     drawPointer(viewport.mouseX, viewport.mouseY, cursor)
                 }
@@ -79,7 +93,7 @@ fun GuacamoleCanvas(
     }
 }
 
-private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.trackPointers(viewport: GuacamoleViewport) {
+private suspend fun PointerInputScope.trackPointers(viewport: DisplayViewport) {
     awaitPointerEventScope {
         val active = HashSet<Long>()
         try {
@@ -116,7 +130,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.trackPoi
     }
 }
 
-private fun DrawScope.drawPointer(x: Float, y: Float, cursor: GuacCursor) {
+private fun DrawScope.drawPointer(x: Float, y: Float, cursor: DisplayCursor) {
     val image = cursor.image
     if (image != null) {
         drawImage(image, Offset(x - cursor.hotspotX, y - cursor.hotspotY))

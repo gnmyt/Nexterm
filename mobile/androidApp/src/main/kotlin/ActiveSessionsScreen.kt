@@ -57,10 +57,11 @@ fun ActiveSessionsScreen(overlay: Boolean, onMinimise: (() -> Unit)?) {
     val trust by nx.sessions.trustChallenges.watch()
     val toaster = LocalToaster.current
     val view = LocalView.current
-    DisposableEffect(fullscreen) {
+    val immersive = fullscreen || (active ?: sessions.firstOrNull())?.type == ConnectionType.DISPLAY
+    DisposableEffect(immersive) {
         val bars = WindowInsetsControllerCompat((view.context as Activity).window, view)
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (fullscreen) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
+        if (immersive) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
         onDispose { bars.show(WindowInsetsCompat.Type.systemBars()) }
     }
     BackHandler(fullscreen) { nx.sessions.setFullscreen(false) }
@@ -69,21 +70,22 @@ fun ActiveSessionsScreen(overlay: Boolean, onMinimise: (() -> Unit)?) {
         LogoMessage("No open session", "Pick a server to connect. Open sessions stay here while you browse.")
     }
 
+    val display = session.type == ConnectionType.DISPLAY
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxSize()) {
-            if (!fullscreen) SessionTopBar(session, sessions, onMinimise, { sheet = SessionSheet.SWITCHER }, { sheet = SessionSheet.ACTIONS })
+            if (!fullscreen && !display) SessionTopBar(session, sessions, onMinimise, { sheet = SessionSheet.SWITCHER }, { sheet = SessionSheet.ACTIONS })
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 key(session.sessionId) {
                     when (session.type) {
                         ConnectionType.TERMINAL -> TerminalSessionView(session)
                         ConnectionType.SFTP -> SftpSessionView(session)
-                        ConnectionType.GUACAMOLE -> GuacamoleSessionView(session)
+                        ConnectionType.DISPLAY -> DisplaySessionView(session) { sheet = SessionSheet.ACTIONS }
                         ConnectionType.BROWSER -> BrowserSessionView(session)
                         ConnectionType.SCRIPT -> ScriptSessionView(session)
                     }
                 }
                 trust[session.sessionId]?.let { TrustPrompt(session.sessionId, it) }
-                if (fullscreen) FilledIconButton(
+                if (fullscreen && !display) FilledIconButton(
                     { nx.sessions.setFullscreen(false) }, Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.displayCutout).padding(8.dp).size(36.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(Color.Black.copy(alpha = 0.45f), Color.White),
                 ) { Icon(Icons.Outlined.FullscreenExit, "Exit full screen", Modifier.size(20.dp)) }
@@ -103,7 +105,8 @@ fun ActiveSessionsScreen(overlay: Boolean, onMinimise: (() -> Unit)?) {
                 onClose = { id -> nx.scope.launch { nx.sessions.closeSession(id) }; if (sessions.size <= 1) sheet = null },
                 onExit = onMinimise?.let { { sheet = null; nx.sessions.setFullscreen(false); it() } })
         }
-        SessionSheet.ACTIONS -> QuickActionsSheet(session, fullscreen, aiAvailable) { sheet = null }
+        SessionSheet.ACTIONS -> QuickActionsSheet(session, fullscreen, aiAvailable, { sheet = SessionSheet.SWITCHER },
+            onMinimise?.let { { sheet = null; it() } }) { sheet = null }
         null -> Unit
     }
 }
@@ -198,14 +201,14 @@ private fun SessionSwitcher(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuickActionsSheet(session: AppSession, fullscreen: Boolean, aiAvailable: Boolean, onDismiss: () -> Unit) {
+private fun QuickActionsSheet(session: AppSession, fullscreen: Boolean, aiAvailable: Boolean, onSwitch: () -> Unit, onMinimise: (() -> Unit)?, onDismiss: () -> Unit) {
     var page by remember { mutableStateOf(ActionPage.MENU) }
     val toaster = LocalToaster.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val cs = MaterialTheme.colorScheme
     val terminal = session.terminal
-    val viewport = session.guacamole?.viewport?.watch()?.value
+    val viewport = session.display?.viewport
     val ai = aiAvailable && session.supportsAI
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(true)) {
         when (page) {
@@ -215,11 +218,18 @@ private fun QuickActionsSheet(session: AppSession, fullscreen: Boolean, aiAvaila
                 SheetHeader(iconFor(session.type.iconKey), session.server.name, session.type.label)
                 HorizontalDivider(color = nxc.border)
                 val more = @Composable { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = cs.onSurfaceVariant) }
+                val display = session.type == ConnectionType.DISPLAY
+                if (display) {
+                    val count = nx.sessions.sessions.value.size
+                    SheetItem(Icons.Outlined.Layers, "Switch Session", trailing = { Text("$count open", color = cs.onSurfaceVariant, fontSize = 13.sp) }, onClick = onSwitch)
+                    if (onMinimise != null) SheetItem(Icons.Outlined.KeyboardArrowDown, "Minimise", onClick = onMinimise)
+                    if (!session.isViewOnly) SheetItem(Icons.Outlined.Keyboard, "Send Ctrl+Alt+Del") { onDismiss(); viewport?.state?.keyboard?.sendCtrlAltDel() }
+                }
                 if (session.supportsSnippets) SheetItem(Icons.Outlined.DataObject, "Snippets", trailing = more) { page = ActionPage.SNIPPETS }
                 if (ai) SheetItem(Icons.Outlined.Terminal, "Generate Command", trailing = more) { page = ActionPage.GENERATE }
                 if (!session.isViewOnly && (terminal != null || viewport != null)) SheetItem(Icons.Outlined.ContentPaste, "Paste") {
                     onDismiss()
-                    scope.launch { clipboard.text()?.let { text -> terminal?.controller?.paste(text) ?: viewport?.state?.keyboard?.sendText(text) } }
+                    scope.launch { clipboard.text()?.let { text -> terminal?.controller?.paste(text) ?: viewport?.state?.paste(text) } }
                 }
                 if (terminal != null) {
                     val size by nx.terminalSettings.fontSize.watch()
@@ -235,7 +245,7 @@ private fun QuickActionsSheet(session: AppSession, fullscreen: Boolean, aiAvaila
                     )
                 }
                 if (viewport != null) SheetItem(Icons.Outlined.FitScreen, "Fit to Screen") { onDismiss(); viewport.fit() }
-                SheetItem(if (fullscreen) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen, if (fullscreen) "Exit Full Screen" else "Full Screen") {
+                if (!display) SheetItem(if (fullscreen) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen, if (fullscreen) "Exit Full Screen" else "Full Screen") {
                     onDismiss(); nx.sessions.setFullscreen(!fullscreen)
                 }
                 HorizontalDivider(color = nxc.border)

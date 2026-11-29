@@ -119,6 +119,11 @@ internal class ReconnectingSocket(
         start()
     }
 
+    fun stop() {
+        job?.cancel()
+        _state.value = ConnectionState.DISCONNECTED
+    }
+
     fun close() {
         closed = true
         job?.cancel()

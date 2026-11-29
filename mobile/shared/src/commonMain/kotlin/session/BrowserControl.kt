@@ -43,8 +43,4 @@ class BrowserControl internal constructor(val canControl: Boolean) {
             msg.boolOrNull("loading") == true, msg.boolOrNull("canBack") == true, msg.boolOrNull("canForward") == true,
         )
     }
-
-    internal companion object {
-        const val PIPE = "nexterm-browser"
-    }
 }

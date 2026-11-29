@@ -1,12 +1,12 @@
-package dev.gnm.nexterm.guacamole
+package dev.gnm.nexterm.display
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class GuacKey(val label: String, val keysym: Int)
+data class DisplayKey(val label: String, val keysym: Int)
 
-object GuacKeysym {
+object Keysym {
     const val ESCAPE = 0xFF1B
     const val TAB = 0xFF09
     const val ENTER = 0xFF0D
@@ -24,10 +24,10 @@ object GuacKeysym {
     const val ALT = 0xFFE9
     const val SHIFT = 0xFFE1
 
-    val toolbar: List<GuacKey> = listOf(
+    val toolbar: List<DisplayKey> = listOf(
         "Esc" to ESCAPE, "Tab" to TAB, "Enter" to ENTER, "Backspace" to BACKSPACE, "Delete" to DELETE,
         "↑" to UP, "↓" to DOWN, "←" to LEFT, "→" to RIGHT, "Home" to HOME, "End" to END, "Page Up" to PAGE_UP, "Page Down" to PAGE_DOWN,
-    ).map { GuacKey(it.first, it.second) }
+    ).map { DisplayKey(it.first, it.second) }
 
     fun fromCodePoint(codePoint: Int): Int = when (codePoint) {
         '\n'.code, '\r'.code -> ENTER
@@ -54,7 +54,7 @@ object GuacKeysym {
     }
 }
 
-class GuacKeyboard(private val client: GuacClient) {
+class DisplayKeyboard internal constructor(private val client: StreamClient) {
     private val _ctrl = MutableStateFlow(false)
     private val _alt = MutableStateFlow(false)
     private val _shift = MutableStateFlow(false)
@@ -64,38 +64,41 @@ class GuacKeyboard(private val client: GuacClient) {
 
     private var previousText = ""
 
-    fun sendKeyPress(keysym: Int) = client.sendKeyPress(keysym)
+    fun sendKeyPress(keysym: Int) {
+        client.sendKey(true, keysym)
+        client.later(KEY_HOLD_MILLIS) { client.sendKey(false, keysym) }
+    }
 
-    fun toggleCtrl() = toggle(_ctrl, GuacKeysym.CTRL)
-    fun toggleAlt() = toggle(_alt, GuacKeysym.ALT)
-    fun toggleShift() = toggle(_shift, GuacKeysym.SHIFT)
+    fun toggleCtrl() = toggle(_ctrl, Keysym.CTRL)
+    fun toggleAlt() = toggle(_alt, Keysym.ALT)
+    fun toggleShift() = toggle(_shift, Keysym.SHIFT)
 
     private fun toggle(flag: MutableStateFlow<Boolean>, keysym: Int) {
         flag.value = !flag.value
-        client.sendKeyEvent(flag.value, keysym)
+        client.sendKey(flag.value, keysym)
     }
 
     fun releaseModifiers() {
-        listOf(_ctrl to GuacKeysym.CTRL, _alt to GuacKeysym.ALT, _shift to GuacKeysym.SHIFT).forEach { (flag, ks) ->
+        listOf(_ctrl to Keysym.CTRL, _alt to Keysym.ALT, _shift to Keysym.SHIFT).forEach { (flag, keysym) ->
             if (flag.value) {
                 flag.value = false
-                client.sendKeyEvent(false, ks)
+                client.sendKey(false, keysym)
             }
         }
     }
 
     fun sendText(text: String) {
-        client.sendText(text)
+        Keysym.forText(text).forEach(::sendKeyPress)
         releaseModifiers()
     }
 
     fun sendCtrlAltDel() {
-        client.sendKeyEvent(true, GuacKeysym.CTRL)
-        client.sendKeyEvent(true, GuacKeysym.ALT)
-        client.sendKeyPress(GuacKeysym.DELETE)
+        client.sendKey(true, Keysym.CTRL)
+        client.sendKey(true, Keysym.ALT)
+        sendKeyPress(Keysym.DELETE)
         client.later(100) {
-            client.sendKeyEvent(false, GuacKeysym.ALT)
-            client.sendKeyEvent(false, GuacKeysym.CTRL)
+            client.sendKey(false, Keysym.ALT)
+            client.sendKey(false, Keysym.CTRL)
         }
     }
 
@@ -103,12 +106,16 @@ class GuacKeyboard(private val client: GuacClient) {
         val previous = previousText
         previousText = text
         when {
-            text.length < previous.length -> repeat(previous.length - text.length) { sendKeyPress(GuacKeysym.BACKSPACE) }
+            text.length < previous.length -> repeat(previous.length - text.length) { sendKeyPress(Keysym.BACKSPACE) }
             text.length > previous.length -> sendText(text.substring(previous.length))
         }
     }
 
     fun resetTextField() {
         previousText = ""
+    }
+
+    private companion object {
+        const val KEY_HOLD_MILLIS = 50L
     }
 }

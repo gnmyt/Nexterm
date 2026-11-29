@@ -11,7 +11,11 @@ class NextermApplication : Application() {
         super.onCreate()
         Nexterm.start(packageManager.getPackageInfo(packageName, 0).versionName ?: "")
         ProcessLifecycleOwner.get().lifecycle.addObserver(LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) Nexterm.shared.onResume()
+            when (event) {
+                Lifecycle.Event.ON_START -> Nexterm.shared.onResume()
+                Lifecycle.Event.ON_STOP -> Nexterm.shared.onPause()
+                else -> Unit
+            }
         })
     }
 }
