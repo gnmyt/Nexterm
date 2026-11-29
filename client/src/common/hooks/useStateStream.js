@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import useWebSocket, { ReadyState } from "react-use-websocket";
+import { useSocket } from "@/common/hooks/useSocket.js";
 import { getWebSocketUrl, getTabId, getBrowserId } from "@/common/utils/ConnectionUtil.js";
 import { closeAllPopouts } from "@/common/utils/PopoutUtil.js";
 
@@ -40,18 +40,17 @@ export const useStateStream = (sessionToken, handlers = {}) => {
         if (!hasConnectedRef.current) setConnectionError(true);
     }, []);
 
-    const { sendMessage, lastMessage, readyState } = useWebSocket(wsUrl, {
+    const { sendMessage, lastMessage, readyState } = useSocket(wsUrl, {
         shouldReconnect: (e) => !invalidatedRef.current && e.code !== 4010,
         reconnectAttempts: Infinity,
         reconnectInterval: 3000,
-        retryOnError: true,
         onOpen,
         onClose,
         onError,
     }, !!sessionToken);
 
     useEffect(() => {
-        if (!sessionToken || hasConnectedRef.current || readyState !== ReadyState.CONNECTING) return;
+        if (!sessionToken || hasConnectedRef.current || readyState !== WebSocket.CONNECTING) return;
         const timeout = setTimeout(() => { if (!hasConnectedRef.current) setConnectionError(true); }, 5000);
         return () => clearTimeout(timeout);
     }, [sessionToken, readyState]);
@@ -73,8 +72,8 @@ export const useStateStream = (sessionToken, handlers = {}) => {
     }, [lastMessage]);
 
     const requestRefresh = useCallback((type = null) => {
-        if (readyState === ReadyState.OPEN) sendMessage(JSON.stringify({ action: "refresh", type }));
+        if (readyState === WebSocket.OPEN) sendMessage(JSON.stringify({ action: "refresh", type }));
     }, [sendMessage, readyState]);
 
-    return { isConnected: readyState === ReadyState.OPEN, connectionError, requestRefresh };
+    return { isConnected: readyState === WebSocket.OPEN, connectionError, requestRefresh };
 };

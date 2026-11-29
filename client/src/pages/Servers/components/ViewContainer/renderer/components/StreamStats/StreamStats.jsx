@@ -235,6 +235,7 @@ export const StreamStats = ({ clientRef, onClose }) => {
             <footer className="stream-stats__footer">
                 {stats && <span className={`stream-stats__mode ${mode}`}>{t(`servers.stream.stats.${mode}`)}</span>}
                 <span>{stats?.width ? `${stats.width} × ${stats.height}` : "–"}</span>
+                {stats?.transport === "polling" && <span>{t("servers.stream.stats.polling")}</span>}
                 <span>{stats?.codec || "–"}</span>
                 <span>{stats?.encoder || "–"}</span>
                 <span>{t("servers.stream.stats.decode", { value: decode ? `${decode[0]} ${t("servers.stream.stats.ms")}` : "–" })}</span>

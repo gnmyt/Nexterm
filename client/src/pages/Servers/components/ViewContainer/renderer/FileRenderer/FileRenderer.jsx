@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { UserContext } from "@/common/contexts/UserContext.jsx";
 import { usePreferences } from "@/common/contexts/PreferencesContext.jsx";
 import { useToast } from "@/common/contexts/ToastContext.jsx";
-import useWebSocket from "react-use-websocket";
+import { useSocket } from "@/common/hooks/useSocket.js";
 import ActionBar from "@/pages/Servers/components/ViewContainer/renderer/FileRenderer/components/ActionBar";
 import FileList from "@/pages/Servers/components/ViewContainer/renderer/FileRenderer/components/FileList";
 import TransferPanel from "@/pages/Servers/components/ViewContainer/renderer/FileRenderer/components/TransferPanel";
@@ -339,7 +339,7 @@ export const FileRenderer = ({ session, disconnectFromServer, setOpenFileEditors
 
     const handleWsOpen = useCallback(() => { reconnectAttemptsRef.current = 0; setConnectionError(null); }, []);
 
-    const { sendMessage, readyState } = useWebSocket(wsUrl, {
+    const { sendMessage, readyState } = useSocket(wsUrl, {
         onError: handleWsError,
         onMessage: processMessage,
         onClose: handleWsClose,

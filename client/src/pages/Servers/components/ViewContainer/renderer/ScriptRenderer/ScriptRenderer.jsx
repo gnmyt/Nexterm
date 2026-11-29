@@ -4,6 +4,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { UserContext } from "@/common/contexts/UserContext.jsx";
 import { usePreferences } from "@/common/contexts/PreferencesContext.jsx";
 import { getWebSocketUrl } from "@/common/utils/ConnectionUtil.js";
+import { openSocket } from "@/common/utils/socket.js";
 import ScriptOverlay from "./components/ScriptOverlay";
 import InputDialog from "./components/InputDialog";
 import SummaryDialog from "./components/SummaryDialog";
@@ -239,7 +240,7 @@ export const ScriptRenderer = ({ session, disconnectFromServer, reconnectSession
         window.addEventListener("resize", handleResize);
 
         const wsUrl = getWebSocketUrl("/api/ws/term", { sessionToken, sessionId: session.id });
-        const ws = new WebSocket(wsUrl);
+        const ws = openSocket(wsUrl);
         ws.binaryType = "arraybuffer";
         wsRef.current = ws;
 

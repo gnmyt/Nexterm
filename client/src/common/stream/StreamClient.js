@@ -8,6 +8,7 @@ import {
     encodeHello, encodeKeyframeRequest, encodeResize, encodeSelectMonitor, encodeVisibility,
 } from "./proto.js";
 import { AudioPlayer, isAudioSupported } from "./AudioPlayer.js";
+import { openSocket } from "@/common/utils/socket.js";
 import { E_NOSYS } from "@/common/utils/FsError.js";
 
 const CLOCK_SYNC_BURST = 5;
@@ -63,12 +64,13 @@ export class StreamClient {
     }
 
     connect() {
-        const socket = new WebSocket(this.url);
+        const socket = openSocket(this.url);
         socket.binaryType = "arraybuffer";
         this.socket = socket;
         const reader = new FrameReader((type, body) => this.handleFrame(type, body));
 
         socket.onopen = () => {
+            this.stats.transport = socket.transport;
             this.send(encodeHello(this.hello));
             if (!this.visible) this.send(encodeVisibility(false));
             this.syncClock();

@@ -19,6 +19,7 @@ import ConnectionLoader from "./components/ConnectionLoader";
 import ConnectionError from "./components/ConnectionError";
 import { mapConnectionError } from "@/common/utils/ConnectionErrorUtil.js";
 import { getWebSocketUrl } from "@/common/utils/ConnectionUtil.js";
+import { openSocket } from "@/common/utils/socket.js";
 import { postRequest } from "@/common/utils/RequestUtil.js";
 import "@xterm/xterm/css/xterm.css";
 import "./styles/xterm.sass";
@@ -580,7 +581,7 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
 
         const wsUrl = getWebSocketUrl("/api/ws/term", wsParams);
 
-        ws = new WebSocket(wsUrl);
+        ws = openSocket(wsUrl);
         wsRef.current = ws;
 
         if (registerTerminalRef) {

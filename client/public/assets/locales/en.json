@@ -2272,7 +2272,8 @@
         "fps": "fps",
         "kbps": "kbit/s",
         "mbps": "Mbit/s",
-        "ms": "ms"
+        "ms": "ms",
+        "polling": "Long polling"
       }
     },
     "remoteDesktop": {
