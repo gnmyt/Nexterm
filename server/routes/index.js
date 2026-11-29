@@ -5,6 +5,7 @@ const { Permission } = require("../permissions/registry");
 
 module.exports = (app) => {
     app.use("/api/transfers", require("./transfer"));
+    app.use("/api/poll", require("./poll"));
     app.use(express.json());
 
     app.use("/api/service", require("./service"));
