@@ -70,7 +70,6 @@ export class StreamClient {
         const reader = new FrameReader((type, body) => this.handleFrame(type, body));
 
         socket.onopen = () => {
-            this.stats.transport = socket.transport;
             this.send(encodeHello(this.hello));
             if (!this.visible) this.send(encodeVisibility(false));
             this.syncClock();
@@ -457,7 +456,7 @@ export class StreamClient {
     }
 
     getStats() {
-        return { ...this.stats, ...this.counters, patching: this.patchOpen, at: performance.now() };
+        return { ...this.stats, ...this.counters, transport: this.socket?.transport, patching: this.patchOpen, at: performance.now() };
     }
 }
 

@@ -1,15 +1,41 @@
 const HEADER = 5;
 const TEXT = 1;
+const HEARTBEAT = 2;
+const CLOSE = 3;
+const STREAM_FIRST_BYTE_TIMEOUT = 3000;
+const STREAM_SILENCE_TIMEOUT = 25000;
+const STREAM_MIN_LIFETIME = 60000;
+const STREAM_CUT_LIMIT = 3;
+const ACK_DELAY = 1000;
 const LOST = { code: 1006, reason: "Connection lost" };
 const WEBSOCKET_OPEN_TIMEOUT = 6000;
+const CONNECTION_LIMIT = 6;
+const MULTIPLEXED_POSTS = 8;
 
 let pollingPreferred = false;
+let streamingFailed = false;
+let multiplexed = false;
+let posting = 0;
+const sockets = new Set();
+
+new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) {
+        if (entry.name.includes("/api/poll/") && entry.nextHopProtocol) multiplexed = /^h[23]/.test(entry.nextHopProtocol);
+    }
+}).observe({ type: "resource", buffered: true });
 
 const pollUrlFor = (webSocketUrl) => {
     const url = new URL(webSocketUrl);
     url.protocol = url.protocol === "wss:" ? "https:" : "http:";
     url.pathname = url.pathname.replace(/\/api\/ws\/([^/]+)$/, "/api/poll/$1");
     return url.toString();
+};
+
+const concat = (first, second) => {
+    const joined = new Uint8Array(first.length + second.length);
+    joined.set(first);
+    joined.set(second, first.length);
+    return joined;
 };
 
 const encoder = new TextEncoder();
@@ -20,9 +46,15 @@ class PollSocket {
         this.url = url;
         this.base = null;
         this.binaryType = "blob";
+        this.mode = "polling";
         this.readyState = WebSocket.CONNECTING;
         this.outgoing = [];
-        this.posting = false;
+        this.posts = 0;
+        this.sequence = 0;
+        this.received = 0;
+        this.acked = 0;
+        this.cuts = 0;
+        this.ackTimer = null;
         this.receiving = new AbortController();
         this.onopen = this.onmessage = this.onclose = this.onerror = null;
         this.open();
@@ -42,15 +74,19 @@ class PollSocket {
         }
         if (this.readyState !== WebSocket.CONNECTING) return;
         this.readyState = WebSocket.OPEN;
+        sockets.add(this);
         this.onopen?.({ type: "open" });
         this.flush();
         this.receive();
     }
 
     async receive() {
+        while (this.readyState === WebSocket.OPEN && !streamingFailed) {
+            if (!await this.stream()) return;
+        }
         while (this.readyState === WebSocket.OPEN) {
             try {
-                const response = await fetch(this.base, { cache: "no-store", signal: this.receiving.signal });
+                const response = await fetch(`${this.base}?from=${this.received}`, { cache: "no-store", signal: this.receiving.signal });
                 if (response.status === 410) return this.finish(await response.json().catch(() => LOST));
                 if (!response.ok) return this.finish(LOST);
                 this.deliver(new Uint8Array(await response.arrayBuffer()));
@@ -60,16 +96,88 @@ class PollSocket {
         }
     }
 
+    async stream() {
+        const request = new AbortController();
+        const opened = performance.now();
+        let answered = false, flowing = false, silence;
+        const wait = (limit) => {
+            clearTimeout(silence);
+            silence = setTimeout(() => request.abort(), limit);
+        };
+        wait(STREAM_FIRST_BYTE_TIMEOUT);
+        try {
+            const response = await fetch(`${this.base}?stream&from=${this.received}`, {
+                cache: "no-store", signal: AbortSignal.any([this.receiving.signal, request.signal]),
+            });
+            if (response.status === 410) return this.finish(await response.json().catch(() => LOST));
+            if (!response.ok) return this.finish(LOST);
+            answered = true;
+            const reader = response.body.getReader();
+            let pending = new Uint8Array(0);
+            for (;;) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                if (!flowing) {
+                    flowing = true;
+                    this.mode = "streaming";
+                    this.acceptStream();
+                }
+                wait(STREAM_SILENCE_TIMEOUT);
+                const body = pending.length ? concat(pending, value) : value;
+                pending = body.subarray(this.deliver(body));
+            }
+        } catch {
+        }
+        clearTimeout(silence);
+        if (this.readyState !== WebSocket.OPEN) return false;
+        if (!answered && !request.signal.aborted) return this.finish(LOST);
+        this.cuts = performance.now() - opened < STREAM_MIN_LIFETIME ? this.cuts + 1 : 0;
+        if (!flowing || this.cuts >= STREAM_CUT_LIMIT) {
+            this.mode = "polling";
+            streamingFailed = true;
+        }
+        return true;
+    }
+
+    async acceptStream() {
+        try {
+            const response = await fetch(`${this.base}?stream`, { method: "POST", cache: "no-store" });
+            if (!response.ok && response.status !== 410) this.finish(LOST);
+        } catch {
+            this.finish(LOST);
+        }
+    }
+
     deliver(body) {
         const view = new DataView(body.buffer, body.byteOffset, body.byteLength);
-        for (let at = 0; at + HEADER <= body.length && this.readyState === WebSocket.OPEN;) {
+        let at = 0;
+        while (at + HEADER <= body.length && this.readyState === WebSocket.OPEN) {
             const length = view.getUint32(at, true);
+            if (at + HEADER + length > body.length) break;
             const payload = body.slice(at + HEADER, at + HEADER + length);
-            const text = body[at + 4] === TEXT;
+            const type = body[at + 4];
             at += HEADER + length;
-            const data = text ? decoder.decode(payload) : this.binaryType === "arraybuffer" ? payload.buffer : new Blob([payload]);
+            if (type === HEARTBEAT) continue;
+            if (type === CLOSE) {
+                this.finish(JSON.parse(decoder.decode(payload)));
+                break;
+            }
+            this.received++;
+            const data = type === TEXT ? decoder.decode(payload) : this.binaryType === "arraybuffer" ? payload.buffer : new Blob([payload]);
             this.onmessage?.({ data });
         }
+        this.scheduleAck();
+        return at;
+    }
+
+    scheduleAck() {
+        if (this.ackTimer || this.mode !== "streaming" || this.received === this.acked) return;
+        this.ackTimer = setTimeout(() => {
+            this.ackTimer = null;
+            if (this.readyState !== WebSocket.OPEN || this.received === this.acked) return;
+            this.acked = this.received;
+            fetch(`${this.base}?ack=${this.acked}`, { method: "POST", cache: "no-store" }).catch(() => {});
+        }, ACK_DELAY);
     }
 
     send(data) {
@@ -85,13 +193,21 @@ class PollSocket {
         this.flush();
     }
 
+    canPost() {
+        if (!this.posts) return true;
+        if (multiplexed) return this.posts < MULTIPLEXED_POSTS;
+        return sockets.size + posting < CONNECTION_LIMIT - 1;
+    }
+
     async flush() {
-        if (this.posting || !this.outgoing.length || this.readyState !== WebSocket.OPEN) return;
+        if (!this.outgoing.length || this.readyState !== WebSocket.OPEN || !this.canPost()) return;
         const body = new Blob(this.outgoing);
         this.outgoing = [];
-        this.posting = true;
+        this.posts++;
+        posting++;
         try {
-            const response = await fetch(this.base, {
+            this.acked = this.received;
+            const response = await fetch(`${this.base}?seq=${this.sequence++}&ack=${this.acked}`, {
                 method: "POST", body, cache: "no-store", headers: { "Content-Type": "application/octet-stream" },
             });
             if (response.status === 410) return this.finish(await response.json().catch(() => LOST));
@@ -99,9 +215,10 @@ class PollSocket {
         } catch {
             return this.finish(LOST);
         } finally {
-            this.posting = false;
+            this.posts--;
+            posting--;
         }
-        this.flush();
+        for (const socket of sockets) socket.flush();
     }
 
     close() {
@@ -113,6 +230,8 @@ class PollSocket {
     finish({ code, reason }) {
         if (this.readyState === WebSocket.CLOSED) return;
         this.readyState = WebSocket.CLOSED;
+        sockets.delete(this);
+        clearTimeout(this.ackTimer);
         this.receiving.abort();
         this.outgoing = [];
         this.onclose?.({ code, reason, wasClean: code === 1000 });
@@ -142,7 +261,7 @@ class Socket {
     }
 
     get transport() {
-        return this.inner instanceof PollSocket ? "polling" : "websocket";
+        return this.inner instanceof PollSocket ? this.inner.mode : "websocket";
     }
 
     attach(inner) {

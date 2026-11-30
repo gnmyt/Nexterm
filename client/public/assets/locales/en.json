@@ -2273,7 +2273,8 @@
         "kbps": "kbit/s",
         "mbps": "Mbit/s",
         "ms": "ms",
-        "polling": "Long polling"
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
       }
     },
     "remoteDesktop": {
