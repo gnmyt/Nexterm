@@ -2,13 +2,13 @@
 # yarn lockfile v1
 
 
-"@ai-sdk/anthropic@^4.0.107":
-  version "4.0.107"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/anthropic/-/anthropic-4.0.107.tgz#ad8e397f7225a83d864d3765e4d1906a99376af3"
-  integrity sha512-7morlNCmT6Qt3Af/QgxAGaeAUXu+W3LvGIvtxL+P8jRs+5Sq7kfH9A8M8FCB9wibzuhDqtLdy6I8tb9qJqGOug==
+"@ai-sdk/anthropic@^4.0.110":
+  version "4.0.110"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/anthropic/-/anthropic-4.0.110.tgz#9957723186c8c512ecfd702efdcecb1c03a11e73"
+  integrity sha512-X/8CcIsz5WeUBGXOztjuV2qgz5MVBJ438X7Rf8r3GQUWfd9tKdJcoroPLyzKa3fZUv5OpovPAzIlamsGrZuZiQ==
   dependencies:
     "@ai-sdk/provider" "4.0.39"
-    "@ai-sdk/provider-utils" "5.0.83"
+    "@ai-sdk/provider-utils" "5.0.85"
 
 "@ai-sdk/gateway@4.0.156":
   version "4.0.156"
