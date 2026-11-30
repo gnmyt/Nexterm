@@ -19,13 +19,13 @@
     "@ai-sdk/provider-utils" "5.0.85"
     "@vercel/oidc" "3.2.0"
 
-"@ai-sdk/openai-compatible@^3.0.94":
-  version "3.0.94"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/openai-compatible/-/openai-compatible-3.0.94.tgz#8f3db15fcd33a3ea50cb93013baa014bdc030d0e"
-  integrity sha512-UY2AE3/QT110AMpiBoBOBXlUJJG8NAL61y8yID6X8dPe9RjRy9QPfW9XdrifEnTOEM5MdEJP+A4Mf+NTJ93g4A==
+"@ai-sdk/openai-compatible@^3.0.96":
+  version "3.0.96"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/openai-compatible/-/openai-compatible-3.0.96.tgz#ea0e672405fe2903fa544b9478a6b90f00f89ca3"
+  integrity sha512-1DzzxcIIU5mWx4PDuvgfSh6tF0vRPNaYVrev9UgaCuvREl1VrlwgaQemqIT0jyfRAZKFycfpaEt9WRk9R2DSkg==
   dependencies:
     "@ai-sdk/provider" "4.0.39"
-    "@ai-sdk/provider-utils" "5.0.83"
+    "@ai-sdk/provider-utils" "5.0.85"
 
 "@ai-sdk/openai@^4.0.125":
   version "4.0.125"
@@ -34,16 +34,6 @@
   dependencies:
     "@ai-sdk/provider" "4.0.39"
     "@ai-sdk/provider-utils" "5.0.85"
-
-"@ai-sdk/provider-utils@5.0.83":
-  version "5.0.83"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/provider-utils/-/provider-utils-5.0.83.tgz#bc0a56a01dc6b2527bc185e09d97748025482d58"
-  integrity sha512-5lInsmNnh64eKi2L3fQjPy5VnV2y69lwyGnZ3vfz82Tlkgy8pWsvYueUrSJGxi8gXOM67jB9tN7LtDjjEFsNLQ==
-  dependencies:
-    "@ai-sdk/provider" "4.0.39"
-    "@standard-schema/spec" "^1.1.0"
-    "@workflow/serde" "4.1.0"
-    eventsource-parser "^3.0.8"
 
 "@ai-sdk/provider-utils@5.0.85":
   version "5.0.85"
@@ -2465,11 +2455,6 @@ eventsource-parser@^3.0.0, eventsource-parser@^3.0.1, eventsource-parser@^3.1.1:
   version "3.1.1"
   resolved "https://registry.yarnpkg.com/eventsource-parser/-/eventsource-parser-3.1.1.tgz#b96cbb7dace4f3774f58a9e3b1ae9a4a524872e2"
   integrity sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8MVBQ+dZjAfDxk+A8NiR9KWaXiyQ==
-
-eventsource-parser@^3.0.8:
-  version "3.1.0"
-  resolved "https://registry.yarnpkg.com/eventsource-parser/-/eventsource-parser-3.1.0.tgz#4e198eb91cd333d0a8ddcc036502b3618a25f449"
-  integrity sha512-kJezFj9YFAMLeORyi7aCLxLbD5/qWMQnoMVlVPyHIll7lgRJCc3JVln9Vgl9nwQi0YkMnhdGTMNn7CkRRAptMg==
 
 eventsource@^3.0.2:
   version "3.0.7"
