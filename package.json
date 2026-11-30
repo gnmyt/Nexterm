@@ -17,7 +17,7 @@
     "@ai-sdk/openai-compatible": "^3.0.94",
     "@inquirer/password": "^5.3.1",
     "@modelcontextprotocol/sdk": "^1.32.1",
-    "@napi-rs/canvas": "^1.2.0",
+    "@napi-rs/canvas": "^1.2.1",
     "@simplewebauthn/server": "^14.1.0",
     "ai": "^7.0.181",
     "archiver": "^8.0.0",
