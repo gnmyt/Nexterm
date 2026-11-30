@@ -27,13 +27,13 @@
     "@ai-sdk/provider" "4.0.39"
     "@ai-sdk/provider-utils" "5.0.83"
 
-"@ai-sdk/openai@^4.0.122":
-  version "4.0.122"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/openai/-/openai-4.0.122.tgz#6126d9b70b918a4f52c192c8b4e40d9c64593b13"
-  integrity sha512-8Q2DX7Fte5Sgt5jl/3B9vJFWO3LQQjgr/ErfDpdNdR5e20UC6RCHLXJ/MRhjLV2mMZkKBahV8DoYxBXgMCKGPA==
+"@ai-sdk/openai@^4.0.125":
+  version "4.0.125"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/openai/-/openai-4.0.125.tgz#9ec2c5d3aed4cbe2e10325eb77fd6b7387587639"
+  integrity sha512-YKYn8DVW8YbosdshXfPbcX9J1EORv72TMnw7eLn8i3uX7lHtW+/on5V8cfeGJYci0boDvxv7yD8J7vUovIwaOQ==
   dependencies:
     "@ai-sdk/provider" "4.0.39"
-    "@ai-sdk/provider-utils" "5.0.83"
+    "@ai-sdk/provider-utils" "5.0.85"
 
 "@ai-sdk/provider-utils@5.0.83":
   version "5.0.83"
@@ -44,6 +44,16 @@
     "@standard-schema/spec" "^1.1.0"
     "@workflow/serde" "4.1.0"
     eventsource-parser "^3.0.8"
+
+"@ai-sdk/provider-utils@5.0.85":
+  version "5.0.85"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/provider-utils/-/provider-utils-5.0.85.tgz#911dde431ce2f6f57cfbdebc1139bc878ecabe9d"
+  integrity sha512-kpqFmdbhtslrRKbEvX/FuazM/4ZWGweHRczGsz+NTk3lXfqfjLBRrEdyOn+kZV5Lr6RTkfZqH0C5ny/CTFwq+Q==
+  dependencies:
+    "@ai-sdk/provider" "4.0.39"
+    "@standard-schema/spec" "^1.1.0"
+    "@workflow/serde" "4.1.0"
+    eventsource-parser "^3.1.1"
 
 "@ai-sdk/provider@4.0.39":
   version "4.0.39"
@@ -2428,7 +2438,7 @@ events@^3.3.0:
   resolved "https://registry.yarnpkg.com/events/-/events-3.3.0.tgz#31a95ad0a924e2d2c419a813aeb2c4e878ea7400"
   integrity sha512-mQw+2fkQbALzQ7V0MY0IqdnXNOeTtP4r0lN9z7AAawCXgqea7bDii20AYrIBrFd/Hx0M2Ocz6S111CaFkUcb0Q==
 
-eventsource-parser@^3.0.0, eventsource-parser@^3.0.1:
+eventsource-parser@^3.0.0, eventsource-parser@^3.0.1, eventsource-parser@^3.1.1:
   version "3.1.1"
   resolved "https://registry.yarnpkg.com/eventsource-parser/-/eventsource-parser-3.1.1.tgz#b96cbb7dace4f3774f58a9e3b1ae9a4a524872e2"
   integrity sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8MVBQ+dZjAfDxk+A8NiR9KWaXiyQ==
