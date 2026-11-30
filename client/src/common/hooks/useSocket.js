@@ -3,7 +3,6 @@ import { openSocket } from "@/common/utils/socket.js";
 
 export const useSocket = (url, options = {}, connect = true) => {
     const [readyState, setReadyState] = useState(WebSocket.CLOSED);
-    const [lastMessage, setLastMessage] = useState(null);
     const socketRef = useRef(null);
     const optionsRef = useRef(options);
 
@@ -24,10 +23,7 @@ export const useSocket = (url, options = {}, connect = true) => {
                 setReadyState(WebSocket.OPEN);
                 optionsRef.current.onOpen?.(event);
             };
-            socket.onmessage = (event) => {
-                setLastMessage(event);
-                optionsRef.current.onMessage?.(event);
-            };
+            socket.onmessage = (event) => optionsRef.current.onMessage?.(event);
             socket.onerror = (event) => optionsRef.current.onError?.(event);
             socket.onclose = (event) => {
                 setReadyState(WebSocket.CLOSED);
@@ -54,5 +50,5 @@ export const useSocket = (url, options = {}, connect = true) => {
         if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(data);
     }, []);
 
-    return { sendMessage, lastMessage, readyState };
+    return { sendMessage, readyState };
 };

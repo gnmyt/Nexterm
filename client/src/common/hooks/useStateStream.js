@@ -40,13 +40,21 @@ export const useStateStream = (sessionToken, handlers = {}) => {
         if (!hasConnectedRef.current) setConnectionError(true);
     }, []);
 
-    const { sendMessage, lastMessage, readyState } = useSocket(wsUrl, {
+    const onMessage = useCallback((event) => {
+        try {
+            const { type, data } = JSON.parse(event.data);
+            if (type && handlersRef.current[type]) handlersRef.current[type](data);
+        } catch {}
+    }, []);
+
+    const { sendMessage, readyState } = useSocket(wsUrl, {
         shouldReconnect: (e) => !invalidatedRef.current && e.code !== 4010,
         reconnectAttempts: Infinity,
         reconnectInterval: 3000,
         onOpen,
         onClose,
         onError,
+        onMessage,
     }, !!sessionToken);
 
     useEffect(() => {
@@ -62,14 +70,6 @@ export const useStateStream = (sessionToken, handlers = {}) => {
             setConnectionError(false);
         }
     }, [sessionToken]);
-
-    useEffect(() => {
-        if (!lastMessage?.data) return;
-        try {
-            const { type, data } = JSON.parse(lastMessage.data);
-            if (type && handlersRef.current[type]) handlersRef.current[type](data);
-        } catch {}
-    }, [lastMessage]);
 
     const requestRefresh = useCallback((type = null) => {
         if (readyState === WebSocket.OPEN) sendMessage(JSON.stringify({ action: "refresh", type }));
