@@ -12,7 +12,7 @@
     "node": ">=26"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.107",
+    "@ai-sdk/anthropic": "^4.0.110",
     "@ai-sdk/openai": "^4.0.125",
     "@ai-sdk/openai-compatible": "^3.0.94",
     "@inquirer/password": "^5.3.1",
