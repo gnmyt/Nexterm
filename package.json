@@ -11,13 +11,14 @@
   "engines": {
     "node": ">=26"
   },
+  "//": "Revert @napi-rs/canvas to upstream once Brooooooklyn/canvas#1117 is fixed",
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.110",
     "@ai-sdk/openai": "^4.0.125",
     "@ai-sdk/openai-compatible": "^3.0.96",
     "@inquirer/password": "^5.3.1",
     "@modelcontextprotocol/sdk": "^1.32.1",
-    "@napi-rs/canvas": "^1.2.1",
+    "@napi-rs/canvas": "npm:@nexterm/canvas@1.2.1",
     "@simplewebauthn/server": "^14.1.0",
     "ai": "^7.0.183",
     "archiver": "^8.0.0",

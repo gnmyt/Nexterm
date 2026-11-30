@@ -730,10 +730,10 @@
   resolved "https://registry.yarnpkg.com/@napi-rs/canvas-linux-arm64-gnu/-/canvas-linux-arm64-gnu-1.2.1.tgz#dc1075c76befd750a922b500c8115b9e69476208"
   integrity sha512-2pxxAlQ3wTYxqZnuqXhQbE4sTvLC1/dYkuPpudggCgvQXRb6KYm6K01UAL2kWqpkTqFmy6kHfIjLJ/86vQhOnQ==
 
-"@napi-rs/canvas-linux-arm64-musl@1.2.1":
+"@napi-rs/canvas-linux-arm64-musl@npm:@nexterm/canvas-linux-arm64-musl@1.2.1":
   version "1.2.1"
-  resolved "https://registry.yarnpkg.com/@napi-rs/canvas-linux-arm64-musl/-/canvas-linux-arm64-musl-1.2.1.tgz#66136ced23ca12b85ba6c3d486536c1b5d158478"
-  integrity sha512-+Ksk8ilbmbA4oMu+BfOL/WZMeDY0Z40TblthqS8Ssr6K7MFXh9707O1H3uJcVx3H7plXWsDuycGai20FBRO0sg==
+  resolved "https://registry.yarnpkg.com/@nexterm/canvas-linux-arm64-musl/-/canvas-linux-arm64-musl-1.2.1.tgz#bf0617ee88773feefd4daaa375b647d18eb18bf2"
+  integrity sha512-cJYXqlkBXVMwRTBmGwAK6QSsNU0IP4NW3Jcg7BMHNwDPtBZbx9HkCD7zQkoTs188HYnbSriElV7bVWEKZmR4Rg==
 
 "@napi-rs/canvas-linux-riscv64-gnu@1.2.1":
   version "1.2.1"
@@ -745,10 +745,10 @@
   resolved "https://registry.yarnpkg.com/@napi-rs/canvas-linux-x64-gnu/-/canvas-linux-x64-gnu-1.2.1.tgz#25116b954c1ac965269e3fd0f71975bc4009e408"
   integrity sha512-1/7y8Yx589PcQE8Xuvc0ZLRwEsjA1FonfV+ZWUS4s+pwI6Aa5i+VHUhAv+pR1692A+mIjuaH5FpH89+CFK0Nng==
 
-"@napi-rs/canvas-linux-x64-musl@1.2.1":
+"@napi-rs/canvas-linux-x64-musl@npm:@nexterm/canvas-linux-x64-musl@1.2.1":
   version "1.2.1"
-  resolved "https://registry.yarnpkg.com/@napi-rs/canvas-linux-x64-musl/-/canvas-linux-x64-musl-1.2.1.tgz#7cf154433d7e63a6cfe0c02d04b263174d563dad"
-  integrity sha512-fiO90vFdt9Kq3v+sPHSczzbpRi2CTMx6NQdfD31zfJFeouXVR8EeiGyHpXuV5wwE6ui7IQLmVTHq7Uz3V0xq/w==
+  resolved "https://registry.yarnpkg.com/@nexterm/canvas-linux-x64-musl/-/canvas-linux-x64-musl-1.2.1.tgz#eb499c066745d17983209bccc95fc846a32db2f7"
+  integrity sha512-fMiV3swzu8lS6d08+rg8BiG/K+cDlqgLnv/duNC0QZh82il5McY2w2M85Ci0NoKCGz4gLKxbyg2ucBvvz3NVMg==
 
 "@napi-rs/canvas-win32-arm64-msvc@1.2.1":
   version "1.2.1"
@@ -760,20 +760,20 @@
   resolved "https://registry.yarnpkg.com/@napi-rs/canvas-win32-x64-msvc/-/canvas-win32-x64-msvc-1.2.1.tgz#599a22fcf8d23042846a38e9122922ec8f7a90e7"
   integrity sha512-oPzPLrFlox/NAcqVVT8mHaXF0FsQ2XXX3nWy/l5yV/NksxBf9V/nnCes+O5fz+xzzwDNVjL5EOk7+siz5HmfCA==
 
-"@napi-rs/canvas@^1.2.1":
+"@napi-rs/canvas@npm:@nexterm/canvas@1.2.1":
   version "1.2.1"
-  resolved "https://registry.yarnpkg.com/@napi-rs/canvas/-/canvas-1.2.1.tgz#230e52a6bbe6ec6d7f92948b7b6e4b623ff7fc4d"
-  integrity sha512-dTFJYKi4eE9Yr9FlLi7hN/Q+15VVmpnA1HrKkTzGQuWiVw5MWBL2reLXAaXUMENmzKxtlqYCtCp1NIeQqx+uEA==
+  resolved "https://registry.yarnpkg.com/@nexterm/canvas/-/canvas-1.2.1.tgz#91258a9ac9f0c3df902269028de30ea27e5e39a3"
+  integrity sha512-Ve7iFJetjKKn1SmCUGhcFbqlT01bZLXjWySoJTyFKtcLHmt8IGoCnWjyiT1EwlXOdWUl6Yp7whDu+v1ZVViZwA==
   optionalDependencies:
     "@napi-rs/canvas-android-arm64" "1.2.1"
     "@napi-rs/canvas-darwin-arm64" "1.2.1"
     "@napi-rs/canvas-darwin-x64" "1.2.1"
     "@napi-rs/canvas-linux-arm-gnueabihf" "1.2.1"
     "@napi-rs/canvas-linux-arm64-gnu" "1.2.1"
-    "@napi-rs/canvas-linux-arm64-musl" "1.2.1"
+    "@napi-rs/canvas-linux-arm64-musl" "npm:@nexterm/canvas-linux-arm64-musl@1.2.1"
     "@napi-rs/canvas-linux-riscv64-gnu" "1.2.1"
     "@napi-rs/canvas-linux-x64-gnu" "1.2.1"
-    "@napi-rs/canvas-linux-x64-musl" "1.2.1"
+    "@napi-rs/canvas-linux-x64-musl" "npm:@nexterm/canvas-linux-x64-musl@1.2.1"
     "@napi-rs/canvas-win32-arm64-msvc" "1.2.1"
     "@napi-rs/canvas-win32-x64-msvc" "1.2.1"
 

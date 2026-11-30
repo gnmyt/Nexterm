@@ -12,6 +12,7 @@ updates:
     ignore:
       - dependency-name: 'flatbuffers'
         update-types: ['version-update:semver-major']
+      - dependency-name: '@napi-rs/canvas*'
   - package-ecosystem: 'npm'
     directory: '/client'
     schedule:
