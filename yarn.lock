@@ -4646,10 +4646,10 @@ vite@^5.4.14:
   optionalDependencies:
     fsevents "~2.3.3"
 
-vitepress-openapi@^0.2.21:
-  version "0.2.21"
-  resolved "https://registry.yarnpkg.com/vitepress-openapi/-/vitepress-openapi-0.2.21.tgz#c03d646f583937e0c3109b97720569c91a2b086c"
-  integrity sha512-oHDm9YFcjvjRj4+E7kn6JOqPnaBQLpNyOgTemXecMaKcTng3TRnnOGx8iZR1Isi1/esrtEi4UqvGZSF8fCz/OA==
+vitepress-openapi@^0.2.22:
+  version "0.2.22"
+  resolved "https://registry.yarnpkg.com/vitepress-openapi/-/vitepress-openapi-0.2.22.tgz#f66f57df752f1c282ea716205920a82756ddc48c"
+  integrity sha512-wwGPNcRPiEMHVIlCpuybp1sYt9VGuLpJlGBkLdKAhHhMGDCclrcuDxDjLZbN/pI0rvHigo3OmZtPjh9/y9KlzA==
   dependencies:
     "@lucide/vue" "^1.80.0"
     "@vueuse/core" "^15.1.0"
