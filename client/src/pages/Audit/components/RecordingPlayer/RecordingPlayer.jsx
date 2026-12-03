@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import Icon from "@mdi/react";
 import { mdiPlay, mdiPause, mdiRewind, mdiFastForward, mdiLoading, mdiAlertCircleOutline, mdiFullscreen, mdiFullscreenExit } from "@mdi/js";
-import Guacamole from "guacamole-common-js";
 import * as AsciinemaPlayer from "asciinema-player";
+import { RecordingPlayback } from "@/common/stream/RecordingPlayback.js";
+import { isStreamSupported } from "@/common/stream/StreamClient.js";
 import "asciinema-player/dist/bundle/asciinema-player.css";
 import { DialogProvider } from "@/common/components/Dialog/Dialog.jsx";
 import { getRawRequest } from "@/common/utils/RequestUtil.js";
 import "./styles.sass";
+
+const OPENING_POSITION = 1000;
 
 const formatTime = (ms) => {
     if (!ms || isNaN(ms)) return "0:00";
@@ -50,7 +53,7 @@ const RecordingPlayerContent = ({ auditLogId, recordingType }) => {
         const newPosition = percentage * state.duration;
         const player = playerRef.current;
         if (!player) return;
-        if (recordingType === "guac") {
+        if (recordingType !== "cast") {
             player.seek(newPosition, () => updateState({ position: newPosition }));
         } else {
             await player.seek(newPosition / 1000);
@@ -62,7 +65,7 @@ const RecordingPlayerContent = ({ auditLogId, recordingType }) => {
         const newPosition = Math.max(0, Math.min(state.duration, state.position + delta));
         const player = playerRef.current;
         if (!player) return;
-        if (recordingType === "guac") {
+        if (recordingType !== "cast") {
             player.seek(newPosition, () => updateState({ position: newPosition }));
         } else {
             await player.seek(newPosition / 1000);
@@ -78,45 +81,39 @@ const RecordingPlayerContent = ({ auditLogId, recordingType }) => {
 
         (async () => {
             try {
+                if (recordingType !== "nxrec" && recordingType !== "cast")
+                    throw new Error("This recording was made by an earlier version of Nexterm and can no longer be played here.");
+
                 const response = await getRawRequest(`audit/${auditLogId}/recording`);
 
-                if (recordingType === "guac") {
-                    const recording = new Guacamole.SessionRecording(await response.blob());
+                if (recordingType === "nxrec") {
+                    if (!isStreamSupported()) throw new Error("Playing this recording needs HTTPS: the browser only decodes video on a secure page.");
+                    const recording = new RecordingPlayback(await response.arrayBuffer());
                     playerRef.current = recording;
-                    const display = recording.getDisplay();
-                    const displayElement = display.getElement();
+                    const displayElement = recording.element;
                     containerRef.current.appendChild(displayElement);
 
-                    const snapToDevicePixel = (value) => {
-                        const density = window.devicePixelRatio || 1;
-                        return Math.round(value * density) / density;
-                    };
-
                     const scaleDisplay = () => {
-                        const displayWidth = display.getWidth();
-                        const displayHeight = display.getHeight();
-                        const containerWidth = containerRef.current.clientWidth;
-                        const containerHeight = containerRef.current.clientHeight;
-                        if (displayWidth && displayHeight && containerWidth && containerHeight) {
-                            const scaleFactor = Math.min(containerWidth / displayWidth, containerHeight / displayHeight);
-                            const offsetX = snapToDevicePixel((containerWidth - displayWidth * scaleFactor) / 2);
-                            const offsetY = snapToDevicePixel((containerHeight - displayHeight * scaleFactor) / 2);
-                            Object.assign(displayElement.style, {
-                                position: "absolute", transform: `translate(${offsetX}px, ${offsetY}px) scale(${scaleFactor})`,
-                                transformOrigin: "0 0",
-                                imageRendering: Math.abs(scaleFactor - 1) < 0.001 ? "pixelated" : "auto",
-                            });
-                        }
+                        const [displayWidth, displayHeight] = [recording.getWidth(), recording.getHeight()];
+                        const [containerWidth, containerHeight] = [containerRef.current?.clientWidth, containerRef.current?.clientHeight];
+                        if (!displayWidth || !displayHeight || !containerWidth || !containerHeight) return;
+                        const scaleFactor = Math.min(containerWidth / displayWidth, containerHeight / displayHeight);
+                        Object.assign(displayElement.style, {
+                            position: "absolute", transformOrigin: "0 0",
+                            transform: `translate(${(containerWidth - displayWidth * scaleFactor) / 2}px, ${(containerHeight - displayHeight * scaleFactor) / 2}px) scale(${scaleFactor})`,
+                        });
                     };
 
-                    recording.onload = () => { updateState({ duration: recording.getDuration(), loading: false }); recording.seek(0, () => setTimeout(scaleDisplay, 50)); };
-                    recording.onprogress = (duration) => updateState({ duration });
-                    recording.onseek = (position) => { updateState({ position }); scaleDisplay(); };
+                    recording.onresize = scaleDisplay;
+                    recording.onseek = (position) => updateState({ position });
                     recording.onplay = () => updateState({ playing: true });
                     recording.onpause = () => updateState({ playing: false });
                     recording.onerror = (error) => updateState({ error: error?.message || "Playback error" });
-                    window.addEventListener("resize", scaleDisplay);
-                    cleanup = { clear: () => window.removeEventListener("resize", scaleDisplay) };
+                    updateState({ duration: recording.getDuration(), loading: false });
+                    recording.seek(OPENING_POSITION);
+                    const resizeObserver = new ResizeObserver(scaleDisplay);
+                    resizeObserver.observe(containerRef.current);
+                    cleanup = { clear: () => resizeObserver.disconnect() };
                 } else {
                     const data = await response.text();
                     const lines = data.trim().split("\n");

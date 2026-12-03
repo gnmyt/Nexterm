@@ -1,17 +1,17 @@
 const { z } = require("zod");
 const { ToolError, sleep } = require("../context");
-const { getGuacDisplay, MOUSE_BUTTONS } = require("../GuacDisplay");
+const { getStreamDisplay, MOUSE_BUTTONS } = require("../StreamDisplay");
 const { charToKeysym, parseKeyCombo } = require("../keysyms");
 const { AUDIT_ACTIONS } = require("../../../controllers/audit");
 
 const resolveDisplay = async (ctx, sessionId) => {
-    const { session, entry, protocol, kind } = await ctx.resolveSession(sessionId);
+    const { entry, protocol, kind } = await ctx.resolveSession(sessionId);
     if (kind !== "desktop") throw new ToolError(`Session ${sessionId} is not a desktop session (protocol: ${protocol})`, "wrong_session_kind");
     await ctx.waitForConnection(sessionId);
-    const display = await getGuacDisplay(sessionId);
+    const display = await getStreamDisplay(sessionId);
     if (!display.connected) throw new ToolError(`Remote display is not connected${display.error ? `: ${display.error}` : ""}`);
     const audit = (details) => ctx.auditEntry(entry, AUDIT_ACTIONS.AGENT_DESKTOP_INPUT, { sessionId, ...details });
-    return { session, entry, display, audit };
+    return { entry, display, audit };
 };
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -78,7 +78,7 @@ module.exports = (define, ctx) => {
         await display.settle(waitMs);
         const shot = await display.screenshot({ format, quality, maxWidth: maxWidth || null, includeCursor });
         ctx.auditEntry(entry, AUDIT_ACTIONS.AGENT_SCREENSHOT, { sessionId });
-        return screenshotResult(shot, { mouse: { x: display.mouse.x, y: display.mouse.y }, remoteName: display.remoteName || undefined });
+        return screenshotResult(shot, { mouse: { x: display.mouse.x, y: display.mouse.y } });
     });
 
     define("desktop_info", {
@@ -89,8 +89,8 @@ module.exports = (define, ctx) => {
     }, async ({ sessionId }) => {
         const { display } = await resolveDisplay(ctx, sessionId);
         return {
-            width: display.width, height: display.height, mouse: display.mouse, remoteName: display.remoteName,
-            clipboard: display.clipboard, cursorVisible: Boolean(display.cursor),
+            width: display.width, height: display.height, mouse: display.mouse,
+            clipboard: display.clipboard, cursorVisible: display.cursorVisible,
             stats: display.stats, connectionError: display.error || null,
         };
     });
@@ -254,9 +254,8 @@ module.exports = (define, ctx) => {
             height: z.number().int().min(480).max(2160),
         },
     }, async ({ sessionId, width, height }) => {
-        const { display, session } = await resolveDisplay(ctx, sessionId);
+        const { display } = await resolveDisplay(ctx, sessionId);
         display.sendSize(width, height);
-        session.displaySize = { width, height };
         await display.settle(800, 3000);
         return { requested: { width, height }, actual: { width: display.width, height: display.height } };
     });

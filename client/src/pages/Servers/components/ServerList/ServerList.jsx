@@ -57,9 +57,11 @@ import { useToast } from "@/common/contexts/ToastContext.jsx";
 import ActionConfirmDialog from "@/common/components/ActionConfirmDialog";
 import { UserContext } from "@/common/contexts/UserContext.jsx";
 import { Permission } from "@/common/utils/permissions.js";
-import FolderInheritanceDialog from "@/pages/Servers/components/FolderInheritanceDialog/FolderInheritanceDialog.jsx";
+import { lazyDialog } from "@/common/utils/lazyDialog.jsx";
 import { useMove } from "./useMove.js";
 import { useCertificateReview } from "@/common/components/CertificateReview";
+
+const FolderInheritanceDialog = lazyDialog(() => import("@/pages/Servers/components/FolderInheritanceDialog/FolderInheritanceDialog.jsx"));
 
 const flattenEntries = (entries, path = []) => entries.flatMap(entry =>
     entry.type === "folder" || entry.type === "organization"

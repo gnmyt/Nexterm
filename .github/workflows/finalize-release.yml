@@ -33,7 +33,7 @@ jobs:
           sed -i "s/^version = \".*\"/version = \"$S\"/" cli/Cargo.toml
           sed -i "s/\(gradleProperty(\"versionName\").orNull ?: \)\".*\"/\1\"$S\"/; s/\(gradleProperty(\"versionCode\").orNull?.toInt() ?: \)[0-9]*/\1${{ github.run_number }}/" mobile/androidApp/build.gradle.kts
           sed -i "s/^MARKETING_VERSION=.*/MARKETING_VERSION=$S/; s/^CURRENT_PROJECT_VERSION=.*/CURRENT_PROJECT_VERSION=${{ github.run_number }}/" mobile/iosApp/Configuration/Config.xcconfig
-          sed -i "s/^#define NEXTERM_ENGINE_VERSION \".*\"/#define NEXTERM_ENGINE_VERSION \"$V\"/" engine/src/proto/control_plane.h
+          sed -i "s/^#define NEXTERM_ENGINE_VERSION \".*\"/#define NEXTERM_ENGINE_VERSION \"$V\"/" engine/src/control/control_plane.h
 
       - name: Commit & push
         run: |

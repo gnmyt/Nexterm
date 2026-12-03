@@ -1,4 +1,4 @@
-export const GUACAMOLE_STATUS = Object.freeze({
+export const STREAM_STATUS = Object.freeze({
     UPSTREAM_TIMEOUT: 0x0202,
     UPSTREAM_NOT_FOUND: 0x0207,
     UPSTREAM_UNAVAILABLE: 0x0208,
@@ -8,9 +8,9 @@ export const GUACAMOLE_STATUS = Object.freeze({
 });
 
 const RDP_TERMINAL_STATUSES = new Set([
-    GUACAMOLE_STATUS.SESSION_CONFLICT,
-    GUACAMOLE_STATUS.SESSION_TIMEOUT,
-    GUACAMOLE_STATUS.SESSION_CLOSED,
+    STREAM_STATUS.SESSION_CONFLICT,
+    STREAM_STATUS.SESSION_TIMEOUT,
+    STREAM_STATUS.SESSION_CLOSED,
 ]);
 
 const normalizeStatusCode = (statusCode) => {
@@ -46,13 +46,13 @@ export const mapConnectionError = (rawMessage, t, statusCode = null, protocol = 
     const code = normalizeStatusCode(statusCode);
     const isRdp = normalizeProtocol(protocol) === "rdp";
 
-    if (isRdp && code === GUACAMOLE_STATUS.SESSION_CONFLICT) {
+    if (isRdp && code === STREAM_STATUS.SESSION_CONFLICT) {
         return t("common.errors.connection.rdpSessionConflict");
     }
-    if (isRdp && code === GUACAMOLE_STATUS.SESSION_TIMEOUT) {
+    if (isRdp && code === STREAM_STATUS.SESSION_TIMEOUT) {
         return t("common.errors.connection.rdpSessionTimeout");
     }
-    if (isRdp && code === GUACAMOLE_STATUS.SESSION_CLOSED) {
+    if (isRdp && code === STREAM_STATUS.SESSION_CLOSED) {
         return t("common.errors.connection.rdpSessionClosed");
     }
     if (isRdp && msg.includes("disconnected by other connection")) {

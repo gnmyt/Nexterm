@@ -24,6 +24,7 @@
     "@xterm/xterm": "^6.0.0",
     "asciinema-player": "^3.19.0",
     "chart.js": "^4.6.2",
+    "flatbuffers": "^25.9.23",
     "fuse.js": "^7.5.0",
     "i18next": "^27.2.10",
     "i18next-browser-languagedetector": "^8.3.1",
@@ -38,7 +39,6 @@
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
     "react-router-dom": "^7.18.7",
-    "react-use-websocket": "^4.13.0",
     "simple-icons": "^16.39.0",
     "ua-parser-js": "^2.0.10"
   },

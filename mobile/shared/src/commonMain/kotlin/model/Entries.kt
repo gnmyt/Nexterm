@@ -47,7 +47,7 @@ data class Server(
     val hasIdentities: Boolean get() = identities.isNotEmpty()
     val protocolLower: String? get() = protocol?.lowercase()
     val isFileTransfer: Boolean get() = isServer && (protocolLower in FILE_PROTOCOLS || renderer == "sftp")
-    val isGuacamole: Boolean get() = !isFileTransfer && (protocolLower in DESKTOP_PROTOCOLS || type == "pve-qemu" || renderer == "guac")
+    val isDisplay: Boolean get() = !isFileTransfer && (protocolLower in DESKTOP_PROTOCOLS || type == "pve-qemu" || renderer == "display")
     val isCredentialless: Boolean get() = protocolLower == "telnet" || protocolLower == "demo"
     val isShell: Boolean get() = isServer && protocolLower == "ssh"
     val displayIp: String? get() = ip.takeIf { it.isNotEmpty() && it != "N/A" }

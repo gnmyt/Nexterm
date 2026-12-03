@@ -51,7 +51,6 @@ const run = (group, handlerName) => async (...args) => {
         await handler(...args.slice(0, -2), opts);
     } catch (err) {
         console.error(`error: ${err.message || err}`);
-        if (process.env.NTCTL_DEBUG) console.error(err.stack);
         code = 1;
     }
     await require("../utils/database").close().catch(() => {});

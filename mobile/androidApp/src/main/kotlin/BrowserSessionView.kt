@@ -46,6 +46,6 @@ fun BrowserSessionView(session: AppSession) {
             )
         }
         if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth()) else HorizontalDivider(color = nxc.border)
-        GuacamoleSessionView(session, Modifier.weight(1f))
+        DisplaySessionView(session, Modifier.weight(1f))
     }
 }

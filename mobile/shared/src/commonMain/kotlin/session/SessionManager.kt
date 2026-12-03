@@ -4,7 +4,7 @@ import dev.gnm.nexterm.api.ApiClient
 import dev.gnm.nexterm.api.ConnectRequest
 import dev.gnm.nexterm.api.NextermException
 import dev.gnm.nexterm.api.safe
-import dev.gnm.nexterm.guacamole.GuacamoleSession
+import dev.gnm.nexterm.display.DisplaySession
 import dev.gnm.nexterm.model.LiveSession
 import dev.gnm.nexterm.model.Server
 import dev.gnm.nexterm.model.ServerAccount
@@ -42,6 +42,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlin.concurrent.Volatile
 
 @Serializable
 internal class RemoteSession(
@@ -95,9 +96,17 @@ class SessionManager internal constructor(
     private val _fullscreen = MutableStateFlow(false)
     val fullscreen: StateFlow<Boolean> = _fullscreen.asStateFlow()
 
+    @Volatile
+    private var foreground = true
+
     init {
         scope.launch { stream.connections.filterNotNull().collect { safe(Unit) { sync(it) } } }
         scope.launch { stream.liveSessions.filterNotNull().collect(::dropEndedJoins) }
+    }
+
+    internal fun setForeground(value: Boolean) {
+        foreground = value
+        _sessions.value.forEach { it.display?.setForeground(value) }
     }
 
     fun setFullscreen(value: Boolean) {
@@ -161,7 +170,7 @@ class SessionManager internal constructor(
         val server = serverFor(live.entryId, account) ?: Server(id = live.entryId.toString(), name = live.entryName ?: "Server", type = live.protocol ?: "server", renderer = live.renderer)
         val type = when {
             live.type == "web" || live.renderer == "web" -> ConnectionType.BROWSER
-            live.renderer == "guac" || server.isGuacamole -> ConnectionType.GUACAMOLE
+            live.renderer == "display" || server.isDisplay -> ConnectionType.DISPLAY
             else -> ConnectionType.TERMINAL
         }
         val origin = SessionOrigin(null, null, null, null, null, joinedSessionId = live.id)
@@ -396,8 +405,8 @@ class SessionManager internal constructor(
         val target = if (joined != null) "joinSessionId" to joined else "sessionId" to sessionId
         val ended: () -> Unit = { scope.launch { closeSession(sessionId) } }
         val lost: (Boolean) -> Unit = { recover(sessionId) }
-        fun session(terminal: TerminalConnection? = null, sftp: SftpBrowser? = null, guac: GuacamoleSession? = null, script: ScriptRun? = null, browser: BrowserControl? = null) =
-            AppSession(sessionId, server, type, account, terminal, sftp, guac, agent, script, browser, viewOnlyMessage, origin, generation)
+        fun session(terminal: TerminalConnection? = null, sftp: SftpBrowser? = null, display: DisplaySession? = null, script: ScriptRun? = null, browser: BrowserControl? = null) =
+            AppSession(sessionId, server, type, account, terminal, sftp, display, agent, script, browser, viewOnlyMessage, origin, generation)
         return when (type) {
             ConnectionType.TERMINAL, ConnectionType.SCRIPT -> {
                 val script = if (type == ConnectionType.SCRIPT) ScriptRun(scriptName) else null
@@ -411,13 +420,12 @@ class SessionManager internal constructor(
                     terminalSettings, viewOnly, script, ended, lost), script = script)
             }
             ConnectionType.SFTP -> session(sftp = SftpBrowser(client, sessionId, account.token, sftpSettings, sessionScope, ended, lost))
-            ConnectionType.GUACAMOLE, ConnectionType.BROWSER -> {
+            ConnectionType.DISPLAY, ConnectionType.BROWSER -> {
                 val browser = if (type == ConnectionType.BROWSER) BrowserControl(!viewOnly) else null
-                val guacamole = GuacamoleSession(
-                    client.http, client.userAgent, client.webSocketUrl("/ws/guac/"),
-                    "sessionToken=${Uris.encode(account.token)}&${target.first}=${Uris.encode(target.second)}", viewOnly, browser,
-                )
-                session(guac = guacamole, browser = browser)
+                val query = mapOf("sessionToken" to account.token, target.first to target.second)
+                val display = DisplaySession(client.http, { client.webSocketUrl("/ws/stream", query) }, client.userAgent, sessionScope, viewOnly, browser, ended, lost)
+                display.setForeground(foreground)
+                session(display = display, browser = browser)
             }
         }
     }
@@ -434,7 +442,7 @@ class SessionManager internal constructor(
             config?.scriptId != null -> ConnectionType.SCRIPT
             config?.type == "sftp" || config?.renderer == "sftp" -> ConnectionType.SFTP
             config?.type == "web" || config?.renderer == "web" -> ConnectionType.BROWSER
-            config?.renderer == "guac" || server.isGuacamole -> ConnectionType.GUACAMOLE
+            config?.renderer == "display" || server.isDisplay -> ConnectionType.DISPLAY
             config?.renderer == "terminal" || config?.type == "terminal" -> ConnectionType.TERMINAL
             else -> dev.gnm.nexterm.api.ConnectionRules.defaultType(server)
         }

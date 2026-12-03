@@ -1,5 +1,4 @@
 const SessionManager = require("./SessionManager");
-const GuacdClient = require("./GuacdClient");
 const logger = require("../utils/logger");
 const { getIdentityCredentials } = require("../controllers/identity");
 const { getIntegrationCredentials } = require("../controllers/integration");
@@ -14,18 +13,20 @@ const { SessionType } = require("./generated/control_plane_generated");
 const controlPlane = require("./controlPlane/ControlPlaneServer");
 const { isRecordingEnabled } = require("../utils/recordingService");
 const EngineSftpClient = require("./EngineSftpClient");
-const { buildPveQemuParams, buildRdpParams, buildVncParams, buildWebParams, buildDemoParams } = require("./guacParamBuilders");
+const { buildPveQemuParams, buildRdpParams, buildVncParams } = require("./displayParams");
 const { applyEffectiveEntryConfig } = require("../utils/folderInheritance");
 const { canAccessEntry, getEntryScope, isSameSecurityScope } = require("../utils/resourceValidation");
 const hostTrust = require("../utils/hostTrust");
 const { raiseChallenge, scopeForSessionEntry } = require("./SessionTrust");
 
-const GUAC_PROTOCOLS = {
+const DISPLAY_PROTOCOLS = {
     rdp: { sessionType: SessionType.RDP, defaultPort: 3389 },
     vnc: { sessionType: SessionType.VNC, defaultPort: 5900 },
     "pve-qemu": { sessionType: SessionType.VNC, defaultPort: 5900 },
     demo: { sessionType: SessionType.Demo, defaultPort: 0 },
 };
+
+const STREAM_PROTOCOLS = new Set(["rdp", "vnc", "pve-qemu", "demo", "web"]);
 
 const requireEngine = () => {
     if (!controlPlane.hasEngine()) throw new Error("No engine connected");
@@ -174,17 +175,14 @@ const connectSession = async (sessionId, accountId) => {
 };
 
 const dispatchConnection = ({ sessionId, entry, identity, organizationId, accountId, script, type, protocol }) => {
-    if (type === "web") return prepareWebSession(sessionId, entry, identity, organizationId, accountId);
-
+    if (STREAM_PROTOCOLS.has(type === "web" ? "web" : protocol)) {
+        return prepareStreamSession(sessionId, entry, identity, accountId, type);
+    }
     switch (protocol) {
         case "ssh": return createSSHConnectionForSession(sessionId, entry, identity, organizationId, accountId, script);
         case "telnet": return createTelnetConnectionForSession(sessionId, entry, organizationId);
         case "pve-lxc":
         case "pve-shell": return createPveLxcConnectionForSession(sessionId, entry, organizationId);
-        case "pve-qemu":
-        case "rdp":
-        case "vnc":
-        case "demo": return prepareGuacamoleSession(sessionId, entry, identity, organizationId, accountId);
         case "sftp":
         case "ftp":
         case "ftps": return { success: true, skipped: true };
@@ -326,7 +324,8 @@ const createSSHConnectionForSession = async (sessionId, entry, identity, organiz
 
         await SessionManager.initRecording(sessionId, organizationId);
 
-        dataSocket.on("data", (data) => SessionManager.appendLog(sessionId, data.toString()));
+        dataSocket.setEncoding("utf8");
+        dataSocket.on("data", (text) => SessionManager.appendLog(sessionId, text));
         dataSocket.on("close", () => {
             logger.info("SSH data connection closed", { sessionId });
             if (!SessionManager.get(sessionId)?._removing) {
@@ -379,12 +378,13 @@ const createTelnetConnectionForSession = async (sessionId, entry, organizationId
     if (!ip) throw new Error("Missing host configuration");
 
     const dataSocket = await openEngineSession(
-        sessionId, SessionType.Telnet, ip, port, {}, entry.config?.engineId
+        sessionId, SessionType.Telnet, ip, port, {}, [], entry.config?.engineId
     );
 
     await SessionManager.initRecording(sessionId, organizationId);
 
-    dataSocket.on("data", (data) => SessionManager.appendLog(sessionId, data.toString()));
+    dataSocket.setEncoding("utf8");
+    dataSocket.on("data", (text) => SessionManager.appendLog(sessionId, text));
     dataSocket.on("close", () => {
         logger.info("Telnet data connection closed", { sessionId });
         if (!SessionManager.get(sessionId)?._removing) {
@@ -445,8 +445,8 @@ const createPveLxcConnectionForSession = async (sessionId, entry, organizationId
         if (!dataSocket.destroyed) dataSocket.write("2");
     }, 30000);
 
-    dataSocket.on("data", (data) => {
-        const text = data.toString();
+    dataSocket.setEncoding("utf8");
+    dataSocket.on("data", (text) => {
         if (text !== "OK") SessionManager.appendLog(sessionId, text);
     });
 
@@ -476,76 +476,12 @@ const createPveLxcConnectionForSession = async (sessionId, entry, organizationId
     return { success: true };
 }
 
-const prepareWebSession = async (sessionId, entry, identity, organizationId, accountId) => {
-    const session = requireSession(sessionId);
-    requireEngine();
-
-    const credentials = await resolveCredentials(identity);
-    const { host, port } = getHostPort(entry);
-    const jumpHosts = await resolveJumpHosts(entry, accountId);
-    const trust = await resolveTrust(entry, hostTrust.KIND.SSH, host, port, jumpHosts);
-    const params = { ...buildSSHParams(identity, credentials), ...trust.params };
-
-    const { dataSocket, result } = await openEngineSessionWithResult(
-        sessionId, SessionType.Web, host, port, params, jumpHosts, entry.config?.engineId
-    );
-
-    let vncPort = null;
-    try {
-        vncPort = JSON.parse(result?.metadata || "{}").vncPort;
-    } catch {
-        vncPort = null;
-    }
-
-    if (!vncPort) {
-        dataSocket.destroy();
-        throw new Error("Engine did not report a browser display port");
-    }
-
-    const recordingEnabled = await isRecordingEnabled(organizationId);
-    if (recordingEnabled && session.auditLogId) {
-        controlPlane.registerRecordingSession(sessionId, session.auditLogId);
-    }
-
-    const masterClient = new GuacdClient({
-        sessionId,
-        connectionSettings: {
-            connection: { type: "vnc", width: 1280, height: 720, dpi: 96, ...buildWebParams(vncPort) },
-            enableAudio: false,
-        },
-        recordingEnabled,
-        auditLogId: session.auditLogId,
-        existingSocket: dataSocket,
-    });
-
-    await new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error("Master handshake timeout")), 15000);
-        masterClient.onReadyCallback = (connectionId) => { clearTimeout(timeout); resolve(connectionId); };
-        masterClient.onCloseCallback = (reason) => { clearTimeout(timeout); reject(new Error("Master connection failed: " + reason)); };
-        masterClient.connect();
-    });
-
-    SessionManager.setGuacReady(sessionId);
-
-    SessionManager.setConnection(sessionId, {
-        guacdClient: masterClient,
-        dataSocket,
-        type: "guac",
-        auditLogId: session.auditLogId,
-    });
-
-    logger.info("Web session prepared", { sessionId, sshHost: host, sshPort: port, vncPort });
-    return { success: true };
-}
-
 const integrationPort = async (entry) => {
     const integration = entry.integrationId ? await Integration.findByPk(entry.integrationId) : null;
     return Number(integration?.config?.port) || 8006;
 };
 
-const prepareGuacamoleSession = async (sessionId, entry, identity, organizationId, accountId) => {
-    const session = requireSession(sessionId);
-    requireEngine();
+const resolveDisplayTarget = async (session, entry, identity, accountId) => {
     const protocol = entry.type === "server" ? entry.config?.protocol : entry.type;
     const cfg = entry.config || {};
 
@@ -555,15 +491,16 @@ const prepareGuacamoleSession = async (sessionId, entry, identity, organizationI
     } else if (protocol === "rdp") {
         params = await buildRdpParams(cfg, identity, session.automated ? null : session.accountId);
         params.dpi = String(session.configuration.displayDpi || 96);
+        if (!session.automated && cfg.enableAudio !== false) params["enable-audio"] = "true";
     } else if (protocol === "vnc") {
         params = await buildVncParams(cfg, identity);
     } else if (protocol === "demo") {
-        params = await buildDemoParams();
+        params = {};
     } else {
         throw new Error(`Unsupported protocol: ${protocol}`);
     }
 
-    const { sessionType, defaultPort } = GUAC_PROTOCOLS[protocol] ?? GUAC_PROTOCOLS.vnc;
+    const { sessionType, defaultPort } = DISPLAY_PROTOCOLS[protocol];
     const host = params.hostname || cfg.ip || "";
     const port = Number.parseInt(params.port || cfg.port || defaultPort, 10);
     const jumpHosts = await resolveJumpHosts(entry, accountId);
@@ -581,49 +518,57 @@ const prepareGuacamoleSession = async (sessionId, entry, identity, organizationI
         } else if (trust.certificates.length) params["trusted-certs"] = trust.certificates.join("");
     }
 
-    const dataSocket = await openEngineSession(
-        sessionId, sessionType, host, port, { ...params, ...trust?.params }, jumpHosts, entry.config?.engineId
-    );
+    return { protocol, sessionType, host, port, engineParams: { ...params, ...trust?.params }, jumpHosts };
+};
 
-    const recordingEnabled = await isRecordingEnabled(organizationId);
+const prepareStreamSession = async (sessionId, entry, identity, accountId, type) => {
+    const session = requireSession(sessionId);
+    requireEngine();
 
-    if (recordingEnabled && session.auditLogId) {
-        controlPlane.registerRecordingSession(sessionId, session.auditLogId);
+    let target;
+    if (type === "web") {
+        const credentials = await resolveCredentials(identity);
+        const { host, port } = getHostPort(entry);
+        const jumpHosts = await resolveJumpHosts(entry, accountId);
+        const trust = await resolveTrust(entry, hostTrust.KIND.SSH, host, port, jumpHosts);
+        target = {
+            protocol: "web", sessionType: SessionType.Web, host, port, jumpHosts,
+            engineParams: { ...buildSSHParams(identity, credentials), ...trust.params },
+        };
+    } else {
+        target = await resolveDisplayTarget(session, entry, identity, accountId);
+        if (target.protocol === "demo" || target.protocol === "rdp") {
+            target.engineParams.width = Number.parseInt(session.configuration.displayWidth, 10) || 1280;
+            target.engineParams.height = Number.parseInt(session.configuration.displayHeight, 10) || 720;
+        }
     }
 
-    const width = Number.parseInt(session.configuration.displayWidth, 10) || 1024;
-    const height = Number.parseInt(session.configuration.displayHeight, 10) || 768;
+    if (session.auditLogId && await isRecordingEnabled(entry.organizationId)) {
+        controlPlane.registerRecordingSession(sessionId, session.auditLogId);
+        target.engineParams.recording = "true";
+    }
 
-    const masterClient = new GuacdClient({
-        sessionId,
-        connectionSettings: {
-            connection: { type: protocol, width, height, dpi: session.configuration.displayDpi || 96, ...params },
-            enableAudio: !session.automated && entry.config?.enableAudio !== false,
-        },
-        recordingEnabled,
-        auditLogId: session.auditLogId,
-        existingSocket: dataSocket,
-    });
+    await controlPlane.openSession(sessionId, target.sessionType, target.host, target.port, target.engineParams,
+        target.jumpHosts, entry.config?.engineId || null);
 
-    await new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error("Master handshake timeout")), 15000);
-        masterClient.onReadyCallback = (connectionId) => { clearTimeout(timeout); resolve(connectionId); };
-        masterClient.onCloseCallback = (reason) => { clearTimeout(timeout); reject(new Error(`Master connection failed: ${reason}`)); };
-        masterClient.connect();
-    });
+    if (!SessionManager.get(sessionId)) {
+        controlPlane.closeSession(sessionId);
+        return { success: false };
+    }
 
-    SessionManager.setGuacReady(sessionId);
+    SessionManager.setConnection(sessionId, { type: "stream", auditLogId: session.auditLogId });
+    SessionManager.setDisplayReady(sessionId);
 
-    SessionManager.setConnection(sessionId, {
-        guacdClient: masterClient,
-        dataSocket,
-        type: "guac",
-        auditLogId: session.auditLogId,
-    });
-
-    logger.info("Guacamole session prepared", { sessionId, protocol, target: host, port });
+    logger.info("Stream session prepared", { sessionId, protocol: target.protocol, target: target.host, port: target.port });
     return { success: true };
-}
+};
+
+const STREAM_CLOSED_NORMALLY = "session ended";
+
+controlPlane.on("sessionClosed", ({ sessionId, reason }) => {
+    if (SessionManager.getConnection(sessionId)?.type !== "stream" || SessionManager.get(sessionId)?._removing) return;
+    SessionManager.onMasterConnectionClosed(sessionId, reason === STREAM_CLOSED_NORMALLY ? "closed" : `error: ${reason}`);
+});
 
 const handleUntrustedPeer = async (sessionId, peer) => {
     const session = SessionManager.get(sessionId);

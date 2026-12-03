@@ -1,0 +1,162 @@
+@use "@/common/styles/colors"
+
+.stream-stats
+  --stats-video: #6F8CFF
+  --stats-patches: #2DD4BF
+  --stats-fps: #3DD68C
+  --stats-latency: #F5A04A
+  --stats-network: #6F8CFF
+  --stats-grid: var(--border)
+  --stats-label: var(--subtext)
+
+  :root[data-theme="light"] &
+    --stats-video: #3B5BDB
+    --stats-patches: #0E9384
+    --stats-fps: #1F9D5C
+    --stats-latency: #D46B08
+    --stats-network: #3B5BDB
+
+  position: absolute
+  top: 0.75rem
+  right: 0.75rem
+  z-index: 6
+  display: flex
+  flex-direction: column
+  gap: 0.7rem
+  width: 20rem
+  max-width: calc(100% - 1.5rem)
+  padding: 0.75rem 0.85rem 0.7rem
+  border: 1px solid colors.$border
+  border-radius: 0.75rem
+  background: colors.$lighter-background
+  box-shadow: colors.$shadow-lg
+  color: colors.$white
+  font-size: 0.75rem
+  font-variant-numeric: tabular-nums
+  cursor: default
+  user-select: none
+  animation: stream-stats-in 0.18s ease-out
+
+@keyframes stream-stats-in
+  from
+    opacity: 0
+    transform: translateY(-4px)
+
+.stream-stats__close
+  position: absolute
+  top: -0.55rem
+  right: -0.55rem
+  display: flex
+  align-items: center
+  justify-content: center
+  width: 1.35rem
+  height: 1.35rem
+  padding: 0
+  border: 1px solid colors.$gray
+  border-radius: 50%
+  background: colors.$gray-full
+  color: colors.$subtext
+  cursor: pointer
+  opacity: 0
+  transform: scale(0.85)
+  transition: opacity 0.12s ease-out, transform 0.12s ease-out, background-color 0.1s ease-out
+
+  svg
+    width: 0.8rem
+    height: 0.8rem
+
+  .stream-stats:hover &, &:focus-visible
+    opacity: 1
+    transform: scale(1)
+
+  &:hover
+    color: colors.$white
+
+.stream-stats__mode
+  font-weight: 600
+
+  &.video
+    color: var(--stats-video)
+
+  &.patches
+    color: var(--stats-patches)
+
+.stream-stats__metrics
+  display: grid
+  grid-template-columns: repeat(4, minmax(0, 1fr))
+  gap: 0.35rem
+
+.stream-stats__metric
+  display: flex
+  flex-direction: column
+  gap: 0.15rem
+  min-width: 0
+  padding: 0.4rem 0.45rem
+  border-radius: 0.5rem
+  background: colors.$dark-gray
+
+.stream-stats__metric-label
+  overflow: hidden
+  color: var(--stats-label)
+  font-size: 0.62rem
+  text-overflow: ellipsis
+  white-space: nowrap
+
+.stream-stats__metric-value
+  display: flex
+  align-items: baseline
+  gap: 0.2rem
+  font-size: 0.95rem
+  font-weight: 600
+  white-space: nowrap
+
+  small
+    color: var(--stats-label)
+    font-size: 0.6rem
+    font-weight: 500
+
+.stream-stats__chart
+  display: flex
+  flex-direction: column
+  gap: 0.25rem
+
+  canvas
+    display: block
+    width: 100%
+    font-size: 0.625rem
+    font-weight: 500
+
+.stream-stats__chart-head
+  display: flex
+  align-items: center
+  justify-content: space-between
+  color: var(--stats-label)
+  font-size: 0.65rem
+  font-weight: 500
+  text-transform: uppercase
+  letter-spacing: 0.06em
+
+.stream-stats__legend
+  display: flex
+  gap: 0.6rem
+  text-transform: none
+  letter-spacing: 0
+
+  span
+    display: flex
+    align-items: center
+    gap: 0.3rem
+
+  i
+    width: 0.5rem
+    height: 0.5rem
+    border-radius: 2px
+
+.stream-stats__footer
+  display: flex
+  flex-wrap: wrap
+  gap: 0.25rem 0.75rem
+  padding-top: 0.55rem
+  border-top: 1px solid colors.$border
+  color: var(--stats-label)
+  font-size: 0.66rem

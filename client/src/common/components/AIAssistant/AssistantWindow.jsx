@@ -11,6 +11,7 @@ import Button from "@/common/components/Button";
 import FloatingWindow from "@/common/components/FloatingWindow";
 import { useContextMenu } from "@/common/components/ContextMenu";
 import { getWebSocketUrl } from "@/common/utils/ConnectionUtil.js";
+import { openSocket } from "@/common/utils/socket.js";
 import EntryIcon from "@/common/components/EntryIcon.jsx";
 import MessageContent from "./components/MessageContent";
 import UserMessage from "./components/UserMessage";
@@ -129,7 +130,7 @@ const AssistantWindow = () => {
         const conversationId = newId();
 
         const connect = () => {
-            const ws = new WebSocket(getWebSocketUrl("/api/ws/ai", { sessionToken, conversationId }));
+            const ws = openSocket(getWebSocketUrl("/api/ws/ai", { sessionToken, conversationId }));
             wsRef.current = ws;
 
             ws.onmessage = (event) => {

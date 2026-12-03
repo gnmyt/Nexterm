@@ -11,7 +11,8 @@ enum MessageType : byte {
     SessionClose = 12,
     SessionClosed = 13,
     SessionResize = 14,
-    SessionJoin = 15,
+    ViewerAttach = 16,
+    SessionActivity = 17,
 
     ConnectionReady = 20,
     ConnectionData = 21,
@@ -29,6 +30,10 @@ enum MessageType : byte {
     HttpFetchResult = 51,
 
     RecordingUpload = 60,
+
+    DisplayCapture = 70,
+    DisplayCaptureResult = 71,
+    InjectInput = 72,
 }
 
 enum SessionType : byte {
@@ -131,8 +136,77 @@ table SessionResize {
     rows: uint16;
 }
 
-table SessionJoin {
+table ViewerAttach {
     session_id: string;
+    viewer_id: string;
+    can_write: bool;
+    monitor: int16 = -1;
+    is_owner: bool;
+}
+
+table ViewerActivity {
+    viewer_id: string;
+    typing: bool;
+    input: bool;
+    active: bool;
+}
+
+table SessionActivity {
+    session_id: string;
+    viewers: [ViewerActivity];
+}
+
+
+enum CaptureFormat : byte {
+    None = 0,
+    Bgra = 1,
+    WebP = 2,
+}
+
+table DisplayCapture {
+    session_id: string;
+    request_id: string;
+    monitor: ubyte;
+    pixels: bool = true;
+    cursor: bool = true;
+}
+
+table DisplayCaptureResult {
+    request_id: string;
+    error: string;
+    format: CaptureFormat;
+    width: uint16;
+    height: uint16;
+    data: [ubyte];
+    idle_ms: uint32;
+    cursor_visible: bool;
+    clipboard: string;
+}
+
+enum InputKind : byte {
+    Key = 0,
+    Pointer = 1,
+    Button = 2,
+}
+
+table InputEvent {
+    kind: InputKind;
+    keysym: uint32;
+    pressed: bool;
+    x: int32;
+    y: int32;
+    button: ubyte;
+    wheel_x: int16;
+    wheel_y: int16;
+}
+
+table InjectInput {
+    session_id: string;
+    monitor: ubyte;
+    events: [InputEvent];
+    clipboard: string;
+    resize_width: uint16;
+    resize_height: uint16;
 }
 
 table ExecCommand {
@@ -236,7 +310,6 @@ table HttpFetch {
     headers: [HttpHeader];
     body: string;
     timeout_ms: uint32;
-    insecure: bool (deprecated);
     trust_mode: string;
     trust_pins: string;
     trust_ca: bool;
@@ -270,7 +343,6 @@ table Envelope {
     session_close: SessionClose;
     session_closed: SessionClosed;
     session_resize: SessionResize;
-    session_join: SessionJoin;
     connection_ready: ConnectionReady;
     connection_data: ConnectionData;
     connection_error: ConnectionError;
@@ -283,6 +355,11 @@ table Envelope {
     http_fetch: HttpFetch;
     http_fetch_result: HttpFetchResult;
     recording_upload: RecordingUpload;
+    viewer_attach: ViewerAttach;
+    session_activity: SessionActivity;
+    display_capture: DisplayCapture;
+    display_capture_result: DisplayCaptureResult;
+    inject_input: InjectInput;
 }
 
 root_type Envelope;

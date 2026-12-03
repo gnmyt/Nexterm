@@ -67,7 +67,7 @@ app.patch("/organizations/:id/settings", route({
 
 app.get("/:auditLogId/recording", route({
     summary: "Download session recording",
-    description: "Downloads a session recording file for the specified audit log entry. Recordings are returned as gzip-compressed files in either Guacamole (.guac) or Asciicast (.cast) format depending on the session type.",
+    description: "Downloads a session recording file for the specified audit log entry. Recordings are returned as gzip-compressed files: the stream recording format (.nxrec) for display sessions, Asciicast (.cast) for terminals.",
     produces: "application/octet-stream",
 }), async (req, res) => {
     try {

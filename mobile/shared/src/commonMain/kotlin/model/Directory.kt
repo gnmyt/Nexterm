@@ -1,7 +1,6 @@
 package dev.gnm.nexterm.model
 
 import dev.gnm.nexterm.util.Flag
-import dev.gnm.nexterm.util.Formatters
 import dev.gnm.nexterm.util.NextermJson
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -90,5 +89,3 @@ data class LiveSession(
 }
 
 internal fun parseTimestamp(iso: String?): Long? = iso?.let { runCatching { Instant.parse(it).toEpochMilliseconds() }.getOrNull() }
-
-internal fun relativeTimestamp(iso: String?): String = Formatters.relativeTime(parseTimestamp(iso))

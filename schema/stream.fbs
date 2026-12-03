@@ -1,0 +1,193 @@
+namespace Nexterm.Stream;
+
+enum Codec : ubyte {
+    H264 = 0,
+}
+
+enum EventKind : ubyte {
+    Error = 0,
+    Closed = 1,
+    Info = 2,
+}
+
+table Hello {
+    width: uint16;
+    height: uint16;
+    scale: uint16 = 100;
+    audio: bool = false;
+    drive: bool = false;
+    patch: bool = false;
+}
+
+table Key {
+    keysym: uint32;
+    scancode: uint16;
+    pressed: bool;
+    time: uint32;
+}
+
+table Button {
+    monitor: ubyte;
+    button: ubyte;
+    pressed: bool;
+    x: uint16;
+    y: uint16;
+    time: uint32;
+}
+
+table Resize {
+    monitor: ubyte;
+    width: uint16;
+    height: uint16;
+    scale: uint16 = 100;
+}
+
+table ClockSync {
+    client_time: double;
+}
+
+table KeyframeRequest {
+    monitor: ubyte;
+}
+
+table BrowserCommand {
+    command: string;
+}
+
+table Visibility {
+    visible: bool = true;
+}
+
+table SelectMonitor {
+    monitor: ubyte;
+}
+
+enum DriveOp : ubyte {
+    Open = 0,
+    Read = 1,
+    Write = 2,
+    Close = 3,
+    Stat = 4,
+    ReadDir = 5,
+    Unlink = 6,
+    Rename = 7,
+    Truncate = 8,
+}
+
+table DriveEntry {
+    name: string;
+    size: uint64;
+    attributes: uint32;
+    ctime: uint64;
+    mtime: uint64;
+    atime: uint64;
+}
+
+table DriveRequest {
+    id: uint32;
+    op: DriveOp;
+    path: string;
+    handle: uint32;
+    offset: uint64;
+    length: uint32;
+    flags: uint32;
+    disposition: string;
+    directory: bool;
+    data: [ubyte];
+}
+
+table DriveResponse {
+    id: uint32;
+    status: ubyte;
+    handle: uint32;
+    entry: DriveEntry;
+    data: [ubyte];
+    written: uint32;
+    entries: [DriveEntry];
+}
+
+table Clipboard {
+    mime: string;
+    data: [ubyte];
+}
+
+union ClientPayload {
+    Hello,
+    Key,
+    Button,
+    Resize,
+    ClockSync,
+    KeyframeRequest,
+    BrowserCommand,
+    Visibility,
+    Clipboard,
+    SelectMonitor,
+    DriveResponse,
+}
+
+table ClientMessage {
+    payload: ClientPayload;
+}
+
+table VideoConfig {
+    monitor: ubyte;
+    codec: Codec;
+    codec_string: string;
+    width: uint16;
+    height: uint16;
+    encoder: string;
+}
+
+table CursorShape {
+    width: uint16;
+    height: uint16;
+    hot_x: uint16;
+    hot_y: uint16;
+    rgba: [ubyte];
+}
+
+table ViewerState {
+    can_write: bool;
+    active: bool;
+    viewers: uint16;
+}
+
+table ClockSyncReply {
+    client_time: double;
+    engine_time: double;
+}
+
+table StreamEvent {
+    kind: EventKind;
+    code: uint16;
+    message: string;
+}
+
+table BrowserEvent {
+    json: string;
+}
+
+table ClipboardAck {
+}
+
+table Monitors {
+    count: ubyte;
+    max: ubyte;
+}
+
+union ServerPayload {
+    VideoConfig,
+    CursorShape,
+    ViewerState,
+    ClockSyncReply,
+    StreamEvent,
+    BrowserEvent,
+    Clipboard,
+    ClipboardAck,
+    Monitors,
+    DriveRequest,
+}
+
+table ServerMessage {
+    payload: ServerPayload;
+}

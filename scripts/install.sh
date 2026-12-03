@@ -384,6 +384,7 @@ services:
     network_mode: host
     volumes:
       - ./config.yaml:/etc/nexterm/config.yaml
+      - ./data:/var/lib/nexterm
 EOF
 }
 

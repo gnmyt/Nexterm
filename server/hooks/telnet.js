@@ -4,6 +4,7 @@ const { parseResizeMessage } = require("../utils/sshEventHandlers");
 const { translateKeys } = require("../utils/keyTranslation");
 const controlPlane = require("../lib/controlPlane/ControlPlaneServer");
 const { buildParticipant, createWriteGuard } = require("../utils/sessionParticipant");
+const { createBackpressuredSender } = require("../utils/backpressure");
 
 const bindHandlers = (ws, conn, sessionId, config, canWrite) => {
     const { dataSocket } = conn;
@@ -25,7 +26,7 @@ const bindHandlers = (ws, conn, sessionId, config, canWrite) => {
     };
     ws.on("message", msgHandler);
 
-    const dataHandler = (data) => ws.readyState === ws.OPEN && ws.send(data.toString());
+    const dataHandler = createBackpressuredSender(ws, dataSocket);
     dataSocket.on("data", dataHandler);
 
     return { msgHandler, dataHandler };

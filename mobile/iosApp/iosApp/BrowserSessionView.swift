@@ -16,7 +16,7 @@ struct BrowserSessionView: View {
 
     var body: some View {
         let page = state.value
-        GuacamoleSessionView(session: session)
+        DisplaySessionView(session: session)
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     HStack(spacing: 4) {

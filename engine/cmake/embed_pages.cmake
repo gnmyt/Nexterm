@@ -1,6 +1,6 @@
 string(REPLACE "|" ";" SOURCES "${SOURCES}")
 
-set(generated "/* Generated from engine/webview/pages by embed_pages.cmake. Do not edit. */\n")
+set(generated "/* Generated from engine/helpers/webview/pages by embed_pages.cmake. Do not edit. */\n")
 string(APPEND generated "#pragma once\n")
 
 foreach(source IN LISTS SOURCES)

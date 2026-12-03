@@ -73,7 +73,7 @@ class ScriptLayer {
         }
     }
 
-    onData(data) { this.processOutput(data.toString()); }
+    onData(text) { this.processOutput(text); }
 
     processOutput(output) {
         const sudo = checkSudoPrompt(output);

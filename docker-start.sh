@@ -2,8 +2,6 @@
 
 set -e
 
-ENGINE_LOG_LEVEL=${LOG_LEVEL:-info}
-
 if [ -x /usr/local/bin/nexterm-engine ]; then
     LOCAL_ENGINE_TOKEN=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
     export LOCAL_ENGINE_TOKEN
@@ -11,7 +9,7 @@ if [ -x /usr/local/bin/nexterm-engine ]; then
     LOGS_DIR=/app/data/logs
     CRASH_DIR="$LOGS_DIR/crashes"
     ENGINE_LOG="$LOGS_DIR/engine.log"
-    MAX_CORES=${NEXTERM_MAX_CORES:-10}
+    MAX_CORES=10
     mkdir -p "$CRASH_DIR"
     ulimit -c unlimited 2>/dev/null || true
 
@@ -20,6 +18,8 @@ if [ -x /usr/local/bin/nexterm-engine ]; then
     SERVER_PID=$!
 
     sleep 2
+
+    export NEXTERM_OPENH264_DIR="${NEXTERM_OPENH264_DIR:-/app/data/openh264}"
 
     cat > "$CRASH_DIR/config.yaml" <<EOF
 server_host: "127.0.0.1"

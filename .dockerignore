@@ -2,6 +2,8 @@
 **/node_modules/
 engine/build/
 engine/cmake-build-debug/
+engine/build-*/
+engine/third_party/libvncserver/build/
 build/
 *.o
 *.a

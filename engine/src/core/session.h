@@ -2,6 +2,7 @@
 #define NEXTERM_SESSION_H
 
 #include <stdint.h>
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <pthread.h>
 
@@ -19,6 +20,7 @@ typedef enum {
     SESSION_TYPE_WEBSOCKET,
     SESSION_TYPE_DEMO,
     SESSION_TYPE_WEB,
+    SESSION_TYPE_UNKNOWN,
 } session_type_t;
 
 typedef enum {
@@ -37,7 +39,7 @@ typedef struct {
 typedef struct nexterm_session {
     char session_id[MAX_SESSION_ID_LEN];
     session_type_t type;
-    volatile session_state_t state;
+    _Atomic session_state_t state;
 
     char host[256];
     uint16_t port;
@@ -45,17 +47,14 @@ typedef struct nexterm_session {
     session_param_t params[MAX_PARAMS];
     int param_count;
 
-    volatile uint16_t pending_cols;
-    volatile uint16_t pending_rows;
-    volatile bool resize_pending;
-
-    char guac_connection_id[64];
+    atomic_uint_least16_t pending_cols;
+    atomic_uint_least16_t pending_rows;
+    atomic_bool resize_pending;
 
     int data_fd;
-    int join_pipe[2];
 
-    void* guac_client;
     void* web_ctx;
+    void* stream_ctx;
 
     void* ssh_session;
     void* ssh_channel;
@@ -73,6 +72,10 @@ typedef struct {
     pthread_mutex_t mutex;
 } nexterm_session_manager_t;
 
+static inline bool nexterm_session_advance(nexterm_session_t* session, session_state_t from, const session_state_t to) {
+    return atomic_compare_exchange_strong(&session->state, &from, to);
+}
+
 void nexterm_sm_init(nexterm_session_manager_t* sm);
 
 nexterm_session_t* nexterm_sm_create(nexterm_session_manager_t* sm,
@@ -80,9 +83,6 @@ nexterm_session_t* nexterm_sm_create(nexterm_session_manager_t* sm,
                                      session_type_t type,
                                      const char* host,
                                      uint16_t port);
-
-nexterm_session_t* nexterm_sm_find(nexterm_session_manager_t* sm,
-                                   const char* session_id);
 
 void nexterm_sm_lock(nexterm_session_manager_t* sm);
 void nexterm_sm_unlock(nexterm_session_manager_t* sm);

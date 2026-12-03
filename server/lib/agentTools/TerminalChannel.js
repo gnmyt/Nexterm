@@ -1,4 +1,3 @@
-const { StringDecoder } = require("node:string_decoder");
 const crypto = require("node:crypto");
 
 const MAX_BUFFER = 512 * 1024;
@@ -49,13 +48,10 @@ class TerminalChannel {
         this.cursor = 0;
         this.dropped = 0;
         this.closed = false;
-        this.decoder = new StringDecoder("utf8");
         this.listeners = new Set();
         this.runLock = Promise.resolve();
 
-        this.onData = (chunk) => {
-            const text = this.decoder.write(chunk);
-            if (!text) return;
+        this.onData = (text) => {
             if (this.protocol === "pve-lxc" && text === PVE_KEEPALIVE_RESPONSE) return;
             this.append(text);
         };

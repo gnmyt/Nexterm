@@ -136,8 +136,8 @@ const createToolContext = ({
             }
             const conn = SessionManager.getConnection(sessionId);
             if (conn) {
-                if (conn.type === "guac" && !session.guacReady) {
-                    await SessionManager.waitForGuacReady(sessionId, Math.max(1000, timeoutMs - (Date.now() - start)));
+                if (conn.type === "stream" && !session.displayReady) {
+                    await SessionManager.waitForDisplayReady(sessionId, Math.max(1000, timeoutMs - (Date.now() - start)));
                 }
                 return conn;
             }

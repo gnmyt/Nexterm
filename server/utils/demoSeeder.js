@@ -44,7 +44,7 @@ const DEFAULT_CONFIG = {
     }],
 };
 
-const PROTOCOL_RENDERERS = { ssh: "terminal", telnet: "terminal", rdp: "guac", vnc: "guac", demo: "guac", sftp: "sftp" };
+const PROTOCOL_RENDERERS = { ssh: "terminal", telnet: "terminal", rdp: "display", vnc: "display", demo: "display", sftp: "sftp" };
 const DEFAULT_PORTS = { ssh: 22, telnet: 23, rdp: 3389, vnc: 5900, sftp: 22 };
 
 const loadDemoConfig = () => {

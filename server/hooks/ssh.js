@@ -5,6 +5,7 @@ const { translateKeys } = require("../utils/keyTranslation");
 const controlPlane = require("../lib/controlPlane/ControlPlaneServer");
 const { SCRIPT_MAGIC } = require("../lib/ScriptLayer");
 const { buildParticipant, createWriteGuard } = require("../utils/sessionParticipant");
+const { createBackpressuredSender } = require("../utils/backpressure");
 
 const bindHandlers = (ws, conn, sessionId, config, canWrite) => {
     const { dataSocket, scriptLayer } = conn;
@@ -29,9 +30,10 @@ const bindHandlers = (ws, conn, sessionId, config, canWrite) => {
     };
     ws.on("message", msgHandler);
 
+    const send = createBackpressuredSender(ws, dataSocket);
     const dataHandler = (data) => {
         if (scriptLayer?.suppressOutput) return;
-        ws.readyState === ws.OPEN && ws.send(data.toString());
+        send(data);
     };
     dataSocket.on("data", dataHandler);
 

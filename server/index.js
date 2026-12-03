@@ -63,7 +63,7 @@ app.set("trust proxy", parseTrustProxy(process.env.TRUST_PROXY));
 require("./routes")(app);
 
 app.ws("/api/ws/term", require("./routes/term"));
-app.ws("/api/ws/guac", require("./routes/guac"));
+app.ws("/api/ws/stream", require("./routes/stream"));
 app.ws("/api/ws/sftp", require("./routes/sftpWS"));
 app.ws("/api/ws/ai", require("./routes/aiWS"));
 app.ws("/api/ws/tunnel", require("./routes/tunnel"));
