@@ -1033,6 +1033,10 @@
         "pasteidentitypassword": {
           "title": "Coller le mot de passe de l'identité",
           "description": "Colle le mot de passe de l'identité de la connexion SSH actuelle."
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
         }
       },
       "recorder": {
@@ -1925,7 +1929,6 @@
         "display": {
           "title": "Paramètres d'affichage",
           "description": "Configurer la profondeur de couleur, le comportement de redimensionnement et la mise à l'échelle de l'écran distant",
-          "colorDepth": "Profondeur couleur",
           "resizeMethod": "Méthode de redimensionnement",
           "displayScale": "Échelle d'affichage",
           "displayScaleAuto": "Automatique (adapter à cet appareil)",
@@ -2253,14 +2256,34 @@
       "address": "Adresse",
       "addressPlaceholder": "Saisis une adresse"
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms",
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "Glisse-dépose les fichiers que tu veux transférer sur le serveur distant",
       "toast": {
         "uploadedSingle": "J'ai mis en ligne «{{name}}» sur le disque distant",
         "uploadedMultiple": "J'ai transféré les fichiers « {{count}} » sur le disque distant",
         "uploadFailed": "{{count}} Le téléchargement du ou des fichiers a échoué",
-        "uploadPartial": "{{failed}} Le(s) fichier(s) n'a(ont) pas pu être téléchargé(s), {{succeeded}} a réussi",
-        "downloaded": "J'ai téléchargé «{{name}}» depuis un serveur distant"
+        "uploadPartial": "{{failed}} Le(s) fichier(s) n'a(ont) pas pu être téléchargé(s), {{succeeded}} a réussi"
       }
     },
     "automatedSession": {
