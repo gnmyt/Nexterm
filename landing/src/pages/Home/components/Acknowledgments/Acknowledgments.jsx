@@ -17,7 +17,7 @@ export const Acknowledgments = () => {
                     <a href="https://guacamole.apache.org/" target="_blank" rel="noopener noreferrer">
                         Apache Guacamole
                     </a>
-                    project, whose clientless remote desktop gateway powers our core connectivity,
+                    project, whose RDP and VNC work our remote desktop sessions build on,
                     and all the amazing
                     <a href="https://github.com/gnmyt/Nexterm/graphs/contributors" target="_blank" rel="noopener noreferrer">
                         Nexterm contributors

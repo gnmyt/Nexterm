@@ -8,8 +8,13 @@
   --safe-area-top: env(safe-area-inset-top, 0px)
   --ui-scale: 1
   font-size: calc(16px * var(--ui-scale))
+  --tab-bar-height: 3.175rem
+
+  @media (max-width: breakpoints.$tablet)
+    --tab-bar-height: 3.875rem
 
   @media (max-width: breakpoints.$mobile)
+    --tab-bar-height: 3.125rem
     --mobile-nav-height: calc(3.5rem + env(safe-area-inset-bottom, 0px))
     --content-height: calc(100vh - var(--safe-area-top))
 
@@ -96,7 +101,7 @@ body.tauri-mode
 
 
 .sidebar
-  width: calc(5rem + 2px)
+  width: 4.5rem
   flex-shrink: 0
 
 .main-content
@@ -126,12 +131,22 @@ body.tauri-mode
         transition: none
         box-shadow: none
 
+*
+  scrollbar-width: thin
+  scrollbar-color: colors.$gray transparent
+
 ::-webkit-scrollbar
-  width: 13px
+  width: 10px
+  height: 10px
+
+::-webkit-scrollbar-track
+  background: transparent
 
 ::-webkit-scrollbar-thumb
-  background: colors.$lighter-background
+  background: colors.$gray
   border-radius: 10px
+  border: 2px solid transparent
+  background-clip: padding-box
 
 ::-webkit-scrollbar-thumb:hover
-  filter: brightness(1.2)
+  background-color: colors.$subtext

@@ -4,7 +4,85 @@ updates:
     directory: '/'
     schedule:
       interval: 'daily'
+    groups:
+      ai-sdk:
+        patterns: ['ai', '@ai-sdk/*']
+      vitepress:
+        patterns: ['vitepress', 'vitepress-*']
+    ignore:
+      - dependency-name: 'flatbuffers'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@napi-rs/canvas*'
   - package-ecosystem: 'npm'
     directory: '/client'
     schedule:
       interval: 'daily'
+    groups:
+      tauri:
+        patterns: ['@tauri-apps/*']
+      react:
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
+      xterm:
+        patterns: ['@xterm/*']
+      monaco:
+        patterns: ['monaco-editor', '@monaco-editor/*']
+      react-dnd:
+        patterns: ['react-dnd', 'react-dnd-*']
+      i18next:
+        patterns: ['i18next', 'i18next-*', 'react-i18next']
+      chartjs:
+        patterns: ['chart.js', 'react-chartjs-2']
+      vite:
+        patterns: ['vite', '@vitejs/*']
+      eslint:
+        patterns: ['eslint', 'eslint-*', '@eslint/*', 'globals']
+  - package-ecosystem: 'npm'
+    directory: '/connector'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+    groups:
+      tauri:
+        patterns: ['@tauri-apps/*']
+  - package-ecosystem: 'cargo'
+    directory: '/connector/src-tauri'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+    groups:
+      tauri:
+        patterns: ['tauri', 'tauri-*']
+  - package-ecosystem: 'npm'
+    directory: '/landing'
+    schedule:
+      interval: 'weekly'
+    groups:
+      react:
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
+      fontawesome:
+        patterns: ['@fortawesome/*']
+      vite:
+        patterns: ['vite', '@vitejs/*']
+      eslint:
+        patterns: ['eslint', 'eslint-*']
+  - package-ecosystem: 'cargo'
+    directory: '/cli'
+    schedule:
+      interval: 'weekly'
+  - package-ecosystem: 'gradle'
+    directory: '/mobile'
+    schedule:
+      interval: 'weekly'
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+  - package-ecosystem: 'docker'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    ignore:
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'alpine'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']

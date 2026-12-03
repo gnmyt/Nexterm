@@ -1,22 +1,33 @@
 import "./styles.sass";
 import ServerTabs from "./components/ServerTabs";
 import SessionDropZone from "./components/SessionDropZone";
-import { useState, useRef, useCallback, useEffect, useMemo } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { useDragLayer } from "react-dnd";
 import { collectLeaves, computeGeometry, findNodeById } from "./utils/layoutTree.js";
-import GuacamoleRenderer from "@/pages/Servers/components/ViewContainer/renderer/GuacamoleRenderer.jsx";
-import BrowserRenderer from "@/pages/Servers/components/ViewContainer/renderer/BrowserRenderer.jsx";
-import XtermRenderer from "@/pages/Servers/components/ViewContainer/renderer/XtermRenderer.jsx";
-import FileRenderer from "@/pages/Servers/components/ViewContainer/renderer/FileRenderer";
-import ScriptRenderer from "@/pages/Servers/components/ViewContainer/renderer/ScriptRenderer";
-import NotesRenderer from "@/pages/Servers/components/ViewContainer/renderer/NotesRenderer";
+import StreamRenderer from "@/pages/Servers/components/ViewContainer/renderer/StreamRenderer.jsx";
+import TrustPrompt from "@/pages/Servers/components/ViewContainer/renderer/components/TrustPrompt";
 import { useTauriWindow } from "@/common/hooks/useTauriWindow.js";
 import { useBodyClass } from "@/common/hooks/useBodyClass.js";
+
+const BrowserRenderer = lazy(() => import("@/pages/Servers/components/ViewContainer/renderer/BrowserRenderer.jsx"));
+const XtermRenderer = lazy(() => import("@/pages/Servers/components/ViewContainer/renderer/XtermRenderer.jsx"));
+const FileRenderer = lazy(() => import("@/pages/Servers/components/ViewContainer/renderer/FileRenderer"));
+const ScriptRenderer = lazy(() => import("@/pages/Servers/components/ViewContainer/renderer/ScriptRenderer"));
+const NotesRenderer = lazy(() => import("@/pages/Servers/components/ViewContainer/renderer/NotesRenderer"));
 
 const SASH_SIZE = 4;
 const MIN_PANE_SIZE = 96;
 const FULL_SIZE_STYLE = { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" };
+
+const typeOnDisplay = (display, command) => {
+    const press = (keysym, delay) => setTimeout(() => {
+        display.sendKey(1, keysym);
+        setTimeout(() => display.sendKey(0, keysym), 10);
+    }, delay);
+    for (let i = 0; i < command.length; i++) press(command.charCodeAt(i), i * 20);
+    press(0xff0d, command.length * 20);
+};
 
 export const ViewContainer = ({
                                   activeSessions,
@@ -42,7 +53,7 @@ export const ViewContainer = ({
     const layoutMode = tree ? "split" : "single";
     const sessionRefs = useRef({});
     const terminalRefs = useRef({});
-    const guacamoleRefs = useRef({});
+    const displayRefs = useRef({});
     const scriptStateRefs = useRef({});
     const tabOrderRef = useRef([]);
     const [broadcastMode, setBroadcastMode] = useState(false);
@@ -102,12 +113,14 @@ export const ViewContainer = ({
 
     const activeControls = sessionControls[activeSessionId] || null;
 
+    const getSessionElement = useCallback((sessionId) => sessionRefs.current[sessionId] || null, []);
+
     const registerTerminalRef = useCallback((sessionId, refs) => {
         refs ? terminalRefs.current[sessionId] = refs : delete terminalRefs.current[sessionId];
     }, []);
 
-    const registerGuacamoleRef = useCallback((sessionId, refs) => {
-        refs ? guacamoleRefs.current[sessionId] = refs : delete guacamoleRefs.current[sessionId];
+    const registerDisplayRef = useCallback((sessionId, refs) => {
+        refs ? displayRefs.current[sessionId] = refs : delete displayRefs.current[sessionId];
     }, []);
 
     const registerSessionControls = useCallback((sessionId, controls) => {
@@ -164,23 +177,7 @@ export const ViewContainer = ({
                 }
             });
 
-            Object.entries(guacamoleRefs.current).forEach(([, { client }]) => {
-                if (client) {
-                    for (let i = 0; i < command.length; i++) {
-                        const char = command.charCodeAt(i);
-                        setTimeout(() => {
-                            client.sendKeyEvent(1, char);
-                            setTimeout(() => client.sendKeyEvent(0, char), 10);
-                        }, i * 20);
-                    }
-                    if (commandWithNewline.endsWith("\n")) {
-                        setTimeout(() => {
-                            client.sendKeyEvent(1, 0xff0d);
-                            setTimeout(() => client.sendKeyEvent(0, 0xff0d), 10);
-                        }, command.length * 20);
-                    }
-                }
-            });
+            Object.values(displayRefs.current).forEach((display) => typeOnDisplay(display, command));
         } else {
             const activeSession = activeSessions.find(s => s.id === activeSessionId);
 
@@ -192,23 +189,9 @@ export const ViewContainer = ({
                         activeTerminal.term.focus();
                     }
                 }
-            } else if (activeSession?.server.renderer === "guac") {
-                const activeGuacamole = guacamoleRefs.current[activeSessionId];
-                if (activeGuacamole && activeGuacamole.client) {
-                    for (let i = 0; i < command.length; i++) {
-                        const char = command.charCodeAt(i);
-                        setTimeout(() => {
-                            activeGuacamole.client.sendKeyEvent(1, char);
-                            setTimeout(() => activeGuacamole.client.sendKeyEvent(0, char), 10);
-                        }, i * 20);
-                    }
-                    if (commandWithNewline.endsWith("\n")) {
-                        setTimeout(() => {
-                            activeGuacamole.client.sendKeyEvent(1, 0xff0d);
-                            setTimeout(() => activeGuacamole.client.sendKeyEvent(0, 0xff0d), 10);
-                        }, command.length * 20);
-                    }
-                }
+            } else if (activeSession?.server.renderer === "display") {
+                const activeDisplay = displayRefs.current[activeSessionId];
+                if (activeDisplay) typeOnDisplay(activeDisplay, command);
             }
         }
     }, [layoutMode, activeSessionId, broadcastMode, activeSessions]);
@@ -356,6 +339,12 @@ export const ViewContainer = ({
             return <NotesRenderer key={rendererKey} session={session} />;
         }
 
+        if (session.trustChallenge) {
+            return <TrustPrompt key={`${rendererKey}-trust-${session.trustChallenge.fingerprint}`} session={session}
+                                challenge={session.trustChallenge}
+                                onClose={() => disconnectFromServer(session.id, { force: true })} />;
+        }
+
         if (session.scriptId) {
             return <ScriptRenderer
                 key={rendererKey}
@@ -372,15 +361,15 @@ export const ViewContainer = ({
         const renderer = session.type || session.server.renderer;
 
         switch (renderer) {
-            case "guac":
-                return <GuacamoleRenderer key={rendererKey} session={session} disconnectFromServer={scopedDisconnect}
+            case "display":
+                return <StreamRenderer key={rendererKey} session={session} disconnectFromServer={scopedDisconnect}
                                           reconnectSession={reconnectSession}
                                           reconnectNow={reconnectNow}
                                           markSessionConnected={scopedConnected}
                                           reconnectInfo={reconnectStates?.[session.reconnectKey]}
                                           markSessionErrored={scopedError}
                                           getSessionError={getSessionError}
-                                          registerGuacamoleRef={registerGuacamoleRef}
+                                          registerDisplayRef={registerDisplayRef}
                                           onControlsChange={(controls) => registerSessionControls(session.id, controls)}
                                           isShared={!!session.isJoined}
                                           onFullscreenToggle={toggleFullscreenMode} />;
@@ -389,7 +378,7 @@ export const ViewContainer = ({
                                         onPageInfo={(info) => updatePageInfo(session.id, info)}
                                         markSessionErrored={scopedError}
                                         getSessionError={getSessionError}
-                                        registerGuacamoleRef={registerGuacamoleRef}
+                                        registerDisplayRef={registerDisplayRef}
                                         isShared={!!session.isJoined}
                                         fullscreenEnabled={fullscreenMode}
                                         onFullscreenToggle={toggleFullscreenMode} />;
@@ -441,7 +430,7 @@ export const ViewContainer = ({
                  className={`session-renderer ${isVisible ? "visible" : "hidden"}${isActive ? " active" : ""}`}
                  onClick={() => !isActive && focusSession(session.id)}
                  style={getSessionStyle(session)}>
-                {renderRenderer(session)}
+                <Suspense fallback={null}>{renderRenderer(session)}</Suspense>
             </div>
         );
     });
@@ -485,7 +474,7 @@ export const ViewContainer = ({
                     sessionProgress={sessionProgress} sessionPageInfo={sessionPageInfo}
                     fullscreenEnabled={fullscreenMode}
                     onFullscreenToggle={toggleFullscreenMode}
-                    openNotes={openNotes}
+                    openNotes={openNotes} getSessionElement={getSessionElement}
                     hibernateSession={hibernateSession} duplicateSession={duplicateSession} />
     );
 

@@ -2,6 +2,8 @@
 **/node_modules/
 engine/build/
 engine/cmake-build-debug/
+engine/build-*/
+engine/third_party/libvncserver/build/
 build/
 *.o
 *.a
@@ -14,9 +16,7 @@ data/
 docs/.vitepress/
 
 # Mobile & connector builds
-mobile/.dart_tool/
 mobile/build/
-mobile/.flutter-plugins*
 connector/src-tauri/target/
 
 # Landing page

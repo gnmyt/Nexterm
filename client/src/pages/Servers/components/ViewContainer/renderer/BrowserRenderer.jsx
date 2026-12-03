@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import Guacamole from "guacamole-common-js";
 import Icon from "@mdi/react";
 import { mdiArrowLeft, mdiArrowRight, mdiClose, mdiRefresh } from "@mdi/js";
 import { useTranslation } from "react-i18next";
 import { textToBase64 } from "@/common/utils/base64.js";
-import GuacamoleRenderer from "./GuacamoleRenderer.jsx";
+import StreamRenderer from "./StreamRenderer.jsx";
 import "./styles/browser.sass";
 
 const CLIPBOARD_POLL_INTERVAL = 500;
-const PIPE_NAME = "nexterm-browser";
 
 const BrowserRenderer = (props) => {
     const { canControl = true, onPageInfo } = props;
@@ -61,24 +59,13 @@ const BrowserRenderer = (props) => {
 
     const handleClientReady = (client) => {
         clientRef.current = client;
-
-        client.onpipe = (stream, mimetype, name) => {
-            if (name !== PIPE_NAME) return;
-
-            const reader = new Guacamole.StringReader(stream);
-            let payload = "";
-            reader.ontext = (text) => payload += text;
-            reader.onend = () => handleEvent(payload);
-        };
+        client.callbacks.onBrowserEvent = handleEvent;
     };
 
     const sendCommand = (command) => {
         const client = clientRef.current;
         if (!client || !canControl) return;
-
-        const writer = new Guacamole.StringWriter(client.createPipeStream("application/json", PIPE_NAME));
-        writer.sendText(command);
-        writer.sendEnd();
+        client.sendBrowserCommand(command);
     };
 
     useEffect(() => {
@@ -140,7 +127,7 @@ const BrowserRenderer = (props) => {
                 </div>
             </form>
             <div className="browser-renderer__view">
-                <GuacamoleRenderer {...props} interceptPaste={false} sendScancodes={false}
+                <StreamRenderer {...props} interceptPaste={false} remoteClipboard={false} sendScancodes={false}
                                    onClientReady={handleClientReady} />
             </div>
         </div>

@@ -1,3 +1,4 @@
+#include "platform.h"
 #include "session.h"
 #include "log.h"
 
@@ -13,9 +14,9 @@ void nexterm_sm_init(nexterm_session_manager_t* sm) {
 
 nexterm_session_t* nexterm_sm_create(nexterm_session_manager_t* sm,
                                      const char* session_id,
-                                     session_type_t type,
+                                     const session_type_t type,
                                      const char* host,
-                                     uint16_t port) {
+                                     const uint16_t port) {
     pthread_mutex_lock(&sm->mutex);
 
     int free_slot = -1;
@@ -44,36 +45,16 @@ nexterm_session_t* nexterm_sm_create(nexterm_session_manager_t* sm,
     snprintf(session->host, sizeof(session->host), "%s", host);
     session->port = port;
     session->data_fd = -1;
-    session->join_pipe[0] = -1;
-    session->join_pipe[1] = -1;
-    session->guac_client = NULL;
     session->ssh_sock = -1;
     session->telnet_sock = -1;
     session->param_count = 0;
 
     sm->count++;
 
-    LOG_INFO("Session created: %s (type=%d, target=%s:%d)", session_id, type, host, port);
+    LOG_DEBUG("Session created: %s (type=%d, target=%s:%d)", session_id, type, host, port);
     pthread_mutex_unlock(&sm->mutex);
 
     return session;
-}
-
-nexterm_session_t* nexterm_sm_find(nexterm_session_manager_t* sm,
-                                   const char* session_id) {
-    pthread_mutex_lock(&sm->mutex);
-
-    for (int i = 0; i < MAX_SESSIONS; i++) {
-        if (sm->sessions[i].session_id[0] != '\0' &&
-            strcmp(sm->sessions[i].session_id, session_id) == 0) {
-            nexterm_session_t* s = &sm->sessions[i];
-            pthread_mutex_unlock(&sm->mutex);
-            return s;
-        }
-    }
-
-    pthread_mutex_unlock(&sm->mutex);
-    return NULL;
 }
 
 void nexterm_sm_lock(nexterm_session_manager_t* sm) {
@@ -101,22 +82,14 @@ static void session_cleanup_resources(nexterm_session_t* session) {
     }
 
     if (session->data_fd >= 0) {
-        close(session->data_fd);
+        nx_sock_close(session->data_fd);
         session->data_fd = -1;
-    }
-    if (session->join_pipe[0] >= 0) {
-        close(session->join_pipe[0]);
-        session->join_pipe[0] = -1;
-    }
-    if (session->join_pipe[1] >= 0) {
-        close(session->join_pipe[1]);
-        session->join_pipe[1] = -1;
     }
 }
 
 static void session_remove_locked(nexterm_session_manager_t* sm,
                                   nexterm_session_t* s) {
-    LOG_INFO("Session removed: %s", s->session_id);
+    LOG_DEBUG("Session removed: %s", s->session_id);
     session_cleanup_resources(s);
     s->resize_pending = false;
     s->session_id[0] = '\0';
@@ -140,7 +113,6 @@ void nexterm_sm_finish(nexterm_session_manager_t* sm,
 
     nexterm_session_t* s = nexterm_sm_find_locked(sm, session_id);
     if (s) {
-        s->guac_client = NULL;
         s->state = SESSION_STATE_CLOSED;
         s->thread_active = false;
         session_remove_locked(sm, s);
@@ -151,7 +123,7 @@ void nexterm_sm_finish(nexterm_session_manager_t* sm,
 
 void nexterm_sm_request_resize(nexterm_session_manager_t* sm,
                                const char* session_id,
-                               uint16_t cols, uint16_t rows) {
+                               const uint16_t cols, const uint16_t rows) {
     pthread_mutex_lock(&sm->mutex);
 
     for (int i = 0; i < MAX_SESSIONS; i++) {

@@ -11,15 +11,15 @@ static const char* const level_names[] = {
 
 #define LEVEL_COUNT (sizeof(level_names) / sizeof(level_names[0]))
 
-void nexterm_log_set_level(nexterm_log_level_t level) {
+void nexterm_log_set_level(const nexterm_log_level_t level) {
     current_level = level;
 }
 
-void nexterm_log_msg(nexterm_log_level_t level, const char* message) {
+void nexterm_log_msg(const nexterm_log_level_t level, const char* message) {
     if (level > current_level || (unsigned)level >= LEVEL_COUNT)
         return;
 
-    time_t now = time(NULL);
+    const time_t now = time(NULL);
     struct tm tm_buf;
     localtime_r(&now, &tm_buf);
 

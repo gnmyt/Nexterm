@@ -14,8 +14,40 @@ on:
         type: string
 
 jobs:
+  generate-schema:
+    name: "Generate Schema"
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Install flatc
+        run: |
+          curl -sSL -o /tmp/flatc.zip https://github.com/google/flatbuffers/releases/download/v25.12.19/Linux.flatc.binary.g++-13.zip
+          sudo unzip -o /tmp/flatc.zip -d /usr/local/bin
+          sudo chmod +x /usr/local/bin/flatc
+
+      - name: Generate stream schema
+        run: |
+          npm install -g esbuild
+          flatc --ts --ts-flat-files -o client/src/common/stream/generated schema/stream.fbs
+          esbuild client/src/common/stream/generated/nexterm/stream.ts --bundle --format=esm --outfile=client/src/common/stream/generated/stream_generated.js --allow-overwrite --external:flatbuffers
+          rm -rf client/src/common/stream/generated/nexterm
+
+      - name: Upload generated client schema
+        uses: actions/upload-artifact@v7
+        with:
+          name: connector-client-generated-schema
+          path: client/src/common/stream/generated/
+          retention-days: 1
+
   build-windows:
     name: "Windows (${{ matrix.arch }} ${{ matrix.format }})"
+    needs: generate-schema
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -39,10 +71,10 @@ jobs:
 
     steps:
       - name: Checkout project
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "26"
 
@@ -65,6 +97,12 @@ jobs:
         run: |
           npm install -g yarn
           yarn install
+
+      - name: Download generated client schema
+        uses: actions/download-artifact@v8
+        with:
+          name: connector-client-generated-schema
+          path: client/src/common/stream/generated/
 
       - name: Build client
         working-directory: client
@@ -91,9 +129,7 @@ jobs:
           echo "artifact_file=$ARTIFACT" >> $GITHUB_OUTPUT
 
       - name: Upload to Release
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: ./.github/actions/upload-release-asset
         with:
           upload_url: ${{ inputs.upload_url }}
           asset_path: ${{ steps.find_artifact.outputs.artifact_file }}
@@ -102,6 +138,7 @@ jobs:
 
   build-macos:
     name: "macOS (${{ matrix.arch }})"
+    needs: generate-schema
     runs-on: macos-latest
     strategy:
       fail-fast: false
@@ -118,10 +155,10 @@ jobs:
 
     steps:
       - name: Checkout project
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "26"
 
@@ -144,6 +181,12 @@ jobs:
           npm install -g yarn
           yarn install
 
+      - name: Download generated client schema
+        uses: actions/download-artifact@v8
+        with:
+          name: connector-client-generated-schema
+          path: client/src/common/stream/generated/
+
       - name: Build client
         working-directory: client
         run: yarn build
@@ -154,12 +197,22 @@ jobs:
           npm install -g yarn
           yarn install
 
+      - name: Write notarization key
+        env:
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: echo "$APPLE_API_PRIVATE_KEY" | base64 --decode > "$RUNNER_TEMP/notarization-key.p8"
+
       - name: Build Connector
         working-directory: connector
         run: yarn tauri build --target ${{ matrix.target }}
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_PATH: ${{ runner.temp }}/notarization-key.p8
 
       - name: Find artifact
         id: find_artifact
@@ -168,9 +221,7 @@ jobs:
           echo "artifact_file=$ARTIFACT" >> $GITHUB_OUTPUT
 
       - name: Upload to Release
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: ./.github/actions/upload-release-asset
         with:
           upload_url: ${{ inputs.upload_url }}
           asset_path: ${{ steps.find_artifact.outputs.artifact_file }}
@@ -178,28 +229,32 @@ jobs:
           asset_content_type: application/octet-stream
 
   build-linux:
-    name: "Linux (${{ matrix.format }})"
-    runs-on: ubuntu-22.04
+    name: "Linux (${{ matrix.arch }} ${{ matrix.format }})"
+    needs: generate-schema
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        arch: [x64, arm64]
+        format: [deb, rpm, AppImage]
         include:
+          - arch: x64
+            os: ubuntu-22.04
+          - arch: arm64
+            os: ubuntu-22.04-arm
           - format: deb
             artifact_path: connector/src-tauri/target/release/bundle/deb/*.deb
-            artifact_name: nexterm-connector-linux-x64.deb
           - format: rpm
             artifact_path: connector/src-tauri/target/release/bundle/rpm/*.rpm
-            artifact_name: nexterm-connector-linux-x64.rpm
           - format: AppImage
             artifact_path: connector/src-tauri/target/release/bundle/appimage/*.AppImage
-            artifact_name: nexterm-connector-linux-x64.AppImage
 
     steps:
       - name: Checkout project
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "26"
 
@@ -225,6 +280,12 @@ jobs:
           npm install -g yarn
           yarn install
 
+      - name: Download generated client schema
+        uses: actions/download-artifact@v8
+        with:
+          name: connector-client-generated-schema
+          path: client/src/common/stream/generated/
+
       - name: Build client
         working-directory: client
         run: yarn build
@@ -249,11 +310,9 @@ jobs:
           echo "artifact_file=$ARTIFACT" >> $GITHUB_OUTPUT
 
       - name: Upload to Release
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: ./.github/actions/upload-release-asset
         with:
           upload_url: ${{ inputs.upload_url }}
           asset_path: ${{ steps.find_artifact.outputs.artifact_file }}
-          asset_name: ${{ matrix.artifact_name }}
+          asset_name: nexterm-connector-linux-${{ matrix.arch }}.${{ matrix.format }}
           asset_content_type: application/octet-stream

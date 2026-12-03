@@ -18,18 +18,21 @@ overrides:
       - libssl3 | libssl1.1
       - libssh2-1
       - libcurl4
-      - libcairo2
-      - libpng16-16
-      - libpango-1.0-0
-      - libpangocairo-1.0-0
       - libwebp7 | libwebp6
-      - libossp-uuid16
-      - libpulse0
-      - libvorbisenc2
-      - libvorbis0a
-      - libogg0
       - libvncclient1 | libvncserver1
-      - libfreerdp3-3 | libfreerdp-client3-3
+      - libfreerdp3-3
+      - libfreerdp-client3-3
+      - libwinpr3-3
+      - libopus0
+      - libyuv0
+      - libva2
+      - libva-drm2
+      - libxcb1
+      - libxcb-shm0
+      - libxcb-damage0
+      - libxcb-xfixes0
+      - libbz2-1.0
+      - libstdc++6
     recommends:
       - libwebkitgtk-6.0-4
       - libgtk-4-1
@@ -39,16 +42,15 @@ overrides:
       - openssl-libs
       - libssh2
       - libcurl
-      - cairo
-      - libpng
-      - pango
       - libwebp
-      - uuid
-      - pulseaudio-libs
-      - libvorbis
-      - libogg
       - libvncserver
       - freerdp-libs
+      - opus
+      - libyuv
+      - libva
+      - libxcb
+      - bzip2-libs
+      - libstdc++
     recommends:
       - webkitgtk6.0
       - gtk4
@@ -68,13 +70,14 @@ contents:
     file_info:
       mode: 0755
 
+  - src: engine/third_party/openh264/BINARY_LICENSE.txt
+    dst: /usr/share/doc/nexterm-engine/openh264/BINARY_LICENSE.txt
+    file_info:
+      mode: 0644
+
+
   - src: stage/engine/lib/
     dst: /usr/lib/nexterm-engine/
-    file_info:
-      mode: 0755
-
-  - src: stage/engine/freerdp3/
-    dst: /usr/lib/nexterm-engine/freerdp3/
     file_info:
       mode: 0755
 
@@ -87,6 +90,11 @@ contents:
     type: dir
     file_info:
       mode: 0770
+
+  - dst: /var/lib/nexterm-engine
+    type: dir
+    file_info:
+      mode: 0750
 
 scripts:
   postinstall: packaging/scripts/engine-postinstall.sh

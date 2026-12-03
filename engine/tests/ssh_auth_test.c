@@ -65,7 +65,7 @@ static int mock_interactive(LIBSSH2_SESSION* s, const char* u,
 #define libssh2_userauth_password mock_password
 #undef libssh2_userauth_keyboard_interactive
 #define libssh2_userauth_keyboard_interactive mock_interactive
-#include "../src/net/ssh_auth.c"
+#include "../src/protocols/ssh/ssh_auth.c"
 
 static void reset(void) {
     methods = "publickey,keyboard-interactive";

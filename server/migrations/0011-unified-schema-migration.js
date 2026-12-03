@@ -177,7 +177,7 @@ module.exports = {
 
             for (const server of servers) {
                 let type = "server", renderer = "terminal";
-                if (server.protocol === "rdp" || server.protocol === "vnc") renderer = "guac";
+                if (server.protocol === "rdp" || server.protocol === "vnc") renderer = "display";
 
                 let oldConfig = {};
                 if (server.config) {
@@ -294,7 +294,7 @@ module.exports = {
                 for (const resource of resources) {
                     if (resource && resource.type && resource.id !== undefined) {
                         const resourceConfig = { nodeName: pveServer.nodeName, vmid: resource.id };
-                        let renderer = resource.type === "pve-qemu" ? "guac" : "terminal";
+                        let renderer = resource.type === "pve-qemu" ? "display" : "terminal";
                         let icon = null;
 
                         if (resource.type === "pve-shell") {

@@ -35,12 +35,12 @@ jobs:
             tarball_name: nexterm-engine-linux-arm64.tar.gz
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Update engine version
         shell: bash
         run: |
-          sed -i "s/^#define NEXTERM_ENGINE_VERSION \".*\"/#define NEXTERM_ENGINE_VERSION \"${{ inputs.version }}\"/" engine/src/proto/control_plane.h
+          sed -i "s/^#define NEXTERM_ENGINE_VERSION \".*\"/#define NEXTERM_ENGINE_VERSION \"${{ inputs.version }}\"/" engine/src/control/control_plane.h
 
       - name: Build engine + tarball + deb + rpm (Debian bookworm container)
         run: |
@@ -52,9 +52,7 @@ jobs:
             sh scripts/build-engine-release.sh all-with-pkg
 
       - name: Upload tarball
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: ./.github/actions/upload-release-asset
         with:
           upload_url: ${{ inputs.upload_url }}
           asset_path: dist/${{ matrix.tarball_name }}
@@ -62,9 +60,7 @@ jobs:
           asset_content_type: application/gzip
 
       - name: Upload .deb
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: ./.github/actions/upload-release-asset
         with:
           upload_url: ${{ inputs.upload_url }}
           asset_path: dist/nexterm-engine_${{ inputs.semver }}_${{ matrix.deb_arch }}.deb
@@ -72,11 +68,56 @@ jobs:
           asset_content_type: application/vnd.debian.binary-package
 
       - name: Upload .rpm
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: ./.github/actions/upload-release-asset
         with:
           upload_url: ${{ inputs.upload_url }}
           asset_path: dist/nexterm-engine-${{ inputs.semver }}-1.${{ matrix.rpm_arch }}.rpm
           asset_name: nexterm-engine-${{ inputs.semver }}-1.${{ matrix.rpm_arch }}.rpm
           asset_content_type: application/x-rpm
+
+  build-engine-windows:
+    name: "Engine (windows-x64)"
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Keep LF line endings
+        shell: pwsh
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+
+      - name: Update engine version
+        run: |
+          sed -i "s/^#define NEXTERM_ENGINE_VERSION \".*\"/#define NEXTERM_ENGINE_VERSION \"${{ inputs.version }}\"/" engine/src/control/control_plane.h
+
+      - name: Cache FreeRDP
+        uses: actions/cache@v4
+        with:
+          path: engine/third_party/freerdp/build/dist
+          key: freerdp-windows-x64-${{ hashFiles('scripts/build-engine-windows.sh') }}
+
+      - name: Build engine + zip
+        run: |
+          scripts/build-engine-windows.sh deps
+          [ -f engine/third_party/freerdp/build/dist/lib/pkgconfig/freerdp3.pc ] || scripts/build-engine-windows.sh freerdp
+          scripts/build-engine-windows.sh libvnc
+          scripts/build-engine-windows.sh engine
+          scripts/build-engine-windows.sh package
+
+      - name: Smoke test
+        run: dist/nexterm-engine-windows-x64/nexterm-engine.exe --help
+
+      - name: Upload zip
+        uses: ./.github/actions/upload-release-asset
+        with:
+          upload_url: ${{ inputs.upload_url }}
+          asset_path: dist/nexterm-engine-windows-x64.zip
+          asset_name: nexterm-engine-windows-x64.zip
+          asset_content_type: application/zip

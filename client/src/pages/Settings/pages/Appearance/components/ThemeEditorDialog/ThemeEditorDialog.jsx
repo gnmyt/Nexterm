@@ -6,11 +6,8 @@ import { useToast } from "@/common/contexts/ToastContext.jsx";
 import { DialogProvider } from "@/common/components/Dialog";
 import Button from "@/common/components/Button";
 import IconInput from "@/common/components/IconInput";
-import Editor, { loader } from "@monaco-editor/react";
-import * as monaco from "monaco-editor";
+import Editor from "@/common/monaco";
 import { mdiFormTextbox, mdiTextBoxOutline } from "@mdi/js";
-
-loader.config({ monaco });
 
 const getDefaultCSS = () =>
 `:root {
@@ -88,7 +85,7 @@ export const ThemeEditorDialog = ({ open, onClose, editTheme, onSaved, actualThe
     return (
         <DialogProvider open={open} onClose={onClose}>
             <div className="theme-editor-dialog">
-                <div className="editor-header">
+                <div className="editor-header dialog-heading">
                     <h2>{editTheme ? t("settings.account.customThemes.editTheme") : t("settings.account.customThemes.createTheme")}</h2>
                 </div>
                 <div className="editor-meta">

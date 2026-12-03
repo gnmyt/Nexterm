@@ -1,44 +1,43 @@
-This project contains code licensed under the Apache License 2.0.
+Nexterm
+Copyright (c) 2024 Mathias Wagner
 
-================================================================================
-Apache Guacamole
-================================================================================
+This product includes third-party software, listed below with its licence.
 
-The following directories contain code from Apache Guacamole:
+--------------------------------------------------------------------------------
+Apache Guacamole (Apache License 2.0)
+Copyright The Apache Software Foundation
+This product includes software developed at The Apache Software Foundation.
 
-- /vendor/guacamole-server/
-- /vendor/guacamole-client/
+Parts of these files are derived from Apache Guacamole 1.6.0 and modified:
+- client/src/common/stream/Keyboard.js
+- engine/src/protocols/vnc/vnc.c
+- engine/src/protocols/rdp/
 
-Copyright 2024 The Apache Software Foundation
+Licence: http://www.apache.org/licenses/LICENSE-2.0
 
-Apache Guacamole, Guacamole, Apache, the Apache feather logo, and the Apache
-Guacamole project logo are trademarks of The Apache Software Foundation.
+--------------------------------------------------------------------------------
+OpenH264 (BSD 2-Clause)
+OpenH264 Video Codec provided by Cisco Systems, Inc.
 
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use these files except in compliance with the License.
-You may obtain a copy of the License at:
+The engine uses the OpenH264 API headers in engine/third_party/openh264. The
+codec binary is not included; the engine downloads Cisco's binary at run time.
+Cisco's terms for that binary: engine/third_party/openh264/BINARY_LICENSE.txt
 
-    http://www.apache.org/licenses/LICENSE-2.0
+--------------------------------------------------------------------------------
+flatcc (Apache License 2.0)
+https://github.com/dvidelabs/flatcc
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+--------------------------------------------------------------------------------
+LibVNCClient (GPL 2.0 or later)
+https://github.com/LibVNC/libvncserver
+Built with the patches in engine/third_party/libvncserver/patches.
 
-================================================================================
-Guacamole Client Connection Library
-================================================================================
+--------------------------------------------------------------------------------
+FreeRDP (Apache License 2.0), libyuv (BSD 3-Clause), Opus (BSD 3-Clause),
+libva (MIT)
 
-The following files are subject to the Apache License 2.0:
-
-- /server/lib/ClientConnection.js
-- /server/lib/GuacdClient.js
-
-Copyright 2024 Vadim Pronin
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use these files except in compliance with the License.
-You may obtain a copy of the License at:
-
-    http://www.apache.org/licenses/LICENSE-2.0
+--------------------------------------------------------------------------------
+DejaVu Sans Mono (Bitstream Vera licence)
+Glyphs in engine/src/protocols/demo/demo_font.h.
+Copyright (c) 2003 Bitstream, Inc. DejaVu changes are in the public domain.
+https://dejavu-fonts.github.io/License.html

@@ -5,14 +5,12 @@ import { usePreferences } from "@/common/contexts/PreferencesContext.jsx";
 import { useToast } from "@/common/contexts/ToastContext.jsx";
 import { downloadRequest, uploadFile } from "@/common/utils/RequestUtil.js";
 import { ActionConfirmDialog } from "@/common/components/ActionConfirmDialog/ActionConfirmDialog.jsx";
-import Editor, { loader } from "@monaco-editor/react";
+import Editor from "@/common/monaco";
 import Icon from "@mdi/react";
-import { mdiContentSave, mdiTextBox } from "@mdi/js";
+import { mdiContentSave } from "@mdi/js";
+import { getFileIcon } from "@/common/utils/fileIcons.js";
 import FloatingWindow, { FloatingWindowAction } from "@/common/components/FloatingWindow";
 import "./styles.sass";
-import * as monaco from "monaco-editor";
-
-loader.config({ monaco });
 
 const normalizeFilename = (filename) => filename?.toLowerCase() || "";
 
@@ -103,7 +101,7 @@ export const FileEditorWindow = ({ file, session, onClose }) => {
         setFileContentChanged(false);
         setLanguage(getMonacoLanguage(file));
 
-        const url = `/api/entries/sftp?sessionId=${session.id}&path=${file}&sessionToken=${sessionToken}`;
+        const url = `/api/entries/sftp?sessionId=${session.id}&path=${encodeURIComponent(file)}&sessionToken=${sessionToken}`;
         downloadRequest(url).then((res) => {
             const reader = new FileReader();
             reader.onload = () => {
@@ -140,6 +138,8 @@ export const FileEditorWindow = ({ file, session, onClose }) => {
 
     if (!file) return null;
 
+    const fileName = file.split("/").pop();
+
     return (
         <>
             <ActionConfirmDialog
@@ -151,8 +151,8 @@ export const FileEditorWindow = ({ file, session, onClose }) => {
 
             <FloatingWindow
                 className="file-editor-window"
-                icon={mdiTextBox}
-                title={file.split("/").pop()}
+                icon={getFileIcon({ name: fileName, type: "file" })}
+                title={fileName}
                 titleExtra={fileContentChanged && <span className="modified-indicator">●</span>}
                 onClose={closeFile}
                 actions={

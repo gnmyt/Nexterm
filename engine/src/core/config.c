@@ -1,3 +1,4 @@
+#include "platform.h"
 #include "config.h"
 #include "log.h"
 
@@ -19,7 +20,7 @@ static void trim(char* str) {
 }
 
 static void strip_quotes(char* str) {
-    size_t len = strlen(str);
+    const size_t len = strlen(str);
     if (len >= 2 && ((str[0] == '"' && str[len - 1] == '"') ||
                      (str[0] == '\'' && str[len - 1] == '\''))) {
         memmove(str, str + 1, len - 2);
@@ -53,7 +54,7 @@ static int parse_config_file(nexterm_config_t* cfg) {
             snprintf(cfg->server_host, sizeof(cfg->server_host), "%s", value);
         } else if (strcmp(key, "server_port") == 0) {
             char* endptr;
-            long port = strtol(value, &endptr, 10);
+            const long port = strtol(value, &endptr, 10);
             if (*endptr == '\0' && port > 0 && port <= 65535)
                 cfg->server_port = (uint16_t)port;
         } else if (strcmp(key, "tls") == 0) {
@@ -62,6 +63,8 @@ static int parse_config_file(nexterm_config_t* cfg) {
             snprintf(cfg->ca_cert_path, sizeof(cfg->ca_cert_path), "%s", value);
         } else if (strcmp(key, "tls_skip_verify") == 0) {
             cfg->tls_skip_verify = (strcmp(value, "true") == 0 || strcmp(value, "1") == 0);
+        } else if (strcmp(key, "openh264") == 0) {
+            cfg->openh264_off = strcmp(value, "off") == 0 || strcmp(value, "false") == 0 || strcmp(value, "0") == 0;
         }
     }
 
@@ -76,8 +79,7 @@ static int write_default_config(const nexterm_config_t* cfg) {
         return -1;
     }
 
-    if (fchmod(fileno(f), S_IRUSR | S_IWUSR) != 0)
-        LOG_WARN("Could not restrict permissions on %s", CONFIG_FILE);
+    nx_file_make_private(CONFIG_FILE);
 
     fprintf(f, "registration_token: \"%s\"\n", cfg->registration_token);
     fprintf(f, "server_host: \"%s\"\n", cfg->server_host);
@@ -85,9 +87,9 @@ static int write_default_config(const nexterm_config_t* cfg) {
     fprintf(f, "tls: %s\n", cfg->tls ? "true" : "false");
     fprintf(f, "ca_cert_path: \"%s\"\n", cfg->ca_cert_path);
     fprintf(f, "tls_skip_verify: %s\n", cfg->tls_skip_verify ? "true" : "false");
+    fprintf(f, "openh264: \"download\"\n");
 
     fclose(f);
-    LOG_INFO("Created default config file: %s", CONFIG_FILE);
     return 0;
 }
 
@@ -109,7 +111,7 @@ int nexterm_config_load(nexterm_config_t* cfg) {
     const char* env_token = getenv("REGISTRATION_TOKEN");
     if (env_token && env_token[0] != '\0') {
         snprintf(cfg->registration_token, sizeof(cfg->registration_token), "%s", env_token);
-        LOG_INFO("Using REGISTRATION_TOKEN from environment variable");
+        LOG_DEBUG("Using REGISTRATION_TOKEN from environment variable");
     }
 
     const char* env_ca = getenv("CONTROL_PLANE_CA_CERT");

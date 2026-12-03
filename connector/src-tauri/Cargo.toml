@@ -1,6 +1,6 @@
 [package]
 name = "nexterm-connector"
-version = "1.2.2"
+version = "1.2.3"
 description = "The open source server management software for SSH, VNC & RDP"
 authors = ["Mathias Wagner"]
 license = "MIT"
@@ -16,17 +16,19 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.5.3", features = [] }
 
 [dependencies]
-tauri = { version = "2.9.5", features = [] }
-tauri-plugin-http = { version = "2.5.7", default-features = false, features = ["charset", "cookies", "http2", "gzip", "native-tls"] }
-tauri-plugin-dialog = "2"
-tauri-plugin-fs = "2"
-tauri-plugin-shell = "2"
+tauri = { version = "2.12", features = [] }
+tauri-plugin-http = { version = "2.9", default-features = false, features = ["charset", "cookies", "http2", "gzip", "native-tls"] }
+tauri-plugin-dialog = "2.8"
+tauri-plugin-fs = "2.7"
+tauri-plugin-shell = "2.6"
 tauri-plugin-opener = "2"
 tokio = { version = "1", features = ["full"] }
-tokio-tungstenite = { version = "0.24", features = ["native-tls"] }
+tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
 futures-util = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 url = "2"
 os_info = "3"
-base64 = "0.22"
+base64 = "0.23"
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "stream", "http2", "gzip", "charset"] }
+bytes = "1"

@@ -1,6 +1,7 @@
 const { updateAuditLogWithSessionDuration } = require("../controllers/audit");
 const SessionManager = require("../lib/SessionManager");
 const { buildParticipant, createWriteGuard } = require("../utils/sessionParticipant");
+const { createBackpressuredSender } = require("../utils/backpressure");
 
 const handleShared = (ws, ctx) => {
     const { serverSession } = ctx;
@@ -16,7 +17,8 @@ const handleShared = (ws, ctx) => {
     SessionManager.addWebSocket(sessionId, ws, true, buildParticipant(ctx));
     if (canWrite()) SessionManager.setActiveWs(sessionId, ws);
 
-    const onData = (data) => { const text = data.toString(); if (text !== "OK" && ws.readyState === ws.OPEN) ws.send(text); };
+    const send = createBackpressuredSender(ws, dataSocket);
+    const onData = (text) => { if (text !== "OK") send(text); };
     const onClose = () => ws.readyState === ws.OPEN && ws.close(4014, "Session ended");
     const onErr = () => ws.readyState === ws.OPEN && ws.close(4014, "Session error");
 
@@ -34,7 +36,7 @@ const handleShared = (ws, ctx) => {
         }
         SessionManager.setActiveWs(sessionId, ws);
         SessionManager.markTyping(sessionId, ws);
-        dataSocket.write(`0:${data.length}:${data}`);
+        dataSocket.write(`0:${Buffer.byteLength(data, "utf8")}:${data}`);
     });
 
     ws.on("close", () => {
@@ -45,9 +47,9 @@ const handleShared = (ws, ctx) => {
     });
 };
 
-const setupHandler = (ws, dataSocket, sessionId) => {
+const setupHandler = (ws, dataSocket, sessionId, canWrite = () => true) => {
     ws.on("message", (data) => {
-        if (dataSocket.destroyed) return;
+        if (dataSocket.destroyed || !canWrite()) return;
         data = data.toString();
         if (data.startsWith("\x01")) {
             const [w, h] = data.substring(1).split(",").map(Number);
@@ -61,7 +63,7 @@ const setupHandler = (ws, dataSocket, sessionId) => {
             SessionManager.setActiveWs(sessionId, ws);
             SessionManager.markTyping(sessionId, ws);
         }
-        dataSocket.write(`0:${data.length}:${data}`);
+        dataSocket.write(`0:${Buffer.byteLength(data, "utf8")}:${data}`);
     });
 };
 
@@ -80,16 +82,18 @@ module.exports = async (ws, context) => {
     const logs = SessionManager.getLogBuffer(serverSession.sessionId);
     if (logs && ws.readyState === ws.OPEN) ws.send(logs);
 
+    const canWrite = createWriteGuard(context, serverSession.sessionId);
     SessionManager.addWebSocket(serverSession.sessionId, ws, false, buildParticipant(context));
-    SessionManager.setActiveWs(serverSession.sessionId, ws);
-    setupHandler(ws, dataSocket, serverSession.sessionId);
+    if (canWrite()) SessionManager.setActiveWs(serverSession.sessionId, ws);
+    setupHandler(ws, dataSocket, serverSession.sessionId, canWrite);
 
-    const onData = (data) => { const text = data.toString(); if (text !== "OK" && ws.readyState === ws.OPEN) ws.send(text); };
+    const send = createBackpressuredSender(ws, dataSocket);
+    const onData = (text) => { if (text !== "OK") send(text); };
     dataSocket.on("data", onData);
 
     const onFirstResize = (data) => {
         data = data.toString();
-        if (data.startsWith("\x01")) {
+        if (canWrite() && data.startsWith("\x01")) {
             const [w, h] = data.substring(1).split(",").map(Number);
             if (!isNaN(w) && !isNaN(h)) {
                 dataSocket.write(`1:${w}:${h - 1}:`);

@@ -11,6 +11,7 @@ typedef struct nexterm_config {
     bool tls;
     char ca_cert_path[512];
     bool tls_skip_verify;
+    bool openh264_off;
 } nexterm_config_t;
 
 int nexterm_config_load(nexterm_config_t* cfg);

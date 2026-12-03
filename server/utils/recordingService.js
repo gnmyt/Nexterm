@@ -18,10 +18,17 @@ const ensureRecordingsDir = () => {
     }
 };
 
-const getRecordingPath = (id, type = "guac", compressed = true) => 
+const PLAYABLE_TYPES = ["nxrec", "cast"];
+const NXREC_MAGIC = "NXREC";
+
+const getRecordingPath = (id, type, compressed = true) =>
     path.join(RECORDINGS_DIR, `${id}${compressed ? `.${type}.gz` : `.${type}`}`);
 
-const getGuacdRecordingPath = (id) => path.join(RECORDINGS_DIR, String(id));
+const listRecordingFiles = (id) => {
+    if (!fs.existsSync(RECORDINGS_DIR)) return [];
+    const prefix = `${id}.`;
+    return fs.readdirSync(RECORDINGS_DIR).filter(file => file === String(id) || file.startsWith(prefix));
+};
 
 const compressRecording = async (src, dest) => {
     if (!fs.existsSync(src)) return false;
@@ -35,22 +42,24 @@ const compressRecording = async (src, dest) => {
     }
 };
 
-const finalizeGuacRecording = async (id) => {
-    await new Promise(r => setTimeout(r, 500));
-    return compressRecording(getGuacdRecordingPath(id), getRecordingPath(id, "guac", true));
-};
-
 const getRecordingInfo = (id) => {
-    for (const type of ["guac", "cast"]) {
+    for (const type of PLAYABLE_TYPES) {
         const p = getRecordingPath(id, type, true);
         if (fs.existsSync(p)) return { exists: true, type, path: p };
+    }
+    const escapedId = String(id).replace(/[^0-9]/g, "");
+    const pattern = new RegExp(`^${escapedId}\\.([a-z0-9]+)\\.gz$`);
+    for (const file of listRecordingFiles(id)) {
+        const match = pattern.exec(file);
+        if (match) return { exists: true, type: match[1], path: path.join(RECORDINGS_DIR, file) };
     }
     return { exists: false, type: null, path: null };
 };
 
 const deleteRecording = (id) => {
-    [getRecordingPath(id, "guac", true), getRecordingPath(id, "cast", true), getGuacdRecordingPath(id)]
-        .forEach(p => { try { fs.existsSync(p) && fs.unlinkSync(p); } catch {} });
+    for (const file of listRecordingFiles(id)) {
+        try { fs.unlinkSync(path.join(RECORDINGS_DIR, file)); } catch {}
+    }
 };
 
 const getAuditSettings = async (orgId) => {
@@ -122,11 +131,13 @@ const compressUnfinishedRecordings = async () => {
         if (!/^\d+$/.test(file)) continue;
         const rawPath = path.join(RECORDINGS_DIR, file);
         try {
-            const buf = Buffer.alloc(1);
+            const buf = Buffer.alloc(NXREC_MAGIC.length);
             const fd = fs.openSync(rawPath, 'r');
-            fs.readSync(fd, buf, 0, 1, 0);
+            fs.readSync(fd, buf, 0, buf.length, 0);
             fs.closeSync(fd);
-            const type = buf.toString() === "{" ? "cast" : "guac";
+            const head = buf.toString("latin1");
+            const type = head.startsWith("{") ? "cast" : head === NXREC_MAGIC ? "nxrec" : null;
+            if (!type) continue;
             await compressRecording(rawPath, getRecordingPath(parseInt(file, 10), type, true));
             logger.info(`Compressed unfinished recording`, { auditLogId: file, type });
         } catch {}
@@ -152,7 +163,7 @@ const stop = () => {
 };
 
 module.exports = {
-    RECORDINGS_DIR, ensureRecordingsDir, getRecordingPath, getGuacdRecordingPath,
-    compressRecording, finalizeGuacRecording, getRecordingInfo, deleteRecording,
+    RECORDINGS_DIR, ensureRecordingsDir, getRecordingPath,
+    compressRecording, getRecordingInfo, deleteRecording,
     getRetentionDays, isRecordingEnabled, cleanupOldRecordings, start, stop,
 };

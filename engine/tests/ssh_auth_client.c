@@ -1,4 +1,5 @@
-#include "../src/net/ssh_common.h"
+#include <libssh2.h>
+int nexterm_ssh_auth(LIBSSH2_SESSION*, const char*, const char*, const char*, const char*);
 #include <arpa/inet.h>
 #include <stdlib.h>
 #include <sys/socket.h>

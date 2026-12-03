@@ -16,16 +16,21 @@ import OrganizationSessionSettings from "./components/OrganizationSessionSetting
 import ActionConfirmDialog from "@/common/components/ActionConfirmDialog";
 import { useTranslation } from "react-i18next";
 import "./styles.sass";
+import { SettingsHeading } from "@/common/components/SettingsDialog/SettingsHeading.jsx";
+import EmptyState from "@/common/components/EmptyState";
+import { isDemoGuest } from "@/common/utils/demo.js";
 
 export const Organizations = () => {
     const { t } = useTranslation();
     const { sendToast } = useToast();
     const { loadServers } = useContext(ServerContext);
-    const { hasPermission } = useContext(UserContext);
+    const { hasPermission, user } = useContext(UserContext);
+    const demoGuest = isDemoGuest(user);
 
-    const [organizations, setOrganizations] = useState([]);
+    const [organizations, setOrganizations] = useState(null);
     const [pendingInvitations, setPendingInvitations] = useState([]);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
+    const [editOrganization, setEditOrganization] = useState(null);
     const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
     const [selectedOrganization, setSelectedOrganization] = useState(null);
     const [expandedOrgId, setExpandedOrgId] = useState(null);
@@ -85,6 +90,7 @@ export const Organizations = () => {
     };
 
     const handleOrgClick = async (org) => {
+        if (demoGuest) return;
         if (expandedOrgId === org.id) {
             setExpandedOrgId(null);
             setActiveTab(prev => ({ ...prev, [org.id]: "members" }));
@@ -101,6 +107,17 @@ export const Organizations = () => {
         e.stopPropagation();
         setSelectedOrganization(org);
         setInviteDialogOpen(true);
+    };
+
+    const handleEditOrg = (org, e) => {
+        e.stopPropagation();
+        setEditOrganization(org);
+        setCreateDialogOpen(true);
+    };
+
+    const handleCreateOrg = () => {
+        setEditOrganization(null);
+        setCreateDialogOpen(true);
     };
 
     const showConfirmDialog = (action, text) => {
@@ -146,23 +163,20 @@ export const Organizations = () => {
     return (
         <div className="organizations-page">
             <div className="org-header">
-                <h2>{t("settings.organizations.title")}</h2>
+                <SettingsHeading>{t("settings.organizations.title")}</SettingsHeading>
                 {hasPermission(Permission.ORGANIZATIONS_CREATE) && (
-                    <Button text={t("settings.organizations.createOrganization")} icon={mdiPlus} onClick={() => setCreateDialogOpen(true)} />
+                    <Button text={t("settings.organizations.createOrganization")} icon={mdiPlus} onClick={handleCreateOrg} />
                 )}
             </div>
 
             <div className="vertical-list">
-                {organizations.length === 0 ? (
-                    <div className="no-organizations">
-                        <Icon path={mdiDomain} />
-                        <h2>{t("settings.organizations.noOrganizations")}</h2>
-                        <p>{t("settings.organizations.noOrganizationsDescription")}</p>
-                    </div>
+                {organizations === null ? null : organizations.length === 0 ? (
+                    <EmptyState icon={mdiDomain} title={t("settings.organizations.noOrganizations")}
+                                description={t("settings.organizations.noOrganizationsDescription")} />
                 ) : organizations.map((org) => (
                     <div key={org.id}>
                         <div
-                            className={`item clickable ${expandedOrgId === org.id ? "expanded" : ""}`}
+                            className={`item${demoGuest ? "" : " clickable"} ${expandedOrgId === org.id ? "expanded" : ""}`}
                             onClick={() => handleOrgClick(org)}
                         >
                             <div className="left-section">
@@ -178,11 +192,15 @@ export const Organizations = () => {
                                     {org.permissions?.includes(Permission.ORG_MEMBERS_MANAGE) && (
                                         <Button text={t("settings.organizations.invite")} onClick={(e) => handleInviteMember(org, e)} />
                                     )}
+                                    {org.permissions?.includes(Permission.ORG_MANAGE) && (
+                                        <Button text={t("settings.organizations.edit")} type="secondary"
+                                                onClick={(e) => handleEditOrg(org, e)} />
+                                    )}
                                     {org.permissions?.includes(Permission.ORG_DELETE) && (
                                         <Button text={t("settings.organizations.delete")} type="danger"
                                                 onClick={(e) => handleDeleteOrg(org.id, e)} />
                                     )}
-                                    {!org.isOwner && (
+                                    {!org.isOwner && !demoGuest && (
                                         <Button text={t("settings.organizations.leave")} type="danger" onClick={(e) => handleLeaveOrg(org.id, e)} />
                                     )}
                                 </div>
@@ -225,7 +243,7 @@ export const Organizations = () => {
 
             {pendingInvitations.length > 0 && (
                 <div className="pending-invitations">
-                    <h2>{t("settings.organizations.pendingInvitations")}</h2>
+                    <SettingsHeading>{t("settings.organizations.pendingInvitations")}</SettingsHeading>
                     <div className="vertical-list">
                         {pendingInvitations.map((invite) => (
                             <div key={invite.id} className="item">
@@ -251,7 +269,7 @@ export const Organizations = () => {
             )}
 
             <OrganizationDialog open={createDialogOpen} onClose={() => setCreateDialogOpen(false)}
-                                refreshOrganizations={fetchOrganizations} />
+                                organization={editOrganization} refreshOrganizations={fetchOrganizations} />
 
             {selectedOrganization && (
                 <InviteMemberDialog open={inviteDialogOpen} onClose={() => setInviteDialogOpen(false)}

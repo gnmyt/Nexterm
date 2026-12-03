@@ -4,6 +4,7 @@ import { usePreferences } from "@/common/contexts/PreferencesContext.jsx";
 import { Terminal as Xterm } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { getWebSocketUrl } from "@/common/utils/ConnectionUtil.js";
+import { openSocket } from "@/common/utils/socket.js";
 
 export const buildTerminalWebSocketUrl = (sessionToken, session) => {
     return getWebSocketUrl("/api/ws/term", { sessionToken, sessionId: session.id });
@@ -89,7 +90,7 @@ export const useTerminal = (containerRef, session, options = {}) => {
         window.addEventListener("resize", handleResize);
 
         const wsUrl = buildTerminalWebSocketUrl(sessionToken, session);
-        const ws = new WebSocket(wsUrl);
+        const ws = openSocket(wsUrl);
         wsRef.current = ws;
 
         const interval = setInterval(() => {

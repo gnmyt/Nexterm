@@ -4,6 +4,7 @@ import { StateStreamProvider } from "@/common/contexts/StateStreamContext.jsx";
 import { LiveSessionProvider } from "@/common/contexts/LiveSessionContext.jsx";
 import { ServerProvider } from "@/common/contexts/ServerContext.jsx";
 import { IdentityProvider } from "@/common/contexts/IdentityContext.jsx";
+import { TransferProvider } from "@/common/contexts/TransferContext.jsx";
 import { ToastProvider } from "@/common/contexts/ToastContext.jsx";
 import { PreferencesProvider } from "@/common/contexts/PreferencesContext.jsx";
 import { AIProvider } from "@/common/contexts/AIContext.jsx";
@@ -15,18 +16,26 @@ import { SnippetProvider } from "@/common/contexts/SnippetContext.jsx";
 import { ScriptProvider } from "@/common/contexts/ScriptContext.jsx";
 import { TagProvider } from "@/common/contexts/TagContext.jsx";
 import { QuickActionProvider } from "@/common/contexts/QuickActionContext.jsx";
-import { Suspense, lazy, useState, useEffect, useContext, useRef } from "react";
+import { Suspense, useState, useEffect, useContext, useRef } from "react";
 import { UserContext } from "@/common/contexts/UserContext.jsx";
 import Loading from "@/common/components/Loading";
 import { ErrorBoundary } from "@/common/components/ErrorBoundary";
 import TitleBar from "@/common/components/TitleBar";
 import ConnectionErrorBanner from "@/common/components/ConnectionErrorBanner";
-import { waitForTauri } from "@/common/utils/TauriUtil.js";
+import { isTauriSettled, waitForTauri } from "@/common/utils/TauriUtil.js";
 import MobileNav from "@/common/components/MobileNav";
 import ThemeLoader from "@/common/components/ThemeLoader";
+import AIAssistant from "@/common/components/AIAssistant";
+import Sidebar from "@/common/components/Sidebar";
+import TranslationsReady from "@/common/components/TranslationsReady.jsx";
 import { patchRequest } from "@/common/utils/RequestUtil.js";
 
-const Sidebar = lazy(() => import("@/common/components/Sidebar"));
+export const AppLoading = () => (
+    <div className="app-wrapper">
+        <TitleBar />
+        <Loading />
+    </div>
+);
 
 const PreferencesWrapper = ({ children }) => {
     const { user, login } = useContext(UserContext);
@@ -39,7 +48,7 @@ const PreferencesWrapper = ({ children }) => {
 
 const AppContent = () => {
     const { user } = useContext(UserContext);
-    const [tauriReady, setTauriReady] = useState(false);
+    const [tauriReady, setTauriReady] = useState(isTauriSettled);
     const [isLeftPaneCollapsed, setIsLeftPaneCollapsed] = useState(false);
     const [isLeftPaneHovering, setIsLeftPaneHovering] = useState(false);
     const leftPaneRef = useRef(null);
@@ -72,17 +81,14 @@ const AppContent = () => {
             setIsLeftPaneHovering(current => current === hovering ? current : hovering);
         };
 
-        document.addEventListener("mousemove", handleMouseMove);
-        return () => document.removeEventListener("mousemove", handleMouseMove);
+        document.addEventListener("mousemove", handleMouseMove, true);
+        document.addEventListener("mousedown", handleMouseMove, true);
+        return () => {
+            document.removeEventListener("mousemove", handleMouseMove, true);
+            document.removeEventListener("mousedown", handleMouseMove, true);
+        };
     }, [isLeftPaneCollapsed, isLeftPaneHovering]);
-    if (!tauriReady) {
-        return (
-            <div className="app-wrapper">
-                <TitleBar />
-                <Loading />
-            </div>
-        );
-    }
+    if (!tauriReady) return <AppLoading />;
 
     const isLeftPaneVisible = !isLeftPaneCollapsed || isLeftPaneHovering;
 
@@ -100,30 +106,31 @@ const AppContent = () => {
                                             <TagProvider>
                                             <SessionProvider>
                                                 <QuickActionProvider>
-                                                    <div className="app-wrapper" onMouseLeave={() => setIsLeftPaneHovering(false)}>
-                                                        <TitleBar showTabs />
-                                                        <ConnectionErrorBanner />
-                                                        <div className="content-wrapper">
-                                                            <div
-                                                                className={`left-pane${isLeftPaneCollapsed ? " collapsed" : ""}${isLeftPaneVisible ? " open" : ""}`}
-                                                                ref={leftPaneRef}
-                                                            >
-                                                                <Suspense fallback={<Loading />}>
-                                                                    <Sidebar onToggleCollapse={toggleLeftPane} />
-                                                                </Suspense>
+                                                    <TranslationsReady fallback={<AppLoading />}>
+                                                        <div className="app-wrapper" onMouseLeave={() => setIsLeftPaneHovering(false)}>
+                                                            <TitleBar showTabs />
+                                                            <ConnectionErrorBanner />
+                                                            <div className="content-wrapper">
                                                                 <div
-                                                                    className="left-pane-slot"
-                                                                    id="left-pane-slot"
-                                                                />
+                                                                    className={`left-pane${isLeftPaneCollapsed ? " collapsed" : ""}${isLeftPaneVisible ? " open" : ""}`}
+                                                                    ref={leftPaneRef}
+                                                                >
+                                                                    <Sidebar onToggleCollapse={toggleLeftPane} />
+                                                                    <div
+                                                                        className="left-pane-slot"
+                                                                        id="left-pane-slot"
+                                                                    />
+                                                                </div>
+                                                                <div className="main-content">
+                                                                    <Suspense fallback={<Loading />}>
+                                                                        <Outlet />
+                                                                    </Suspense>
+                                                                </div>
                                                             </div>
-                                                            <div className="main-content">
-                                                                <Suspense fallback={<Loading />}>
-                                                                    <Outlet />
-                                                                </Suspense>
-                                                            </div>
+                                                            <MobileNav />
+                                                            <AIAssistant />
                                                         </div>
-                                                        <MobileNav />
-                                                    </div>
+                                                    </TranslationsReady>
                                                 </QuickActionProvider>
                                             </SessionProvider>
                                             </TagProvider>
@@ -145,7 +152,9 @@ export default () => {
             <DndProvider backend={HTML5Backend}>
                 <ToastProvider>
                     <UserProvider>
-                        <AppContent />
+                        <TransferProvider>
+                            <AppContent />
+                        </TransferProvider>
                     </UserProvider>
                 </ToastProvider>
             </DndProvider>
