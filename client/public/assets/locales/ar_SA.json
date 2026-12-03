@@ -1033,6 +1033,10 @@
         "pasteidentitypassword": {
           "title": "لصق كلمة مرور الهوية",
           "description": "لصق كلمة المرور الخاصة بهوية اتصال SSH الحالية"
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
         }
       },
       "recorder": {
@@ -1925,7 +1929,6 @@
         "display": {
           "title": "إعدادات العرض",
           "description": "ضبط عمق الألوان، وسلوك تغيير الحجم، وتغيير النسب للشاشة البعيدة",
-          "colorDepth": "عمق اللون",
           "resizeMethod": "طريقة تغيير الحجم",
           "displayScale": "مقياس العرض",
           "displayScaleAuto": "تلقائي (مطابقة هذا الجهاز)",
@@ -2253,14 +2256,34 @@
       "address": "العنوان",
       "addressPlaceholder": "أدخل عنوانًا"
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms",
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "اسحب الملفات لتحميلها إلى الخادم البعيد",
       "toast": {
         "uploadedSingle": "تم تحميل ملف «{{name}}» إلى محرك الأقراص البعيد",
         "uploadedMultiple": "تم تحميل ملفات {{count}} إلى محرك الأقراص البعيد",
         "uploadFailed": "{{count}} فشل تحميل الملف (الملفات)",
-        "uploadPartial": "{{failed}} فشل تحميل الملف (الملفات)، {{succeeded}} تم بنجاح",
-        "downloaded": "تم تنزيل ملف «{{name}}» من جهاز بعيد"
+        "uploadPartial": "{{failed}} فشل تحميل الملف (الملفات)، {{succeeded}} تم بنجاح"
       }
     },
     "automatedSession": {
