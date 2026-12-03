@@ -1033,6 +1033,10 @@
         "pasteidentitypassword": {
           "title": "Pegar contraseña de identidad",
           "description": "Pega la contraseña de la identidad de la conexión SSH actual"
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
         }
       },
       "recorder": {
@@ -1925,7 +1929,6 @@
         "display": {
           "title": "Ajustes de pantalla",
           "description": "Configura la profundidad de color, el comportamiento al cambiar el tamaño y el escalado de la pantalla remota",
-          "colorDepth": "Profundidad de color",
           "resizeMethod": "Método Redimensionar",
           "displayScale": "Escala de visualización",
           "displayScaleAuto": "Automático (adaptar a este dispositivo)",
@@ -2253,14 +2256,34 @@
       "address": "Dirección",
       "addressPlaceholder": "Introduce una dirección"
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms",
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "Arrastra los archivos para subirlos al servidor remoto",
       "toast": {
         "uploadedSingle": "He subido «{{name}}» a la unidad remota",
         "uploadedMultiple": "He subido los archivos de « {{count}} » a la unidad remota",
         "uploadFailed": "{{count}} No se han podido subir los archivos",
-        "uploadPartial": "{{failed}} No se han podido subir los archivos, pero sí el de « {{succeeded}}»",
-        "downloaded": "Me he descargado «{{name}}» desde un servidor remoto"
+        "uploadPartial": "{{failed}} No se han podido subir los archivos, pero sí el de « {{succeeded}}»"
       }
     },
     "automatedSession": {
