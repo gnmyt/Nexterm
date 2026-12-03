@@ -1033,6 +1033,10 @@
         "pasteidentitypassword": {
           "title": "Colar a palavra-passe de identidade",
           "description": "Cola a palavra-passe da identidade da ligação SSH atual"
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
         }
       },
       "recorder": {
@@ -1925,7 +1929,6 @@
         "display": {
           "title": "Definições de ecrã",
           "description": "Configura a profundidade de cor, o comportamento de redimensionamento e a escala do ecrã remoto",
-          "colorDepth": "Profundidade de cor",
           "resizeMethod": "Método de redimensionamento",
           "displayScale": "Escala de visualização",
           "displayScaleAuto": "Automático (adaptar a este dispositivo)",
@@ -2253,14 +2256,34 @@
       "address": "Morada",
       "addressPlaceholder": "Introduz um endereço"
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms",
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "Arrasta os ficheiros para os enviar para o servidor remoto",
       "toast": {
         "uploadedSingle": "Carreguei o ficheiro «{{name}}» para a unidade remota",
         "uploadedMultiple": "Carreguei os ficheiros {{count}} para a unidade remota",
         "uploadFailed": "{{count}} Não foi possível carregar o(s) ficheiro(s)",
-        "uploadPartial": "{{failed}} Não foi possível carregar o(s) ficheiro(s), mas o {{succeeded}} foi bem-sucedido",
-        "downloaded": "Fiz o download de «{{name}}» a partir de um servidor remoto"
+        "uploadPartial": "{{failed}} Não foi possível carregar o(s) ficheiro(s), mas o {{succeeded}} foi bem-sucedido"
       }
     },
     "automatedSession": {
