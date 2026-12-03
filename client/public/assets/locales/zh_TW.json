@@ -1033,6 +1033,10 @@
         "pasteidentitypassword": {
           "title": "貼上身份密碼",
           "description": "貼上目前 SSH 連線身份之密碼"
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
         }
       },
       "recorder": {
@@ -1925,7 +1929,6 @@
         "display": {
           "title": "顯示器設定",
           "description": "設定遠端顯示器的色彩深度、尺寸調整行為及縮放比例",
-          "colorDepth": "色彩深度",
           "resizeMethod": "調整大小方法",
           "displayScale": "顯示比例",
           "displayScaleAuto": "自動（與此裝置配對）",
@@ -2253,14 +2256,34 @@
       "address": "地址",
       "addressPlaceholder": "輸入地址"
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms",
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "將檔案拖放至此處以上傳至遠端",
       "toast": {
         "uploadedSingle": "已將「{{name}}」上傳至遠端磁碟機",
         "uploadedMultiple": "已將 {{count}} 個檔案上傳至遠端磁碟機",
         "uploadFailed": "{{count}} 無法上傳檔案",
-        "uploadPartial": "{{failed}} 檔案上傳失敗， {{succeeded}} 上傳成功",
-        "downloaded": "從遠端下載了「{{name}}」"
+        "uploadPartial": "{{failed}} 檔案上傳失敗， {{succeeded}} 上傳成功"
       }
     },
     "automatedSession": {
