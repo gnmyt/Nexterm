@@ -1033,6 +1033,10 @@
         "pasteidentitypassword": {
           "title": "Colar senha de identidade",
           "description": "Cole a senha da identidade da conexão SSH atual"
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
         }
       },
       "recorder": {
@@ -1925,7 +1929,6 @@
         "display": {
           "title": "Configurações de Exibição",
           "description": "Configure a profundidade de cor, o comportamento ao redimensionar e o escalonamento da tela remota",
-          "colorDepth": "Profundidade de Cor",
           "resizeMethod": "Método de Redimensionamento",
           "displayScale": "Escala de exibição",
           "displayScaleAuto": "Automático (corresponder a este dispositivo)",
@@ -2253,14 +2256,34 @@
       "address": "Endereço",
       "addressPlaceholder": "Digite um endereço"
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms",
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "Arraste os arquivos para fazer o upload para o servidor remoto",
       "toast": {
         "uploadedSingle": "Enviei o arquivo “{{name}}” para a unidade remota",
         "uploadedMultiple": "Carreguei os arquivos {{count}} para a unidade remota",
         "uploadFailed": "{{count}} Não foi possível fazer o upload do(s) arquivo(s)",
-        "uploadPartial": "{{failed}} Não foi possível enviar o(s) arquivo(s), mas o {{succeeded}} foi enviado com sucesso",
-        "downloaded": "Baixei “{{name}}” de um servidor remoto"
+        "uploadPartial": "{{failed}} Não foi possível enviar o(s) arquivo(s), mas o {{succeeded}} foi enviado com sucesso"
       }
     },
     "automatedSession": {
