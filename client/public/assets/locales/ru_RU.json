@@ -1033,6 +1033,10 @@
         "pasteidentitypassword": {
           "title": "Вставьте идентификационный пароль",
           "description": "Вставь пароль идентификатора текущего SSH-соединения."
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
         }
       },
       "recorder": {
@@ -1925,7 +1929,6 @@
         "display": {
           "title": "Настройки дисплея",
           "description": "Настрой глубины цвета, поведения при изменении размера и масштабирования удалённого экрана",
-          "colorDepth": "Глубина цвета",
           "resizeMethod": "Метод изменения размера",
           "displayScale": "Масштаб отображения",
           "displayScaleAuto": "Автоматически (подбирать по этому устройству)",
@@ -2253,14 +2256,34 @@
       "address": "Адрес",
       "addressPlaceholder": "Введи адрес"
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms",
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "Перетащи файлы, чтобы загрузить их на удаленный сервер",
       "toast": {
         "uploadedSingle": "Загрузил файл «{{name}}» на удалённый диск",
         "uploadedMultiple": "Загрузил файлы с {{count}} на удалённый диск",
         "uploadFailed": "{{count}} Не удалось загрузить файл(ы)",
-        "uploadPartial": "{{failed}} Файл(ы) не удалось загрузить, {{succeeded}} загрузился успешно",
-        "downloaded": "Скачал «{{name}}» с удаленного сервера"
+        "uploadPartial": "{{failed}} Файл(ы) не удалось загрузить, {{succeeded}} загрузился успешно"
       }
     },
     "automatedSession": {
