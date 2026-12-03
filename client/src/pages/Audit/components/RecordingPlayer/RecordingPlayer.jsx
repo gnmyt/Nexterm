@@ -9,6 +9,8 @@ import { DialogProvider } from "@/common/components/Dialog/Dialog.jsx";
 import { getRawRequest } from "@/common/utils/RequestUtil.js";
 import "./styles.sass";
 
+const OPENING_POSITION = 1000;
+
 const formatTime = (ms) => {
     if (!ms || isNaN(ms)) return "0:00";
     const totalSeconds = Math.floor(ms / 1000);
@@ -108,9 +110,10 @@ const RecordingPlayerContent = ({ auditLogId, recordingType }) => {
                     recording.onpause = () => updateState({ playing: false });
                     recording.onerror = (error) => updateState({ error: error?.message || "Playback error" });
                     updateState({ duration: recording.getDuration(), loading: false });
-                    recording.seek(0, () => setTimeout(scaleDisplay, 50));
-                    window.addEventListener("resize", scaleDisplay);
-                    cleanup = { clear: () => window.removeEventListener("resize", scaleDisplay) };
+                    recording.seek(OPENING_POSITION);
+                    const resizeObserver = new ResizeObserver(scaleDisplay);
+                    resizeObserver.observe(containerRef.current);
+                    cleanup = { clear: () => resizeObserver.disconnect() };
                 } else {
                     const data = await response.text();
                     const lines = data.trim().split("\n");

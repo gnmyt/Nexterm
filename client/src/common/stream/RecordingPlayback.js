@@ -55,6 +55,8 @@ export class RecordingPlayback {
             }
             this.records.push(record);
         }
+        const firstPicture = this.records.find((record) => record.key)?.time ?? 0;
+        for (const record of this.records) record.time = Math.max(0, record.time - firstPicture);
         this.duration = this.records.length ? this.records[this.records.length - 1].time : 0;
         this.monitors = [...monitors].sort((a, b) => a - b);
         if (!this.monitors.includes(this.monitor)) this.monitor = this.monitors[0] ?? 0;

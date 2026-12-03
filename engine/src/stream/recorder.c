@@ -44,6 +44,13 @@ void nx_recorder_write(nx_recorder* r, const nx_buf* message) {
 
 void nx_recorder_close(nx_recorder* r) {
     if (!r) return;
+    nx_buf* end = nx_buf_alloc(5);
+    if (end) {
+        nx_put32(end->data, 1);
+        end->data[4] = 0;
+        nx_recorder_write(r, end);
+        nx_buf_unref(end);
+    }
     if (fclose(r->file) != 0 && !r->failed) LOG_WARN("Recording could not be finished: %s", strerror(errno));
     pthread_mutex_destroy(&r->lock);
     free(r);

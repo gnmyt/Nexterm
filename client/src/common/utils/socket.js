@@ -256,6 +256,10 @@ class Socket {
         this.inner.binaryType = type;
     }
 
+    get OPEN() {
+        return WebSocket.OPEN;
+    }
+
     get readyState() {
         return this.inner.readyState;
     }

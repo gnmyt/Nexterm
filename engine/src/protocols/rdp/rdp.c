@@ -307,7 +307,8 @@ static BOOL desktop_resize(rdpContext* context) {
     const UINT32 height = freerdp_settings_get_uint32(settings, FreeRDP_DesktopHeight);
 
     rdp_update_lock(context->update);
-    const bool resized = gdi_resize(context->gdi, width, height) && context->gdi->primary_buffer;
+    const bool resized = gdi_resize(context->gdi, width, height) && context->gdi->primary_buffer
+        && freerdp_client_codecs_reset(context->codecs, FREERDP_CODEC_PLANAR, width, height);
     if (resized) {
         rdp->dirty_all = true;
         rdp->dirty_count = 0;
