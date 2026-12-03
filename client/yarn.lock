@@ -2547,10 +2547,10 @@ side-channel@^1.1.0:
     side-channel-map "^1.0.1"
     side-channel-weakmap "^1.0.2"
 
-simple-icons@^16.38.1:
-  version "16.38.1"
-  resolved "https://registry.yarnpkg.com/simple-icons/-/simple-icons-16.38.1.tgz#295e8c1b9bb467e5e4433bf75d41a1a8595b5284"
-  integrity sha512-q4JnGp1cgeASp4jzEsmSh/7BD/e2y7aYO8XST+QBEvOJ5wzZ/9WRmKsI+QUwkfPUSiXC+sfh2+QetD38zl3N0g==
+simple-icons@^16.39.0:
+  version "16.39.0"
+  resolved "https://registry.yarnpkg.com/simple-icons/-/simple-icons-16.39.0.tgz#c6b0956843e15403284459bcdf545f847c95f1d3"
+  integrity sha512-LHSABBcOUtTnBTclT0cNigYQkcYrJQONMD3E3FTIfkg3i2BOH7y8U8dYJapwxODMLgK5QRNlmKGzLZF1gLE6mQ==
 
 solid-js@^1.9.18:
   version "1.9.19"

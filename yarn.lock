@@ -2,43 +2,43 @@
 # yarn lockfile v1
 
 
-"@ai-sdk/anthropic@^4.0.110":
-  version "4.0.110"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/anthropic/-/anthropic-4.0.110.tgz#9957723186c8c512ecfd702efdcecb1c03a11e73"
-  integrity sha512-X/8CcIsz5WeUBGXOztjuV2qgz5MVBJ438X7Rf8r3GQUWfd9tKdJcoroPLyzKa3fZUv5OpovPAzIlamsGrZuZiQ==
+"@ai-sdk/anthropic@^4.0.112":
+  version "4.0.112"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/anthropic/-/anthropic-4.0.112.tgz#1e659a171f50cb289f3fc7f8a3b37709b34ae2f8"
+  integrity sha512-BfTaxcGe0JrRVqygBtKHDeyBT4K50B3MQ7AxQx4oBO66rYae9qw7kXSVVwG/rUwm6qyq5FKrVQRe9Iwbb0fN3A==
   dependencies:
     "@ai-sdk/provider" "4.0.39"
-    "@ai-sdk/provider-utils" "5.0.85"
+    "@ai-sdk/provider-utils" "5.0.86"
 
-"@ai-sdk/gateway@4.0.156":
-  version "4.0.156"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/gateway/-/gateway-4.0.156.tgz#5fd3e19cb7dc8f7d29a6146b3a98685d0c96d394"
-  integrity sha512-Nv1ILpLYNDlIV/beyo6Uc6jZcwTDzLMiSqer4PUEmIHqyOceLHf58lv1bfntAJ0xZxaBa9BtYDOv3/Msu0mQrQ==
+"@ai-sdk/gateway@4.0.158":
+  version "4.0.158"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/gateway/-/gateway-4.0.158.tgz#07782c40a4bc00f312651b932e72de6644a862d7"
+  integrity sha512-kYAY2Ogh6T5+f0Zj87nfo37F3sV4k3fimsQVShM0no2h5FMLb/7Uflvz9I9gvcYBDEHVhHB8Yr7oOyUNRVWc3g==
   dependencies:
     "@ai-sdk/provider" "4.0.39"
-    "@ai-sdk/provider-utils" "5.0.85"
+    "@ai-sdk/provider-utils" "5.0.86"
     "@vercel/oidc" "3.2.0"
 
-"@ai-sdk/openai-compatible@^3.0.96":
-  version "3.0.96"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/openai-compatible/-/openai-compatible-3.0.96.tgz#ea0e672405fe2903fa544b9478a6b90f00f89ca3"
-  integrity sha512-1DzzxcIIU5mWx4PDuvgfSh6tF0vRPNaYVrev9UgaCuvREl1VrlwgaQemqIT0jyfRAZKFycfpaEt9WRk9R2DSkg==
+"@ai-sdk/openai-compatible@^3.0.97":
+  version "3.0.97"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/openai-compatible/-/openai-compatible-3.0.97.tgz#4c8e64bf23a4a0ad91868bb9168f09c77a2caf6f"
+  integrity sha512-nWPBODOJJVZKMpwUJjYf3rpaL2sUJ2XXOcV1SXpbXH/rhZ4WLDSIkIXxt+1IrH4h4kJzE4FTdvz0w+ekHxvegQ==
   dependencies:
     "@ai-sdk/provider" "4.0.39"
-    "@ai-sdk/provider-utils" "5.0.85"
+    "@ai-sdk/provider-utils" "5.0.86"
 
-"@ai-sdk/openai@^4.0.125":
-  version "4.0.125"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/openai/-/openai-4.0.125.tgz#9ec2c5d3aed4cbe2e10325eb77fd6b7387587639"
-  integrity sha512-YKYn8DVW8YbosdshXfPbcX9J1EORv72TMnw7eLn8i3uX7lHtW+/on5V8cfeGJYci0boDvxv7yD8J7vUovIwaOQ==
+"@ai-sdk/openai@^4.0.126":
+  version "4.0.126"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/openai/-/openai-4.0.126.tgz#fb491674d1c072362281369887a698f9e3c5e135"
+  integrity sha512-meqsWzIAUJopCIqJUVU6RuSUnXya8TLT6xrpAaFt0NjltLSWL9CEWsyooxcFxw/eJ7Maxnc56e6miz6Q4/+QXg==
   dependencies:
     "@ai-sdk/provider" "4.0.39"
-    "@ai-sdk/provider-utils" "5.0.85"
+    "@ai-sdk/provider-utils" "5.0.86"
 
-"@ai-sdk/provider-utils@5.0.85":
-  version "5.0.85"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/provider-utils/-/provider-utils-5.0.85.tgz#911dde431ce2f6f57cfbdebc1139bc878ecabe9d"
-  integrity sha512-kpqFmdbhtslrRKbEvX/FuazM/4ZWGweHRczGsz+NTk3lXfqfjLBRrEdyOn+kZV5Lr6RTkfZqH0C5ny/CTFwq+Q==
+"@ai-sdk/provider-utils@5.0.86":
+  version "5.0.86"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/provider-utils/-/provider-utils-5.0.86.tgz#8a44e61835735bff8530ee3cb6433cb78468ab06"
+  integrity sha512-mni1RnIiyLdXGdsZJz5Zq3XyOx4MjeO7oaWfjrNIA2984zdDv44HBNBXjh294dLZ4BV3p9yKqJrC7vBDP5elBQ==
   dependencies:
     "@ai-sdk/provider" "4.0.39"
     "@standard-schema/spec" "^1.1.0"
@@ -1589,14 +1589,14 @@ agent-base@^7.1.0, agent-base@^7.1.2:
   resolved "https://registry.yarnpkg.com/agent-base/-/agent-base-7.1.4.tgz#e3cd76d4c548ee895d3c3fd8dc1f6c5b9032e7a8"
   integrity sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==
 
-ai@^7.0.183:
-  version "7.0.183"
-  resolved "https://registry.yarnpkg.com/ai/-/ai-7.0.183.tgz#9347f2e659705223ce7e49a8b4907fe9e4f5011e"
-  integrity sha512-rrPZNiuOKr8L6j9acxrWpE/lKWgR+rYNHDYr9bOvfMLM8RlsX75WMJsMw4LBPZkX6tdjFL8fiLXhTKN29wkkYQ==
+ai@^7.0.185:
+  version "7.0.185"
+  resolved "https://registry.yarnpkg.com/ai/-/ai-7.0.185.tgz#524c7a6088eddb3a4903232220d03b9a628fed54"
+  integrity sha512-+35KFsrSboiWoPrq5q9hhiLiI/E11H0u2eLzI+R7SoNiI/Q93VDQMedNmFzvasmtN5ash7zHRU5d30qp1R9hxQ==
   dependencies:
-    "@ai-sdk/gateway" "4.0.156"
+    "@ai-sdk/gateway" "4.0.158"
     "@ai-sdk/provider" "4.0.39"
-    "@ai-sdk/provider-utils" "5.0.85"
+    "@ai-sdk/provider-utils" "5.0.86"
 
 ajv-formats@^3.0.1:
   version "3.0.1"
@@ -3097,10 +3097,10 @@ lazystream@^1.0.0:
   dependencies:
     readable-stream "^2.0.5"
 
-ldapts@^9.3.1:
-  version "9.3.1"
-  resolved "https://registry.yarnpkg.com/ldapts/-/ldapts-9.3.1.tgz#5e90030a74c2f09f50635ef728b63fd728deba97"
-  integrity sha512-MiClSiwcoAuI2I/63N+fotWZvnATkbpRsKzUzhSjqhY9bk6UmMevhZBRjO1GtpX/PbeRpOKs4W9P8Do6284Bqw==
+ldapts@^9.3.6:
+  version "9.3.6"
+  resolved "https://registry.yarnpkg.com/ldapts/-/ldapts-9.3.6.tgz#39ebaf19988a767d517845d74b23e523736a1cd0"
+  integrity sha512-ioiqQpJbirNCI7KOEsJbfV5t84Fi95rpcwZxwRrEUWNWDixKAbB5l8yx1LN70VnnHCNuw4GPbAxSvIOcjfR4og==
   dependencies:
     strict-event-emitter-types "2.0.0"
 
@@ -3131,10 +3131,10 @@ lru-cache@^11.0.0, lru-cache@^11.1.0, lru-cache@^11.2.1:
   resolved "https://registry.yarnpkg.com/lru-cache/-/lru-cache-11.2.7.tgz#9127402617f34cd6767b96daee98c28e74458d35"
   integrity sha512-aY/R+aEsRelme17KGQa/1ZSIpLpNYYrhcrepKTZgE+W3WM16YMCaPwOHLHsmopZHELU0Ojin1lPVxKR0MihncA==
 
-lru.min@^1.1.0, lru.min@^1.1.4:
-  version "1.1.4"
-  resolved "https://registry.yarnpkg.com/lru.min/-/lru.min-1.1.4.tgz#6ea1737a8c1ba2300cc87ad46910a4bdffa0117b"
-  integrity sha512-DqC6n3QQ77zdFpCMASA1a3Jlb64Hv2N2DciFGkO/4L9+q/IpIAuRlKOvCXabtRW6cQf8usbmM6BE/TOPysCdIA==
+lru.min@^1.1.5:
+  version "1.1.5"
+  resolved "https://registry.yarnpkg.com/lru.min/-/lru.min-1.1.5.tgz#bd32483f4e342261d0eb011b06d2219e6b5ef818"
+  integrity sha512-5J9ysMYUpYIg9RF2vJpy9SinEmSviFSe0GyPpCQ4L5QSkLAgeLXlTAOu2ZwWUU5m+0SBl6gUU1R1ZQB3aKypfA==
 
 magic-string@^0.30.21:
   version "0.30.21"
@@ -3385,25 +3385,17 @@ mute-stream@^3.0.0:
   resolved "https://registry.yarnpkg.com/mute-stream/-/mute-stream-3.0.0.tgz#cd8014dd2acb72e1e91bb67c74f0019e620ba2d1"
   integrity sha512-dkEJPVvun4FryqBmZ5KhDo0K9iDXAwn08tMLDinNdRBNPcYEDiWYysLcc6k3mjTMlbP9KyylvRpd4wFtwrT9rw==
 
-mysql2@^3.24.6:
-  version "3.24.6"
-  resolved "https://registry.yarnpkg.com/mysql2/-/mysql2-3.24.6.tgz#8e9471f0ceca917599ac021356bb24f08f168b3c"
-  integrity sha512-enu73KhbAua2L3dIxjc6qg6ZJ7H3pt1BImZASWNWY5xSsmJ1ZuUPULTDGXgmJbI61vb+nJAG19IZclIq19UidQ==
+mysql2@^3.26.0:
+  version "3.26.0"
+  resolved "https://registry.yarnpkg.com/mysql2/-/mysql2-3.26.0.tgz#ff90a7001cd91e921b3fdb6aef942e84ec6b72ae"
+  integrity sha512-zM3GPCWL1gHvOr+9IWoYxKLTWGQlY1n+m1lTRClgXp6IN+xcSpoZC+XMJbH3i+0ZRZPxCIxbPjn2uuVpGO90Hg==
   dependencies:
     aws-ssl-profiles "^1.1.2"
     generate-function "^2.3.1"
     iconv-lite "^0.7.3"
     long "^5.3.2"
-    lru.min "^1.1.4"
-    named-placeholders "^1.1.6"
-    sql-escaper "^1.5.1"
-
-named-placeholders@^1.1.6:
-  version "1.1.6"
-  resolved "https://registry.yarnpkg.com/named-placeholders/-/named-placeholders-1.1.6.tgz#c50c6920b43f258f59c16add1e56654f5cc02bb5"
-  integrity sha512-Tz09sEL2EEuv5fFowm419c1+a/jSMiBjI9gHxVLrVdbUkkNUUfjsVYs9pVZu5oCon/kmRh9TfLEObFtkVxmY0w==
-  dependencies:
-    lru.min "^1.1.0"
+    lru.min "^1.1.5"
+    sql-escaper "^1.10.0"
 
 nanoid@^3.3.11:
   version "3.3.11"
@@ -4210,10 +4202,10 @@ speakingurl@^14.0.1:
   resolved "https://registry.yarnpkg.com/speakingurl/-/speakingurl-14.0.1.tgz#f37ec8ddc4ab98e9600c1c9ec324a8c48d772a53"
   integrity sha512-1POYv7uv2gXoyGFpBCmpDVSNV74IfsWlDW216UPjbWufNf+bSU6GdbDsxdcxtfwb4xlI3yxzOTKClUosxARYrQ==
 
-sql-escaper@^1.5.1:
-  version "1.5.1"
-  resolved "https://registry.yarnpkg.com/sql-escaper/-/sql-escaper-1.5.1.tgz#fbaee511294d1f7da92fb68ca1faee2255839c7b"
-  integrity sha512-4toX5E1fQbBrpfXidaHnF0669nkAdETeIPTs2SUjxxD7RRIs9ICG4gtpmfc68JCEKehsdwLFqBu9VlQqZ1P1gg==
+sql-escaper@^1.10.0:
+  version "1.10.3"
+  resolved "https://registry.yarnpkg.com/sql-escaper/-/sql-escaper-1.10.3.tgz#6deae9e418e7fccaf8aaf255d5455a44c66d82ed"
+  integrity sha512-X0fuDP95fXheQgq5AH0QwMQi8gQzcxioWIYft3SJLvJaCdSNAHkHQ6pPEKYQc/F6BnJpz+ybPYMNBSFEM7V7sw==
 
 sqlite3@^6.0.1:
   version "6.0.1"
@@ -4646,10 +4638,10 @@ vite@^5.4.14:
   optionalDependencies:
     fsevents "~2.3.3"
 
-vitepress-openapi@^0.2.21:
-  version "0.2.21"
-  resolved "https://registry.yarnpkg.com/vitepress-openapi/-/vitepress-openapi-0.2.21.tgz#c03d646f583937e0c3109b97720569c91a2b086c"
-  integrity sha512-oHDm9YFcjvjRj4+E7kn6JOqPnaBQLpNyOgTemXecMaKcTng3TRnnOGx8iZR1Isi1/esrtEi4UqvGZSF8fCz/OA==
+vitepress-openapi@^0.2.22:
+  version "0.2.22"
+  resolved "https://registry.yarnpkg.com/vitepress-openapi/-/vitepress-openapi-0.2.22.tgz#f66f57df752f1c282ea716205920a82756ddc48c"
+  integrity sha512-wwGPNcRPiEMHVIlCpuybp1sYt9VGuLpJlGBkLdKAhHhMGDCclrcuDxDjLZbN/pI0rvHigo3OmZtPjh9/y9KlzA==
   dependencies:
     "@lucide/vue" "^1.80.0"
     "@vueuse/core" "^15.1.0"
@@ -4799,10 +4791,10 @@ ws@^7.4.6:
   resolved "https://registry.yarnpkg.com/ws/-/ws-7.5.10.tgz#58b5c20dc281633f6c19113f39b349bd8bd558d9"
   integrity sha512-+dbF1tHwZpXcbOJdVOkzLDxZP1ailvSxM6ZweXTegylPny803bFhA+vqBYw4s31NSAk4S2Qz+AKXK9a4wkdjcQ==
 
-ws@^8.23.0:
-  version "8.23.0"
-  resolved "https://registry.yarnpkg.com/ws/-/ws-8.23.0.tgz#e1af4314ad9d4cfde4684d08a9f09b322830e84e"
-  integrity sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==
+ws@^8.23.1:
+  version "8.23.1"
+  resolved "https://registry.yarnpkg.com/ws/-/ws-8.23.1.tgz#7e32c1948f0a77872fa2fd0580970683986b5fdc"
+  integrity sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==
 
 xml-naming@^0.3.0:
   version "0.3.0"
