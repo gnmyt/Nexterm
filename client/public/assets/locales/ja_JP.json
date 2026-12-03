@@ -1033,6 +1033,10 @@
         "pasteidentitypassword": {
           "title": "IDとパスワードを貼り付ける",
           "description": "現在のSSH接続の認証情報のパスワードを貼り付ける"
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
         }
       },
       "recorder": {
@@ -1925,7 +1929,6 @@
         "display": {
           "title": "表示設定",
           "description": "リモートディスプレイの色深度、サイズ変更時の動作、および拡大縮小の設定を行う",
-          "colorDepth": "色深度",
           "resizeMethod": "サイズ変更の方法",
           "displayScale": "表示スケール",
           "displayScaleAuto": "自動（このデバイスに合わせる）",
@@ -2253,14 +2256,34 @@
       "address": "住所",
       "addressPlaceholder": "住所を入力する"
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms",
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "ファイルをドロップしてリモートにアップロードする",
       "toast": {
         "uploadedSingle": "「{{name}}」をリモートドライブにアップロードした",
         "uploadedMultiple": "{{count}} のファイルをリモートドライブにアップロードした",
         "uploadFailed": "{{count}} ファイルのアップロードに失敗した",
-        "uploadPartial": "{{failed}} ファイルのアップロードに失敗した。 {{succeeded}} は成功した。",
-        "downloaded": "リモートから「{{name}}」をダウンロードした"
+        "uploadPartial": "{{failed}} ファイルのアップロードに失敗した。 {{succeeded}} は成功した。"
       }
     },
     "automatedSession": {
