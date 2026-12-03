@@ -1033,6 +1033,10 @@
         "pasteidentitypassword": {
           "title": "Identitätskennwort einfügen",
           "description": "Füge das Passwort für die Identität der aktuellen SSH-Verbindung ein"
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
         }
       },
       "recorder": {
@@ -1925,7 +1929,6 @@
         "display": {
           "title": "Einstellungen anzeigen",
           "description": "Konfiguriere die Farbtiefe, das Verhalten bei Größenänderungen und die Skalierung für die Remote-Anzeige",
-          "colorDepth": "Farbtiefe",
           "resizeMethod": "Methode zur Größenänderung",
           "displayScale": "Anzeigeskalierung",
           "displayScaleAuto": "Automatisch (an das Gerät anpassen)",
@@ -2253,14 +2256,34 @@
       "address": "Adresse",
       "addressPlaceholder": "Adresse eingeben..."
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms",
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "Zieh die Dateien per Drag & Drop auf den Server, um sie hochzuladen",
       "toast": {
         "uploadedSingle": "„{{name}}“ auf das Remote-Laufwerk hochgeladen",
         "uploadedMultiple": "Habe die Dateien „ {{count}} “ auf das Remote-Laufwerk hochgeladen",
         "uploadFailed": "{{count}} Das Hochladen der Datei(en) ist fehlgeschlagen",
-        "uploadPartial": "{{failed}} Datei(en) konnten nicht hochgeladen werden, {{succeeded}} war erfolgreich",
-        "downloaded": "Habe „{{name}}“ von einem Remote-Server heruntergeladen"
+        "uploadPartial": "{{failed}} Datei(en) konnten nicht hochgeladen werden, {{succeeded}} war erfolgreich"
       }
     },
     "automatedSession": {
