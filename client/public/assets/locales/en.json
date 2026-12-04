@@ -1785,18 +1785,20 @@
       "renameFolder": "Rename Folder",
       "renameOrganization": "Rename Organization",
       "folderSettings": "Folder Settings",
-      "new": "New",
-      "sshServer": "SSH Server",
-      "telnetServer": "Telnet Server",
-      "rdpServer": "RDP Server",
-      "vncServer": "VNC Server",
-      "demoServer": "Demo Connection",
-      "sftpServer": "SFTP Server",
-      "ftpServer": "FTP Server",
-      "ftpsServer": "FTPS Server",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
       "createServer": "Create Server",
       "import": "Import",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH-Config",
       "syncIntegration": "Sync now",
       "syncSuccess": "Integration synced",
@@ -1851,7 +1853,8 @@
         "zoomReset": "Reset Zoom",
         "displayScale": "Display Scale ({{scale}}%)",
         "displayScaleAuto": "Automatic ({{scale}}%)",
-        "displayScaleReset": "Use Default"
+        "displayScaleReset": "Use Default",
+        "quality": "Quality"
       },
       "enableSplitView": "Enable Split View",
       "disableSplitView": "Disable Split View",
@@ -1889,7 +1892,8 @@
         "host": "Host",
         "macAddress": "MAC Address",
         "wolBroadcastAddress": "Broadcast Address",
-        "engine": "Engine"
+        "engine": "Engine",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "Server name",
@@ -1960,6 +1964,10 @@
           "backspace": "Backspace",
           "delete": "Delete",
           "functionKeys": "Function Keys"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
