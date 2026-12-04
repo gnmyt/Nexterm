@@ -1,0 +1,92 @@
+@use "@/common/styles/colors"
+
+.terminal-search
+  position: absolute
+  top: 0.75rem
+  right: 1.25rem
+  z-index: 22
+  display: flex
+  align-items: center
+  gap: 0.2rem
+  max-width: calc(100% - 2.5rem)
+  padding: 0.3rem 0.35rem 0.3rem 0.65rem
+  border: 1px solid colors.$border
+  border-radius: 0.65rem
+  background: colors.$lighter-background
+  box-shadow: colors.$shadow-lg
+  color: colors.$white
+  font-size: 0.8rem
+  animation: terminal-search-in 0.12s ease-out
+
+  input
+    flex: 1
+    min-width: 4rem
+    width: 12rem
+    padding: 0.2rem 0
+    border: none
+    outline: none
+    background: transparent
+    color: inherit
+    font: inherit
+
+    &::placeholder
+      color: colors.$subtext
+
+  &.invalid input
+    color: colors.$error
+
+.terminal-search__results
+  flex-shrink: 0
+  min-width: 3rem
+  margin-right: 0.2rem
+  color: colors.$subtext
+  font-variant-numeric: tabular-nums
+  text-align: right
+  white-space: nowrap
+
+.terminal-search__divider
+  flex-shrink: 0
+  width: 1px
+  height: 1.1rem
+  margin: 0 0.15rem
+  background: colors.$border
+
+.terminal-search__button
+  display: flex
+  flex-shrink: 0
+  align-items: center
+  justify-content: center
+  width: 1.6rem
+  height: 1.6rem
+  padding: 0
+  border: none
+  border-radius: 0.4rem
+  background: transparent
+  color: colors.$subtext
+  cursor: pointer
+  transition: background-color 0.12s ease, color 0.12s ease
+
+  svg
+    width: 1.05rem
+    height: 1.05rem
+
+  &:hover:not(:disabled)
+    background: colors.$dark-gray
+    color: colors.$white
+
+  &:focus-visible
+    outline: 2px solid colors.$focus-ring
+    outline-offset: 1px
+
+  &.active
+    background: colors.$primary-opacity
+    color: colors.$primary
+
+  &:disabled
+    cursor: default
+    opacity: 0.4
+
+@keyframes terminal-search-in
+  from
+    opacity: 0
+    transform: translateY(-4px)

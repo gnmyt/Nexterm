@@ -55,7 +55,7 @@ export const setActiveServerUrl = (url) => {
 
 export const openExternalUrl = async (url) => {
     if (!isTauri()) {
-        window.open(url, "_blank");
+        window.open(url, "_blank", "noopener,noreferrer");
         return;
     }
     
@@ -64,7 +64,7 @@ export const openExternalUrl = async (url) => {
         await invoke("open_external_url", { url });
     } catch (e) {
         console.warn("Failed to open external URL:", e);
-        window.open(url, "_blank");
+        window.open(url, "_blank", "noopener,noreferrer");
     }
 };
 

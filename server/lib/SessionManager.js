@@ -5,6 +5,7 @@ const AuditLog = require("../models/AuditLog");
 const { isRecordingEnabled, getRecordingPath, compressRecording } = require("../utils/recordingService");
 const stateBroadcaster = require("./StateBroadcaster");
 const { TRUST_CLOSE_CODE, TRUST_CLOSE_REASON } = require("../utils/hostTrust");
+const { stripTerminalQueries, isTerminalReply } = require("../utils/terminalQueries");
 
 const MAX_LOG_BUFFER_SIZE = 200 * 1024;
 const sessions = new Map();
@@ -261,6 +262,8 @@ const finalizeTerminalRecording = async (sessionId) => {
 
 module.exports.getLogBuffer = (sessionId) => module.exports.get(sessionId)?.logBuffer || "";
 
+module.exports.getReplayBuffer = (sessionId) => stripTerminalQueries(module.exports.getLogBuffer(sessionId));
+
 module.exports.injectTerminalOutput = (sessionId, text) => {
     const session = module.exports.get(sessionId);
     if (!session || !text) return;
@@ -276,6 +279,9 @@ module.exports.setActiveWs = (sessionId, ws) => {
 };
 
 module.exports.isActiveWs = (sessionId, ws) => module.exports.get(sessionId)?.activeWs === ws;
+
+module.exports.isForeignTerminalReply = (sessionId, ws, input) =>
+    isTerminalReply(input) && !module.exports.isActiveWs(sessionId, ws);
 
 const collectParticipants = (session) => {
     const now = Date.now();

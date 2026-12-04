@@ -20,6 +20,7 @@ const bindHandlers = (ws, conn, sessionId, config, canWrite) => {
             }
             return;
         }
+        if (SessionManager.isForeignTerminalReply(sessionId, ws, msg)) return;
         SessionManager.setActiveWs(sessionId, ws);
         SessionManager.markTyping(sessionId, ws);
         dataSocket.write(translateKeys(data, config));
@@ -43,7 +44,7 @@ module.exports = async (ws, ctx) => {
 
     const startTime = Date.now();
 
-    const logs = SessionManager.getLogBuffer(sessionId);
+    const logs = SessionManager.getReplayBuffer(sessionId);
     if (logs && ws.readyState === ws.OPEN) ws.send(logs);
 
     const canWrite = createWriteGuard(ctx, sessionId);

@@ -9,7 +9,7 @@ const handleShared = (ws, ctx) => {
     const { dataSocket } = SessionManager.getConnection(sessionId) || {};
     if (!dataSocket || dataSocket.destroyed) return ws.close(4014, "Session not connected");
 
-    const logs = SessionManager.getLogBuffer(sessionId);
+    const logs = SessionManager.getReplayBuffer(sessionId);
     if (logs && ws.readyState === ws.OPEN) ws.send(logs);
 
     const canWrite = createWriteGuard(ctx, sessionId);
@@ -34,6 +34,7 @@ const handleShared = (ws, ctx) => {
             if (!isNaN(w) && !isNaN(h) && SessionManager.isActiveWs(sessionId, ws)) dataSocket.write(`1:${w}:${h}:`);
             return;
         }
+        if (SessionManager.isForeignTerminalReply(sessionId, ws, data)) return;
         SessionManager.setActiveWs(sessionId, ws);
         SessionManager.markTyping(sessionId, ws);
         dataSocket.write(`0:${Buffer.byteLength(data, "utf8")}:${data}`);
@@ -60,6 +61,7 @@ const setupHandler = (ws, dataSocket, sessionId, canWrite = () => true) => {
             return;
         }
         if (sessionId) {
+            if (SessionManager.isForeignTerminalReply(sessionId, ws, data)) return;
             SessionManager.setActiveWs(sessionId, ws);
             SessionManager.markTyping(sessionId, ws);
         }
@@ -79,7 +81,7 @@ module.exports = async (ws, context) => {
     const { dataSocket, auditLogId } = conn;
     const startTime = Date.now();
 
-    const logs = SessionManager.getLogBuffer(serverSession.sessionId);
+    const logs = SessionManager.getReplayBuffer(serverSession.sessionId);
     if (logs && ws.readyState === ws.OPEN) ws.send(logs);
 
     const canWrite = createWriteGuard(context, serverSession.sessionId);

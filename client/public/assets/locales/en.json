@@ -1037,6 +1037,10 @@
         "streamstats": {
           "title": "Stream Statistics",
           "description": "Show live statistics for the current remote desktop session"
+        },
+        "terminalsearch": {
+          "title": "Terminal Search",
+          "description": "Search the scrollback of the current terminal"
         }
       },
       "recorder": {
@@ -2396,6 +2400,16 @@
         "batch": "Run several actions",
         "ask_user": "Question"
       }
+    },
+    "terminalSearch": {
+      "open": "Search",
+      "placeholder": "Find",
+      "noResults": "No results",
+      "previous": "Previous match",
+      "next": "Next match",
+      "caseSensitive": "Match case",
+      "wholeWord": "Match whole word",
+      "regex": "Use regular expression"
     },
     "commandSuggestion": {
       "open": "Generate Command",
