@@ -1785,18 +1785,20 @@
       "renameFolder": "Rinomina cartella",
       "renameOrganization": "Rename Organization",
       "folderSettings": "Impostazioni cartella",
-      "new": "Nuovo",
-      "sshServer": "Server SSH",
-      "telnetServer": "Server Telnet",
-      "rdpServer": "Server RDP",
-      "vncServer": "Server VNC",
-      "demoServer": "Connessione demo",
-      "sftpServer": "Server SFTP",
-      "ftpServer": "Server FTP",
-      "ftpsServer": "Server FTPS",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
       "createServer": "Crea un server",
       "import": "Importazione",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH-Config",
       "syncIntegration": "Sincronizza adesso",
       "syncSuccess": "Integrazione sincronizzata",
@@ -1851,7 +1853,8 @@
         "zoomReset": "Ripristina lo zoom",
         "displayScale": "Scala di visualizzazione ({{scale}}%)",
         "displayScaleAuto": "Automatico ({{scale}}%)",
-        "displayScaleReset": "Usa le impostazioni predefinite"
+        "displayScaleReset": "Usa le impostazioni predefinite",
+        "quality": "Quality"
       },
       "enableSplitView": "Attiva la visualizzazione divisa",
       "disableSplitView": "Disattiva la visualizzazione divisa",
@@ -1889,7 +1892,8 @@
         "host": "Ospite",
         "macAddress": "Indirizzo MAC",
         "wolBroadcastAddress": "Indirizzo di trasmissione",
-        "engine": "Motore"
+        "engine": "Motore",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "Nome del server",
@@ -1960,6 +1964,10 @@
           "backspace": "Backspace",
           "delete": "Elimina",
           "functionKeys": "Tasti funzione"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
