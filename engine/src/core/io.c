@@ -221,7 +221,7 @@ static void* tls_proxy_thread(void* arg) {
         return NULL;
     }
 
-    nx_sock_set_nonblocking(a->tls_fd);
+    nx_sock_set_nonblocking(a->tls_fd, true);
 
     struct pollfd fds[2] = {
         { .fd = a->plain_fd, .events = POLLIN },

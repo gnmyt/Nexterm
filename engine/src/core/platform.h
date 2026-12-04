@@ -53,7 +53,7 @@ ssize_t nx_sock_read(int fd, void* buf, size_t len);
 ssize_t nx_sock_write(int fd, const void* buf, size_t len);
 int nx_sock_close(int fd);
 int nx_sock_shutdown(int fd);
-int nx_sock_set_nonblocking(int fd);
+int nx_sock_set_nonblocking(int fd, bool on);
 bool nx_sock_connect_pending(void);
 int nx_socketpair(int sv[2]);
 int nx_poll(struct pollfd* fds, unsigned int count, int timeout_ms);

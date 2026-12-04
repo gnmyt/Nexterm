@@ -100,6 +100,7 @@ static void* stream_session_thread(void* arg) {
     const nx_source_ops* ops = session->type == SESSION_TYPE_DEMO ? &nx_source_demo
         : session->type == SESSION_TYPE_RDP ? &nx_source_rdp
         : session->type == SESSION_TYPE_MOONLIGHT ? &nx_source_moonlight
+        : session->type == SESSION_TYPE_RUSTDESK ? &nx_source_rustdesk
         : &nx_source_vnc;
     const bool web = session->type == SESSION_TYPE_WEB;
 

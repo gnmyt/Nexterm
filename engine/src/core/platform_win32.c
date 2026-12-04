@@ -242,9 +242,9 @@ int nx_sock_shutdown(const int fd) {
     return shutdown((SOCKET)fd, SD_BOTH) == SOCKET_ERROR ? -1 : 0;
 }
 
-int nx_sock_set_nonblocking(const int fd) {
-    u_long on = 1;
-    return ioctlsocket((SOCKET)fd, FIONBIO, &on) == SOCKET_ERROR ? -1 : 0;
+int nx_sock_set_nonblocking(const int fd, const bool on) {
+    u_long mode = on;
+    return ioctlsocket((SOCKET)fd, FIONBIO, &mode) == SOCKET_ERROR ? -1 : 0;
 }
 
 bool nx_sock_connect_pending(void) {
