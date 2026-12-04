@@ -6,14 +6,18 @@ import { useKeymaps, matchesKeybind, isMac } from "@/common/contexts/KeymapConte
 import { Terminal as Xterm } from "@xterm/xterm";
 import { usePreferences } from "@/common/contexts/PreferencesContext.jsx";
 import { FitAddon } from "@xterm/addon-fit";
+import { SearchAddon } from "@xterm/addon-search";
+import { ImageAddon } from "@xterm/addon-image";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator, useContextMenu } from "@/common/components/ContextMenu";
 import CommandSuggestion from "./components/CommandSuggestion";
 import SnippetsMenu from "./components/SnippetsMenu";
 import PasswordFillHint from "./components/PasswordFillHint";
 import TypingIndicators from "./components/TypingIndicators";
+import TerminalSearch from "./components/TerminalSearch";
 import { useLiveSessions } from "@/common/contexts/LiveSessionContext.jsx";
 import { createProgressParser } from "../utils/progressParser";
-import { mdiContentCopy, mdiContentPaste, mdiCodeBrackets, mdiSelectAll, mdiDelete, mdiKeyboard, mdiKey, mdiFolderOpen, mdiRobotHappyOutline, mdiAutoFix } from "@mdi/js";
+import { createInlineImageNormalizer, registerInlineImageCursor } from "../utils/inlineImages";
+import { mdiContentCopy, mdiContentPaste, mdiCodeBrackets, mdiSelectAll, mdiDelete, mdiKeyboard, mdiKey, mdiFolderOpen, mdiRobotHappyOutline, mdiAutoFix, mdiTextSearch } from "@mdi/js";
 import { useTranslation } from "react-i18next";
 import ConnectionLoader from "./components/ConnectionLoader";
 import ConnectionError from "./components/ConnectionError";
@@ -47,6 +51,7 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
     const hasNotifiedConnectedRef = useRef(false);
     const copyPasteBehaviorRef = useRef("smart");
     const zoomOffsetRef = useRef(0);
+    const searchAddonRef = useRef(null);
 
     const userContext = useContext(UserContext);
     const sessionToken = userContext?.sessionToken;
@@ -91,6 +96,13 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
     const typingParticipants = getParticipants(session.joinSessionId || session.id)
         .filter(participant => participant.typing && participant.accountId !== userContext?.user?.id);
     const [showSnippetsMenu, setShowSnippetsMenu] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchFocusToken, setSearchFocusToken] = useState(0);
+    const [searchResults, setSearchResults] = useState(null);
+    const searchOpenRef = useRef(false);
+    useEffect(() => {
+        searchOpenRef.current = searchOpen;
+    }, [searchOpen]);
     const [connectionError, setConnectionError] = useState(() => getSessionError?.(session.id) || null);
     const [passwordPrompt, setPasswordPrompt] = useState(null);
     const [passwordHintIndex, setPasswordHintIndex] = useState(-1);
@@ -394,6 +406,23 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
         termRef.current?.focus();
     };
 
+    const openSearch = useCallback(() => {
+        setSearchOpen(true);
+        setSearchFocusToken(token => token + 1);
+    }, []);
+
+    const closeSearch = useCallback(() => {
+        setSearchOpen(false);
+        setSearchResults(null);
+        searchAddonRef.current?.clearDecorations();
+        termRef.current?.focus();
+    }, []);
+
+    const handleOpenSearch = () => {
+        contextMenu.close();
+        openSearch();
+    };
+
     const handleInsertSnippet = () => {
         contextMenu.close();
         setShowSnippetsMenu(true);
@@ -426,6 +455,7 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
         const isLightTerminalTheme = selectedTheme === "light";
 
         const term = new Xterm({
+            allowProposedApi: true,
             cursorBlink: cursorBlink,
             cursorStyle: cursorStyle,
             fontSize: clampFontSize(effectiveFontSize + zoomOffsetRef.current),
@@ -457,6 +487,16 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
 
         const fitAddon = new FitAddon();
         term.loadAddon(fitAddon);
+
+        const searchAddon = new SearchAddon();
+        term.loadAddon(searchAddon);
+        searchAddonRef.current = searchAddon;
+        const searchResultsDisposable = searchAddon.onDidChangeResults(setSearchResults);
+
+        const imageAddon = new ImageAddon();
+        term.loadAddon(imageAddon);
+        registerInlineImageCursor(term, imageAddon);
+        const normalizeInlineImages = createInlineImageNormalizer();
         term.open(ref.current);
 
         const computePasswordHintPosition = () => {
@@ -666,7 +706,7 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
                     }
                 });
             } else {
-                term.write(data, () => trackPasswordPrompt(data));
+                term.write(normalizeInlineImages(data), () => trackPasswordPrompt(data));
 
                 if (progressParserRef.current && updateProgress) {
                     const progress = progressParserRef.current.parseData(data);
@@ -687,7 +727,7 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
             suggestionActionsRef.current.hideSuggestion?.();
         });
         const selectionDisposable = term.onSelectionChange(() => {
-            if (!["mouse", "mouseKeyboard"].includes(copyPasteBehaviorRef.current)) return;
+            if (!["mouse", "mouseKeyboard"].includes(copyPasteBehaviorRef.current) || searchOpenRef.current) return;
             const selection = term.getSelection();
             if (selection) copyToClipboard(selection);
         });
@@ -803,6 +843,14 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
                     return false;
                 }
 
+                const searchKeybind = getParsedKeybind("terminal-search");
+                if (searchKeybind && matchesKeybind(event, searchKeybind)) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    openSearch();
+                    return false;
+                }
+
                 const snippetsKeybind = getParsedKeybind("snippets");
                 if (snippetsKeybind && matchesKeybind(event, snippetsKeybind)) {
                     event.preventDefault();
@@ -872,6 +920,10 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
                 ws.close();
             }
             cursorSyncDisposable.dispose();
+            searchResultsDisposable.dispose();
+            searchAddonRef.current = null;
+            setSearchOpen(false);
+            setSearchResults(null);
             selectionDisposable.dispose();
             term.dispose();
             clearInterval(interval);
@@ -889,6 +941,10 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
                                  reconnectInfo={reconnectInfo} />
             )}
             <div ref={ref} className="xterm-wrapper" />
+            {searchOpen && (
+                <TerminalSearch searchAddonRef={searchAddonRef} results={searchResults}
+                                focusToken={searchFocusToken} onClose={closeSearch} />
+            )}
             <TypingIndicators anchor={cursorAnchor} participants={typingParticipants} />
             {!isShared && passwordPrompt && passwordIdentities.length > 0 && (
                 <PasswordFillHint
@@ -940,6 +996,11 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
                         icon={mdiSelectAll}
                         label={t('servers.fileManager.contextMenu.selectAll')}
                         onClick={handleSelectAll}
+                    />
+                    <ContextMenuItem
+                        icon={mdiTextSearch}
+                        label={t('servers.terminalSearch.open')}
+                        onClick={handleOpenSearch}
                     />
                     <ContextMenuSeparator />
                     <ContextMenuItem

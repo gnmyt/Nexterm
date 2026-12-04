@@ -24,6 +24,7 @@ const bindHandlers = (ws, conn, sessionId, config, canWrite) => {
             }
             return;
         }
+        if (SessionManager.isForeignTerminalReply(sessionId, ws, msg)) return;
         SessionManager.setActiveWs(sessionId, ws);
         SessionManager.markTyping(sessionId, ws);
         dataSocket.write(translateKeys(data, config));
@@ -50,7 +51,7 @@ const handleSession = (ws, ctx, isShared) => {
     const startTime = Date.now();
 
     if (!conn.scriptLayer) {
-        const logs = SessionManager.getLogBuffer(sessionId);
+        const logs = SessionManager.getReplayBuffer(sessionId);
         if (logs && ws.readyState === ws.OPEN) ws.send(logs);
     }
 

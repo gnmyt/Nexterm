@@ -21,6 +21,8 @@
     "@tauri-apps/plugin-http": "^2.9.0",
     "@tauri-apps/plugin-shell": "^2.6.0",
     "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-image": "^0.9.0",
+    "@xterm/addon-search": "^0.16.0",
     "@xterm/xterm": "^6.0.0",
     "asciinema-player": "^3.19.0",
     "chart.js": "^4.6.2",

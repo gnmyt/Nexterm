@@ -14,6 +14,7 @@ const DEFAULT_KEYMAPS = [
     { action: "fullscreen", key: "f11" },
     { action: "paste-identity-password", key: "ctrl+shift+p" },
     { action: "stream-stats", key: "ctrl+shift+d" },
+    { action: "terminal-search", key: "ctrl+shift+f" },
 ];
 
 module.exports.getKeymaps = async (accountId) => {
