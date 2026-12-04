@@ -20,7 +20,7 @@
     "@modelcontextprotocol/sdk": "^1.32.1",
     "@napi-rs/canvas": "npm:@nexterm/canvas@1.2.1",
     "@simplewebauthn/server": "^14.1.0",
-    "ai": "^7.0.185",
+    "ai": "^7.0.186",
     "archiver": "^8.0.0",
     "bcrypt": "^6.0.0",
     "commander": "^15.1.0",
