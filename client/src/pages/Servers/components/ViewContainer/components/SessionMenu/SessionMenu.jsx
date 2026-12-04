@@ -5,6 +5,7 @@ import {
     mdiCloseCircle,
     mdiCodeBraces,
     mdiContentDuplicate,
+    mdiCursorDefaultOutline,
     mdiEye,
     mdiFullscreen,
     mdiFullscreenExit,
@@ -27,7 +28,7 @@ import {
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from "@/common/components/ContextMenu";
 import { postRequest, deleteRequest, patchRequest } from "@/common/utils/RequestUtil";
 import { getBaseUrl } from "@/common/utils/ConnectionUtil.js";
-import { AUTO_SCALE, SCALE_STEPS } from "@/common/utils/displayScale.js";
+import { AUTO_SCALE, SCALE_STEPS, STREAM_QUALITIES } from "@/common/utils/displayScale.js";
 
 export const RemoteDesktopMenuItems = ({ controls, onOpenShortcuts, viewOnly = false }) => {
     const { t } = useTranslation();
@@ -39,9 +40,9 @@ export const RemoteDesktopMenuItems = ({ controls, onOpenShortcuts, viewOnly = f
             )}
             <ContextMenuItem icon={mdiMagnifyScan} label={t("servers.tabs.contextMenu.zoom", { zoom: Math.round(controls.zoom * 100) })}>
                 <ContextMenuItem icon={mdiMagnifyPlusOutline} label={t("servers.toolbar.zoomIn")}
-                                 disabled={controls.zoom >= controls.maxZoom} onClick={controls.zoomIn} />
+                                 disabled={controls.zoom >= controls.maxZoom} onClick={controls.zoomIn} keepOpen />
                 <ContextMenuItem icon={mdiMagnifyMinusOutline} label={t("servers.toolbar.zoomOut")}
-                                 disabled={controls.zoom <= controls.minZoom} onClick={controls.zoomOut} />
+                                 disabled={controls.zoom <= controls.minZoom} onClick={controls.zoomOut} keepOpen />
                 <ContextMenuItem icon={mdiMagnifyScan} label={t("servers.tabs.contextMenu.zoomReset")}
                                  disabled={controls.zoom <= controls.minZoom} onClick={controls.resetZoom} />
             </ContextMenuItem>
@@ -58,6 +59,19 @@ export const RemoteDesktopMenuItems = ({ controls, onOpenShortcuts, viewOnly = f
                     <ContextMenuItem icon={mdiRestore} label={t("servers.tabs.contextMenu.displayScaleReset")}
                                      disabled={!controls.displayScale.overridden} onClick={() => controls.displayScale.set(null)} />
                 </ContextMenuItem>
+            )}
+            {!viewOnly && controls.streamHeight && (
+                <ContextMenuItem icon={mdiMonitor} label={t("servers.tabs.contextMenu.quality")}>
+                    {Object.entries(STREAM_QUALITIES).reverse().map(([height, mbit]) => (
+                        <ContextMenuItem key={height} label={`${height}p (${mbit} Mbit/s)`}
+                                         checked={controls.streamHeight.value === Number(height)}
+                                         onClick={() => controls.streamHeight.set(Number(height))} />
+                    ))}
+                </ContextMenuItem>
+            )}
+            {!viewOnly && controls.pointerLock && (
+                <ContextMenuItem icon={mdiCursorDefaultOutline} label={t("servers.dialog.settings.relativeMouse.title")}
+                                 checked={controls.pointerLock.locked} onClick={controls.pointerLock.toggle} />
             )}
         </>
     );

@@ -99,6 +99,8 @@ export const resolveScale = (setting) => setting === AUTO_SCALE ? getDeviceScale
 
 export const scaleToDpi = (scale) => Math.round(scale * 96 / 100);
 
+export const STREAM_QUALITIES = { 1440: 35, 1080: 20, 720: 9, 540: 5 };
+
 const MIN_DISPLAY_SIZE = 200;
 const MAX_DISPLAY_SIZE = 8192;
 

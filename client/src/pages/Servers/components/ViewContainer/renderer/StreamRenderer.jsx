@@ -54,6 +54,9 @@ const layoutSettled = async (element) => {
     }
 };
 
+const lockPointer = (container) =>
+    container.requestPointerLock({ unadjustedMovement: true })?.catch(() => container.requestPointerLock());
+
 const StreamRenderer = ({
                             session,
                             disconnectFromServer,
@@ -96,6 +99,11 @@ const StreamRenderer = ({
     const entryId = session.server?.id;
     const protocol = session.server?.config?.protocol || session.server?.protocol || session.server?.type;
     const isRdp = protocol === "rdp";
+    const isMoonlight = protocol === "moonlight";
+    const [pointerLocked, setPointerLocked] = useState(false);
+    const pointerLockedRef = useRef(false);
+    const [streamHeight, setStreamHeight] = useState(0);
+    const autoLockRef = useRef(isMoonlight && (session.server?.relativeMouse || session.server?.config?.relativeMouse));
     const { defaultDisplayScale } = usePreferences();
     const [scaleSetting, setScaleSetting] = useState(() =>
         resolveScaleSetting(entryId, session.server?.displayScale, defaultDisplayScale));
@@ -128,6 +136,7 @@ const StreamRenderer = ({
     const reportError = (rawMessage, statusCode = null) => {
         if (errorShownRef.current) return;
         errorShownRef.current = true;
+        if (pointerLockedRef.current) document.exitPointerLock();
         if (rawMessage === TRUST_REQUIRED_REASON) return;
         const failure = classifyConnectionError({ rawMessage, statusCode, protocol, t });
         markSessionErrored?.(session.id, failure.message, { autoReconnect: failure.autoReconnect });
@@ -234,7 +243,7 @@ const StreamRenderer = ({
         if (!client || !ref.current || !canvas) return;
         const [cw, ch] = [ref.current.clientWidth, ref.current.clientHeight];
 
-        if (cw > 0 && ch > 0 && canWriteRef.current) {
+        if (cw > 0 && ch > 0 && canWriteRef.current && !isMoonlight) {
             const density = window.devicePixelRatio || 1;
             const dw = toDisplayWidth(Math.round(cw * density));
             const dh = toDisplayHeight(Math.round(ch * density));
@@ -421,6 +430,22 @@ const StreamRenderer = ({
         }, SHORTCUT_HOLD);
     };
 
+    const togglePointerLock = () => {
+        const container = ref.current;
+        if (!container) return;
+        if (document.pointerLockElement === container) return void document.exitPointerLock();
+        autoLockRef.current = false;
+        container.focus();
+        lockPointer(container);
+    };
+
+    useEffect(() => {
+        if (!pointerLocked) return;
+        const confirmClose = (event) => event.preventDefault();
+        window.addEventListener("beforeunload", confirmClose);
+        return () => window.removeEventListener("beforeunload", confirmClose);
+    }, [pointerLocked]);
+
     const showRemotePointer = (x, y, visible) => {
         const marker = pointerRef.current;
         if (!marker) return;
@@ -462,7 +487,7 @@ const StreamRenderer = ({
             driveRef.current = { provider: host || browser, browser };
         }
 
-        const density = window.devicePixelRatio || 1;
+        const density = isMoonlight ? 0 : window.devicePixelRatio || 1;
         const client = new StreamClient({
             url: getWebSocketUrl("/api/ws/stream", params),
             canvas,
@@ -480,7 +505,10 @@ const StreamRenderer = ({
                 rememberViewInset();
                 markSessionConnected?.(session.id);
             },
-            onResize: () => resizeHandler(),
+            onResize: () => {
+                setStreamHeight(canvas.height);
+                resizeHandler();
+            },
             onCursor: (cursor) => {
                 cursorRef.current = cursor;
                 applyCursor();
@@ -543,6 +571,10 @@ const StreamRenderer = ({
         };
 
         const onMouseMove = (event) => {
+            if (pointerLockedRef.current) {
+                if (canWriteRef.current && (event.movementX || event.movementY)) client.sendPointerRelative(event.movementX, event.movementY);
+                return;
+            }
             if (zoomRef.current > ZOOM_MIN && (event.buttons & 4)) return panWith(event);
             panDragRef.current = null;
             if (!canWriteRef.current) return;
@@ -555,6 +587,10 @@ const StreamRenderer = ({
             if (pressed) {
                 container.focus();
                 client.resumeAudio();
+            }
+            if (pressed && autoLockRef.current && canWriteRef.current && !pointerLockedRef.current && event.target === canvas) {
+                event.preventDefault();
+                return void lockPointer(container);
             }
             if (zoomRef.current > ZOOM_MIN && event.button === 1) {
                 event.preventDefault();
@@ -573,9 +609,17 @@ const StreamRenderer = ({
             if (!canWriteRef.current) return;
             const factor = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? WHEEL_PIXELS_TO_NOTCH : WHEEL_LINES_TO_NOTCH;
             const clamp = (value) => Math.max(-32768, Math.min(32767, Math.round(value * factor)));
+            if (pointerLockedRef.current) return client.sendPointerRelative(0, 0, clamp(event.deltaX), clamp(event.deltaY));
             const { x, y } = toDisplay(event);
             client.sendPointer(x, y, clamp(event.deltaX), clamp(event.deltaY));
         };
+
+        const onPointerLockChange = () => {
+            const locked = document.pointerLockElement === container;
+            pointerLockedRef.current = locked;
+            setPointerLocked(locked);
+        };
+        document.addEventListener("pointerlockchange", onPointerLockChange);
 
         const onContextMenu = (event) => event.preventDefault();
 
@@ -630,6 +674,10 @@ const StreamRenderer = ({
             window.removeEventListener("mouseup", onMouseUp);
             container.removeEventListener("wheel", onWheel);
             container.removeEventListener("contextmenu", onContextMenu);
+            document.removeEventListener("pointerlockchange", onPointerLockChange);
+            if (document.pointerLockElement === container) document.exitPointerLock();
+            pointerLockedRef.current = false;
+            setPointerLocked(false);
             document.removeEventListener("keydown", handleKeyDown, true);
             document.removeEventListener("visibilitychange", updateVisibility);
             paneObserver?.disconnect();
@@ -700,6 +748,8 @@ const StreamRenderer = ({
             zoomIn,
             zoomOut,
             resetZoom,
+            streamHeight: isMoonlight && !isShared ? { value: streamHeight, set: (height) => clientRef.current?.sendResize(height * 16 / 9, height) } : null,
+            pointerLock: isMoonlight && !isShared && !isAutomated ? { locked: pointerLocked, toggle: togglePointerLock } : null,
             displayScale: isRdp && !isShared ? {
                 setting: scaleSetting,
                 deviceScale,
@@ -710,7 +760,7 @@ const StreamRenderer = ({
             focus: () => ref.current?.focus(),
         } : null);
     }, [ready, monitorCount, activeMonitor, maxMonitors, heldModifiers, poppedOutMonitors, zoom, isShared, pinnedMonitor,
-        scaleSetting, deviceScale]);
+        scaleSetting, deviceScale, pointerLocked, streamHeight]);
 
     useEffect(() => {
         const next = resolveScaleSetting(entryId, session.server?.displayScale, defaultDisplayScale);

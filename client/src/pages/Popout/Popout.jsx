@@ -12,6 +12,7 @@ import Loading from "@/common/components/Loading";
 import TitleBar from "@/common/components/TitleBar";
 import { isTauri } from "@/common/utils/TauriUtil.js";
 import { notifyPopoutClosed, onForceClose } from "@/common/utils/PopoutUtil.js";
+import { useFullscreen } from "@/common/hooks/useFullscreen.js";
 
 const noop = () => {};
 
@@ -23,13 +24,7 @@ export const Popout = () => {
     const [loading, setLoading] = useState(true);
     const refs = useRef({});
     const [controls, setControls] = useState(null);
-    const [fullscreenEnabled, setFullscreenEnabled] = useState(false);
-
-    useEffect(() => {
-        const sync = () => setFullscreenEnabled(!!document.fullscreenElement);
-        document.addEventListener("fullscreenchange", sync);
-        return () => document.removeEventListener("fullscreenchange", sync);
-    }, []);
+    const fullscreen = useFullscreen();
     const isConnectorMode = isTauri();
 
     const parsedMonitor = Number.parseInt(monitor, 10);
@@ -51,8 +46,8 @@ export const Popout = () => {
     useEffect(() => {
         if (isConnectorMode) return;
         const cleanup = () => notifyPopoutClosed(sessionId, pinnedMonitor);
-        window.addEventListener("beforeunload", cleanup);
-        return () => window.removeEventListener("beforeunload", cleanup);
+        window.addEventListener("pagehide", cleanup);
+        return () => window.removeEventListener("pagehide", cleanup);
     }, [sessionId, isConnectorMode, pinnedMonitor]);
 
     useEffect(() => onForceClose(() => window.close()), []);
@@ -62,7 +57,6 @@ export const Popout = () => {
 
     const renderer = session.type || session.server?.renderer;
     const closeWindow = () => window.close();
-    const fullscreen = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 
     return (
         <div className="popout-container">
@@ -70,15 +64,15 @@ export const Popout = () => {
             {renderer === "display" && (
                 <>
                     <SessionOverlayBar session={session} controls={controls}
-                                       fullscreenEnabled={fullscreenEnabled} onFullscreenToggle={fullscreen} />
+                                       fullscreenEnabled={fullscreen.enabled} onFullscreenToggle={fullscreen.toggle} />
                     <StreamRenderer session={session} disconnectFromServer={closeWindow}
-                                       registerDisplayRef={noop} onFullscreenToggle={fullscreen} onControlsChange={setControls}
+                                       registerDisplayRef={noop} onFullscreenToggle={fullscreen.toggle} onControlsChange={setControls}
                                        pinnedMonitor={pinnedMonitor} />
                 </>
             )}
             {renderer === "web" && <BrowserRenderer session={session} disconnectFromServer={closeWindow}
-                                                    registerDisplayRef={noop} onFullscreenToggle={fullscreen} />}
-            {renderer === "terminal" && <XtermRenderer session={session} disconnectFromServer={closeWindow} registerTerminalRef={noop} broadcastMode={false} terminalRefs={refs} updateProgress={noop} layoutMode="single" onBroadcastToggle={noop} onFullscreenToggle={fullscreen} />}
+                                                    registerDisplayRef={noop} onFullscreenToggle={fullscreen.toggle} />}
+            {renderer === "terminal" && <XtermRenderer session={session} disconnectFromServer={closeWindow} registerTerminalRef={noop} broadcastMode={false} terminalRefs={refs} updateProgress={noop} layoutMode="single" onBroadcastToggle={noop} onFullscreenToggle={fullscreen.toggle} />}
         </div>
     );
 };
