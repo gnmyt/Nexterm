@@ -1785,18 +1785,20 @@
       "renameFolder": "フォルダの名前を変更する",
       "renameOrganization": "Rename Organization",
       "folderSettings": "フォルダの設定",
-      "new": "新着",
-      "sshServer": "SSHサーバー",
-      "telnetServer": "Telnet サーバー",
-      "rdpServer": "RDPサーバー",
-      "vncServer": "VNCサーバー",
-      "demoServer": "デモ接続",
-      "sftpServer": "SFTPサーバー",
-      "ftpServer": "FTPサーバー",
-      "ftpsServer": "FTPSサーバー",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
       "createServer": "サーバーを作成する",
       "import": "インポート",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH設定",
       "syncIntegration": "今すぐ同期する",
       "syncSuccess": "統合が同期された",
@@ -1851,7 +1853,8 @@
         "zoomReset": "ズームをリセット",
         "displayScale": "表示倍率（{{scale}}％）",
         "displayScaleAuto": "自動（{{scale}}％）",
-        "displayScaleReset": "「既定値」を使用する"
+        "displayScaleReset": "「既定値」を使用する",
+        "quality": "Quality"
       },
       "enableSplitView": "スプリットビューを有効にする",
       "disableSplitView": "スプリットビューを無効にする",
@@ -1889,7 +1892,8 @@
         "host": "ホスト",
         "macAddress": "MACアドレス",
         "wolBroadcastAddress": "ブロードキャストアドレス",
-        "engine": "エンジン"
+        "engine": "エンジン",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "サーバー名",
@@ -1960,6 +1964,10 @@
           "backspace": "バックスペース",
           "delete": "削除",
           "functionKeys": "ファンクションキー"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
