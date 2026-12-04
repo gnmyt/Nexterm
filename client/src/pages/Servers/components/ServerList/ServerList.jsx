@@ -30,7 +30,8 @@ import {
     mdiImport,
     mdiFileDocumentOutline,
     mdiBroadcast,
-    mdiPlusCircle,
+    mdiServerPlus,
+    mdiDesktopTowerMonitor,
     mdiFlaskOutline,
     mdiConsole,
     mdiMonitor,
@@ -396,7 +397,6 @@ export const ServerList = ({
     };
 
     const createServer = (protocol) => { setFolderContext(); setServerDialogOpen(protocol); };
-    const createPVEServer = () => createServer("pve");
     const openSSHConfigImport = () => { setFolderContext(); setSSHConfigImportDialogOpen(); };
 
     const getIdentity = (id = null) => identities?.find(i => i.id === (id || server?.identities[0]));
@@ -630,63 +630,29 @@ export const ServerList = ({
                         {contextClickedType !== "server-object" && (
                             <>
                                 {canManageResources && !isIntegrationManaged && (contextClickedType === null || contextClickedType === "folder-object" || isOrgFolder) && (
-                                    <ContextMenuItem
-                                        icon={mdiPlusCircle}
-                                        label={t("servers.contextMenu.new")}
-                                    >
-                                        <ContextMenuItem
-                                            icon={mdiConsole}
-                                            label={t("servers.contextMenu.sshServer")}
-                                            onClick={() => createServer("ssh")}
-                                        />
-                                        <ContextMenuItem
-                                            icon={mdiConsole}
-                                            label={t("servers.contextMenu.telnetServer")}
-                                            onClick={() => createServer("telnet")}
-                                        />
-                                        <ContextMenuItem
-                                            icon={mdiDesktopClassic}
-                                            label={t("servers.contextMenu.rdpServer")}
-                                            onClick={() => createServer("rdp")}
-                                        />
-                                        <ContextMenuItem
-                                            icon={mdiMonitor}
-                                            label={t("servers.contextMenu.vncServer")}
-                                            onClick={() => createServer("vnc")}
-                                        />
-                                        <ContextMenuSeparator />
-                                        <ContextMenuItem
-                                            icon={mdiFolderNetwork}
-                                            label={t("servers.contextMenu.sftpServer")}
-                                            onClick={() => createServer("sftp")}
-                                        />
-                                        <ContextMenuItem
-                                            icon={mdiFolderNetwork}
-                                            label={t("servers.contextMenu.ftpServer")}
-                                            onClick={() => createServer("ftp")}
-                                        />
-                                        <ContextMenuItem
-                                            icon={mdiFolderNetwork}
-                                            label={t("servers.contextMenu.ftpsServer")}
-                                            onClick={() => createServer("ftps")}
-                                        />
-                                        <ContextMenuSeparator />
-                                        <ContextMenuItem
-                                            icon={<ProxmoxLogo />}
-                                            label={t("servers.contextMenu.pve")}
-                                            onClick={createPVEServer}
-                                        />
-                                        {demoEnabled && (
-                                            <>
-                                                <ContextMenuSeparator />
-                                                <ContextMenuItem
-                                                    icon={mdiFlaskOutline}
-                                                    label={t("servers.contextMenu.demoServer")}
-                                                    onClick={() => createServer("demo")}
-                                                />
-                                            </>
-                                        )}
-                                    </ContextMenuItem>
+                                    <>
+                                        <ContextMenuItem icon={mdiServerPlus} label={t("servers.contextMenu.newServer")}>
+                                            <ContextMenuItem icon={mdiConsole} label={t("servers.contextMenu.ssh")} onClick={() => createServer("ssh")} />
+                                            <ContextMenuItem icon={mdiConsole} label={t("servers.contextMenu.telnet")} onClick={() => createServer("telnet")} />
+                                            <ContextMenuItem icon={mdiDesktopClassic} label={t("servers.contextMenu.rdp")} onClick={() => createServer("rdp")} />
+                                            <ContextMenuItem icon={mdiMonitor} label={t("servers.contextMenu.vnc")} onClick={() => createServer("vnc")} />
+                                            <ContextMenuSeparator />
+                                            <ContextMenuItem icon={mdiFolderNetwork} label={t("servers.contextMenu.sftp")} onClick={() => createServer("sftp")} />
+                                            <ContextMenuItem icon={mdiFolderNetwork} label={t("servers.contextMenu.ftp")} onClick={() => createServer("ftp")} />
+                                            <ContextMenuItem icon={mdiFolderNetwork} label={t("servers.contextMenu.ftps")} onClick={() => createServer("ftps")} />
+                                            <ContextMenuSeparator />
+                                            <ContextMenuItem icon={<ProxmoxLogo />} label={t("servers.contextMenu.pve")} onClick={() => createServer("pve")} />
+                                            {demoEnabled && (
+                                                <>
+                                                    <ContextMenuSeparator />
+                                                    <ContextMenuItem icon={mdiFlaskOutline} label={t("servers.contextMenu.demo")} onClick={() => createServer("demo")} />
+                                                </>
+                                            )}
+                                        </ContextMenuItem>
+                                        <ContextMenuItem icon={mdiDesktopTowerMonitor} label={t("servers.contextMenu.newPc")}>
+                                            <ContextMenuItem icon={mdiMonitor} label={t("servers.contextMenu.moonlight")} onClick={() => createServer("moonlight")} />
+                                        </ContextMenuItem>
+                                    </>
                                 )}
                                 {canManageResources && contextClickedType === "folder-object" && !isOrgFolder && !isIntegrationManaged && (
                                     <ContextMenuItem
