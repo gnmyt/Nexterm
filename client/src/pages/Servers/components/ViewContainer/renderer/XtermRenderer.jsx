@@ -9,6 +9,8 @@ import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import { ImageAddon } from "@xterm/addon-image";
 import { WebLinksAddon } from "@xterm/addon-web-links";
+import { WebglAddon } from "@xterm/addon-webgl";
+import { UnicodeGraphemesAddon } from "@xterm/addon-unicode-graphemes";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator, useContextMenu } from "@/common/components/ContextMenu";
 import CommandSuggestion from "./components/CommandSuggestion";
 import SnippetsMenu from "./components/SnippetsMenu";
@@ -42,6 +44,16 @@ const openTerminalLink = (event, uri) => {
     if (!(isMac() ? event.metaKey : event.ctrlKey)) return;
     if (!/^https?:\/\//i.test(uri)) return;
     void openExternalUrl(uri);
+};
+
+const enableWebglRenderer = (term) => {
+    const webglAddon = new WebglAddon();
+    webglAddon.onContextLoss(() => webglAddon.dispose());
+    try {
+        term.loadAddon(webglAddon);
+    } catch {
+        webglAddon.dispose();
+    }
 };
 
 const clampFontSize = (size) => Math.min(MAX_ZOOM_FONT_SIZE, Math.max(MIN_ZOOM_FONT_SIZE, size));
@@ -503,12 +515,14 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
         const searchResultsDisposable = searchAddon.onDidChangeResults(setSearchResults);
 
         term.loadAddon(new WebLinksAddon(openTerminalLink));
+        term.loadAddon(new UnicodeGraphemesAddon());
 
         const imageAddon = new ImageAddon();
         term.loadAddon(imageAddon);
         registerInlineImageCursor(term, imageAddon);
         const normalizeInlineImages = createInlineImageNormalizer();
         term.open(ref.current);
+        enableWebglRenderer(term);
 
         const computePasswordHintPosition = () => {
             const cell = term._core?._renderService?.dimensions?.css?.cell;
