@@ -46,6 +46,7 @@ typedef struct {
     nx_input_type type;
     int monitor;
     int x, y;
+    bool relative;
     int wheel_x, wheel_y;
     int button;
     bool pressed;
@@ -97,6 +98,8 @@ typedef struct nx_source_ops {
     void (*resize)(nx_source*, const nx_monitor_layout*);
     void (*clipboard)(nx_source*, const char* text, size_t length);
     void (*watch)(nx_source*, bool watched);
+    void (*request_keyframe)(nx_source*);
+    void (*unwatched)(nx_source*);
 } nx_source_ops;
 
 struct nx_source {
@@ -104,11 +107,14 @@ struct nx_source {
     nx_stream* stream;
     void* data;
     int max_monitors;
+    bool passthrough;
 };
 
 void nx_emit_frame(nx_source*, int monitor, const uint8_t* bgra, size_t stride,
                    int width, int height, const nx_rect* dirty, int dirty_count);
 void nx_emit_copy(nx_source*, int monitor, int src_x, int src_y, int w, int h, int x, int y);
+void nx_emit_encoded(nx_source*, int width, int height, int bitrate, const uint8_t* au, size_t size, bool key);
+void nx_emit_audio_opus(nx_source*, const uint8_t* packet, size_t size);
 void nx_emit_monitors(nx_source*, int count);
 void nx_emit_cursor(nx_source*, const nx_cursor*);
 void nx_emit_audio_pcm(nx_source*, const int16_t* samples, size_t frames, int rate, int channels);
@@ -165,5 +171,6 @@ void nx_drive_reply_free(nx_drive_reply*);
 extern const nx_source_ops nx_source_demo;
 extern const nx_source_ops nx_source_vnc;
 extern const nx_source_ops nx_source_rdp;
+extern const nx_source_ops nx_source_moonlight;
 
 #endif

@@ -557,3 +557,41 @@ char* nx_strcasestr(const char* haystack, const char* needle) {
         if (_strnicmp(haystack, needle, length) == 0) return (char*)haystack;
     return length == 0 ? (char*)haystack : NULL;
 }
+
+intptr_t nx_helper_start(const char* name, const int channel) {
+    HANDLE handle = (HANDLE)(intptr_t)channel;
+    char command[MAX_PATH];
+    snprintf(command, sizeof(command), "%s.exe", name);
+
+    SIZE_T size = 0;
+    InitializeProcThreadAttributeList(NULL, 1, 0, &size);
+    LPPROC_THREAD_ATTRIBUTE_LIST inherited = malloc(size);
+    if (!inherited || !InitializeProcThreadAttributeList(inherited, 1, 0, &size)) {
+        free(inherited);
+        return -1;
+    }
+
+    STARTUPINFOEXA startup = {
+        .StartupInfo = { .cb = sizeof(startup), .dwFlags = STARTF_USESTDHANDLES, .hStdInput = handle },
+        .lpAttributeList = inherited,
+    };
+    PROCESS_INFORMATION process = {0};
+    const bool started = SetHandleInformation(handle, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT)
+        && UpdateProcThreadAttribute(inherited, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, &handle, sizeof(handle), NULL, NULL)
+        && CreateProcessA(NULL, command, NULL, NULL, TRUE, EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW, NULL, NULL,
+                          &startup.StartupInfo, &process);
+    DeleteProcThreadAttributeList(inherited);
+    free(inherited);
+    if (!started) return -1;
+    CloseHandle(process.hThread);
+    return (intptr_t)process.hProcess;
+}
+
+void nx_helper_wait(const intptr_t helper) {
+    WaitForSingleObject((HANDLE)helper, INFINITE);
+    CloseHandle((HANDLE)helper);
+}
+
+int nx_helper_channel(void) {
+    return (int)(intptr_t)GetStdHandle(STD_INPUT_HANDLE);
+}

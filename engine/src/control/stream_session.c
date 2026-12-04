@@ -98,7 +98,9 @@ static void* stream_session_thread(void* arg) {
 
     nx_params params = { .host = session->host, .port = session->port, .get = session_param, .user = session };
     const nx_source_ops* ops = session->type == SESSION_TYPE_DEMO ? &nx_source_demo
-        : session->type == SESSION_TYPE_RDP ? &nx_source_rdp : &nx_source_vnc;
+        : session->type == SESSION_TYPE_RDP ? &nx_source_rdp
+        : session->type == SESSION_TYPE_MOONLIGHT ? &nx_source_moonlight
+        : &nx_source_vnc;
     const bool web = session->type == SESSION_TYPE_WEB;
 
     if (web) {

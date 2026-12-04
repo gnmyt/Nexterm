@@ -156,6 +156,7 @@ bool nx_viewer_takes_patches(nx_viewer* viewer);
 bool nx_viewer_synced(nx_viewer* viewer);
 bool nx_viewer_acks_stopped(nx_viewer* viewer, uint64_t now);
 bool nx_viewer_ready(nx_viewer* viewer);
+bool nx_viewer_needs_key(nx_viewer* viewer);
 void nx_viewer_forget_inflight(nx_viewer* viewer);
 bool nx_viewer_watching(nx_viewer* viewer);
 bool nx_viewer_send_bulk(nx_viewer* viewer, nx_buf* buf, bool wait);

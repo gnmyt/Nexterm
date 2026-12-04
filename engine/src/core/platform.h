@@ -40,6 +40,9 @@ char* nx_strcasestr(const char* haystack, const char* needle);
 #define NX_SHUT_RDWR SHUT_RDWR
 #define NX_PATH_SEP "/"
 
+bool nx_sibling_binary(const char* name, char* out, size_t out_sz);
+pid_t nx_spawn_child(const char* const* argv, char* const* envp, int stdin_fd, int stdout_fd);
+
 #endif
 
 int nx_platform_init(void (*on_stop)(void));
@@ -54,6 +57,10 @@ int nx_sock_set_nonblocking(int fd);
 bool nx_sock_connect_pending(void);
 int nx_socketpair(int sv[2]);
 int nx_poll(struct pollfd* fds, unsigned int count, int timeout_ms);
+
+intptr_t nx_helper_start(const char* name, int channel);
+void nx_helper_wait(intptr_t helper);
+int nx_helper_channel(void);
 
 int nx_cond_init_monotonic(pthread_cond_t* cond);
 int nx_cond_timedwait_monotonic(pthread_cond_t* cond, pthread_mutex_t* mutex, const struct timespec* deadline);

@@ -20,6 +20,7 @@ typedef enum {
     SESSION_TYPE_WEBSOCKET,
     SESSION_TYPE_DEMO,
     SESSION_TYPE_WEB,
+    SESSION_TYPE_MOONLIGHT,
     SESSION_TYPE_UNKNOWN,
 } session_type_t;
 
