@@ -23,7 +23,7 @@ export const ApprovalMenu = ({ mode, onSelect }) => {
             <ContextMenu isOpen={menu.isOpen} position={menu.position} onClose={menu.close} trigger={menu.triggerRef}
                          placement="above" className="ai-approval-menu">
                 {APPROVAL_MODES.map((value) => (
-                    <ContextMenuItem key={value} icon={APPROVAL_ICONS[value]} checked={mode === value} onClose={menu.close}
+                    <ContextMenuItem key={value} icon={APPROVAL_ICONS[value]} checked={mode === value}
                                      onClick={() => onSelect(value)} label={t(`servers.aiAssistant.approval.${value}`)}
                                      description={t(`servers.aiAssistant.approval.${value}Description`)} />
                 ))}

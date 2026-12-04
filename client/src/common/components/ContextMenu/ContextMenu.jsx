@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { CloseMenuContext } from "./useContextMenu.js";
 import "./styles.sass";
 
 export const ContextMenu = ({ 
@@ -15,19 +16,6 @@ export const ContextMenu = ({
     const [adjustedPosition, setAdjustedPosition] = useState(position);
     const [isPositioned, setIsPositioned] = useState(false);
     const [isVisible, setIsVisible] = useState(false);
-
-    const processChildren = (childrenToProcess) => {
-        return React.Children.map(childrenToProcess, (child) => {
-            if (!React.isValidElement(child)) return child;
-
-            const { type } = child;
-            if (type === React.Fragment) {
-                return React.cloneElement(child, {}, processChildren(child.props.children));
-            }
-            if (typeof type === 'string') return child;
-            return React.cloneElement(child, { onClose });
-        });
-    };
 
     useEffect(() => {
         if (isOpen) {
@@ -117,7 +105,7 @@ export const ContextMenu = ({
             tabIndex={-1}
             onTransitionEnd={handleAnimationEnd}
         >
-            {processChildren(children)}
+            <CloseMenuContext.Provider value={onClose}>{children}</CloseMenuContext.Provider>
         </div>
     );
 

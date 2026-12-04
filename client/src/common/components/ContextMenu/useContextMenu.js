@@ -1,4 +1,6 @@
-import { useState, useCallback, useRef } from "react";
+import { createContext, useState, useCallback, useRef } from "react";
+
+export const CloseMenuContext = createContext(null);
 
 export const useContextMenu = () => {
     const [isOpen, setIsOpen] = useState(false);
