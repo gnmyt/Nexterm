@@ -68,6 +68,7 @@ typedef struct {
     uint32_t idle_ms;
     bool cursor_visible;
     char* clipboard;
+    const char* error;
 } nx_capture;
 
 bool nx_stream_capture(nx_stream* stream, int monitor, bool pixels, bool cursor, nx_capture* out);

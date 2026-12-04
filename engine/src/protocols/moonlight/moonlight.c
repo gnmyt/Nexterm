@@ -1,5 +1,5 @@
 #include "source.h"
-#include "keymap.h"
+#include "keyboard.h"
 #include "nexterm_io.h"
 #include "platform.h"
 #include "wire.h"
@@ -18,7 +18,7 @@
 #define BITS_PER_PIXEL_FRAME 0.16
 #define MAX_SIDE 4096
 
-enum { MSG_KEY, MSG_MOVE, MSG_POSITION, MSG_BUTTON, MSG_SCROLL, MSG_KEYFRAME };
+enum { MSG_KEY, MSG_MOVE, MSG_POSITION, MSG_BUTTON, MSG_SCROLL, MSG_KEYFRAME, MSG_TEXT };
 enum { MSG_VIDEO, MSG_AUDIO, MSG_ENDED };
 
 typedef struct {
@@ -34,6 +34,7 @@ typedef struct {
     bool open, ended, unwatched;
     atomic_bool stopping, restarting;
     bool pointer_locked;
+    nx_rdp_keyboard* keyboard;
 } moonlight_t;
 
 static void add_param(moonlight_t* d, const char* key, const char* value) {
@@ -152,25 +153,29 @@ static void moonlight_request_keyframe(nx_source* src) {
     pthread_mutex_unlock(&d->lock);
 }
 
-static int virtual_key(const nx_input_event* event, int* modifiers) {
-    DWORD scancode = (event->scancode & 0x7f) | (event->scancode & 0x80 ? KBDEXT : 0);
-    for (const nx_rdp_keymap* map = event->scancode ? NULL : nx_rdp_keymap_find(NX_RDP_DEFAULT_KEYMAP); map && !scancode; map = map->parent) {
-        for (const nx_rdp_keysym_desc* key = map->mapping; key->keysym && !scancode; key++) {
-            if (key->keysym != (int) event->keysym) continue;
-            scancode = (DWORD) key->scancode | (key->flags & KBD_FLAGS_EXTENDED ? KBDEXT : 0);
-            *modifiers = (int) key->set_modifiers & NX_RDP_KEYMAP_MODIFIER_SHIFT;
-        }
-    }
-    return (int) GetVirtualKeyCodeFromVirtualScanCode(scancode, WINPR_KBD_TYPE_IBM_ENHANCED) & 0xff;
+static void send_key(void* data, const int scancode, const int flags, const int pressed) {
+    const DWORD code = (DWORD) scancode | (flags & KBD_FLAGS_EXTENDED ? KBDEXT : 0);
+    const int key = (int) GetVirtualKeyCodeFromVirtualScanCode(code, WINPR_KBD_TYPE_IBM_ENHANCED) & 0xff;
+    if (key && key != VK_NONE) send_locked(data, MSG_KEY, 2, (int[]) { key, pressed });
 }
+
+static void send_text(void* data, const int codepoint) {
+    send_locked(data, MSG_TEXT, 2, (int[]) { codepoint & 0xffff, codepoint >> 16 });
+}
+
+static void send_locks(void* data, const UINT32 flags) {
+    (void) data;
+    (void) flags;
+}
+
+static const nx_rdp_keyboard_sink KEYBOARD_SINK = { .key = send_key, .unicode = send_text, .synchronize = send_locks };
 
 static void moonlight_input(nx_source* src, const nx_input_event* event) {
     moonlight_t* d = src->data;
     pthread_mutex_lock(&d->lock);
     if (event->type == NX_INPUT_KEY) {
-        int modifiers = 0;
-        const int key = virtual_key(event, &modifiers);
-        if (key) send_locked(d, MSG_KEY, 3, (int[]) { key, event->pressed, modifiers });
+        if (event->scancode) send_key(d, event->scancode & 0x7f, event->scancode & 0x80 ? KBD_FLAGS_EXTENDED : 0, event->pressed);
+        else nx_rdp_keyboard_update_keysym(d->keyboard, (int) event->keysym, event->pressed, NX_RDP_KEY_SOURCE_CLIENT);
     } else {
         if (event->type == NX_INPUT_POINTER) d->pointer_locked = event->relative;
         if (event->relative) send_locked(d, MSG_MOVE, 2, (int[]) { event->x, event->y });
@@ -192,6 +197,7 @@ static void moonlight_close(nx_source* src) {
     pthread_join(d->thread, NULL);
     pthread_mutex_destroy(&d->lock);
     pthread_cond_destroy(&d->changed);
+    nx_rdp_keyboard_free(d->keyboard);
     free(d);
     src->data = NULL;
 }
@@ -205,6 +211,9 @@ static int moonlight_open(nx_source* src, const nx_params* params) {
     d->height = 1080;
     pthread_mutex_init(&d->lock, NULL);
     pthread_cond_init(&d->changed, NULL);
+    const char* layout = nx_param(params, "server-layout");
+    const nx_rdp_keymap* keymap = nx_rdp_keymap_find(layout ? layout : NX_RDP_DEFAULT_KEYMAP);
+    d->keyboard = nx_rdp_keyboard_alloc(&KEYBOARD_SINK, d, keymap ? keymap : nx_rdp_keymap_find(NX_RDP_DEFAULT_KEYMAP));
 
     add_param(d, "host", params->host);
     add_number(d, "port", params->port);
@@ -212,7 +221,8 @@ static int moonlight_open(nx_source* src, const nx_params* params) {
         add_param(d, *key, nx_param(params, *key));
     add_number(d, "fps", FPS);
 
-    if (pthread_create(&d->thread, NULL, stream_main, d) != 0) {
+    if (!d->keyboard || pthread_create(&d->thread, NULL, stream_main, d) != 0) {
+        nx_rdp_keyboard_free(d->keyboard);
         free(d);
         return -1;
     }

@@ -124,6 +124,7 @@ const buildMoonlightParams = async (entry, cfg, identity) => ({
     port: String(portOf(cfg)),
     ...await pairedCertificates(entry, cfg, identity),
     ...(cfg.streamApp && { app: cfg.streamApp }),
+    ...(cfg.keyboardLayout && { "server-layout": cfg.keyboardLayout }),
 });
 
 const openMoonlightSession = async (entry, cfg, identity, params, open) => {

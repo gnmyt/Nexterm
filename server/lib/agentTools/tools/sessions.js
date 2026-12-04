@@ -15,7 +15,7 @@ const KIND_HINTS = {
 module.exports = (define, ctx) => {
     define("open_session", {
         title: "Open a background session",
-        description: "Opens a persistent background session to an entry (SSH, Telnet, RDP, VNC, SFTP, Proxmox console/VM). "
+        description: "Opens a persistent background session to an entry (SSH, Telnet, RDP, VNC, Moonlight, SFTP, Proxmox console/VM). "
             + "The session is marked as automated: nobody can type into it, and the user can watch desktop and terminal sessions in the Nexterm UI (on SSH, run_command and file_* activity is shown in the terminal too; pure SFTP and web sessions run out of sight). It stays open until close_session is called or it is idle for too long. "
             + "Returns the sessionId to pass to the terminal_*, file_* and desktop_* tools.",
         inputSchema: {

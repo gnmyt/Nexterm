@@ -13,7 +13,7 @@
 #include <strings.h>
 #include <unistd.h>
 
-enum { MSG_KEY, MSG_MOVE, MSG_POSITION, MSG_BUTTON, MSG_SCROLL, MSG_KEYFRAME };
+enum { MSG_KEY, MSG_MOVE, MSG_POSITION, MSG_BUTTON, MSG_SCROLL, MSG_KEYFRAME, MSG_TEXT };
 enum { MSG_VIDEO, MSG_AUDIO, MSG_ENDED };
 
 #define MAX_MESSAGE 16384
@@ -198,6 +198,14 @@ static short number(const uint8_t* body, int index) {
     return (short) (body[index * 2 + 1] | body[index * 2 + 2] << 8);
 }
 
+static void send_text(unsigned code) {
+    char text[4];
+    unsigned length = code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+    for (unsigned i = length - 1; i > 0; i--, code >>= 6) text[i] = (char) (0x80 | (code & 0x3f));
+    text[0] = (char) ((length > 1 ? 0xf00 >> length & 0xf0 : 0) | code);
+    LiSendUtf8TextEvent(text, length);
+}
+
 static void* exit_late(void* arg) {
     sleep(5);
     _exit(0);
@@ -214,7 +222,7 @@ int main(void) {
     uint32_t size;
     for (uint8_t* m; (m = nexterm_read_frame(channel, MAX_MESSAGE, &size)); free(m)) {
         switch (m[0]) {
-            case MSG_KEY: LiSendKeyboardEvent((short) (0x8000 | number(m, 0)), number(m, 1) ? KEY_ACTION_DOWN : KEY_ACTION_UP, (char) number(m, 2)); break;
+            case MSG_KEY: LiSendKeyboardEvent((short) (0x8000 | number(m, 0)), number(m, 1) ? KEY_ACTION_DOWN : KEY_ACTION_UP, 0); break;
             case MSG_MOVE: LiSendMouseMoveEvent(number(m, 0), number(m, 1)); break;
             case MSG_POSITION: LiSendMousePositionEvent(number(m, 0), number(m, 1), number(m, 2), number(m, 3)); break;
             case MSG_BUTTON: LiSendMouseButtonEvent(number(m, 1) ? BUTTON_ACTION_PRESS : BUTTON_ACTION_RELEASE, number(m, 0)); break;
@@ -223,6 +231,7 @@ int main(void) {
                 LiSendHighResHScrollEvent(number(m, 1));
                 break;
             case MSG_KEYFRAME: LiRequestIdrFrame(); break;
+            case MSG_TEXT: send_text((unsigned short) number(m, 0) | (unsigned) number(m, 1) << 16); break;
         }
     }
 

@@ -4,6 +4,7 @@
 #include "log.h"
 #include "openh264_binary.h"
 
+#include <libyuv.h>
 #include <wels/codec_api.h>
 #include <wels/codec_ver.h>
 
@@ -21,12 +22,16 @@
 
 typedef int (*create_fn)(ISVCEncoder**);
 typedef void (*destroy_fn)(ISVCEncoder*);
+typedef long (*create_decoder_fn)(ISVCDecoder**);
+typedef void (*destroy_decoder_fn)(ISVCDecoder*);
 typedef OpenH264Version (*version_fn)(void);
 
 static struct {
     pthread_mutex_t lock;
     create_fn create;
     destroy_fn destroy;
+    create_decoder_fn create_decoder;
+    destroy_decoder_fn destroy_decoder;
 } g_lib = { .lock = PTHREAD_MUTEX_INITIALIZER };
 
 static bool load_library(void) {
@@ -56,6 +61,8 @@ static bool load_library(void) {
             LOG_INFO(NX_OPENH264_NOTICE);
             g_lib.create = create;
             g_lib.destroy = destroy;
+            g_lib.create_decoder = (create_decoder_fn) nx_dl_sym(handle, "WelsCreateDecoder");
+            g_lib.destroy_decoder = (destroy_decoder_fn) nx_dl_sym(handle, "WelsDestroyDecoder");
             loaded = true;
         }
     }
@@ -260,3 +267,24 @@ const nx_encoder_ops nx_encoder_openh264 = {
     .set_bitrate = oh_set_bitrate,
     .close = oh_close,
 };
+
+bool nx_openh264_decode(const uint8_t* au, const size_t size, const int width, const int height, uint8_t* bgra) {
+    ISVCDecoder* decoder = NULL;
+    if (!load_library() || g_lib.create_decoder(&decoder) != 0) return false;
+
+    const SDecodingParam param = { .sVideoProperty = { .size = sizeof(SVideoProperty), .eVideoBsType = VIDEO_BITSTREAM_AVC } };
+    uint8_t* planes[3] = { 0 };
+    SBufferInfo info = { 0 };
+    if ((*decoder)->Initialize(decoder, &param) == cmResultSuccess) {
+        (*decoder)->DecodeFrameNoDelay(decoder, au, (int) size, planes, &info);
+        if (info.iBufferStatus != 1) (*decoder)->FlushFrame(decoder, planes, &info);
+    }
+    const SSysMEMBuffer* picture = &info.UsrData.sSystemBuffer;
+    const bool decoded = info.iBufferStatus == 1 && picture->iWidth == width && picture->iHeight == height;
+    if (decoded)
+        I420ToARGB(planes[0], picture->iStride[0], planes[1], picture->iStride[1], planes[2], picture->iStride[1],
+                   bgra, width * 4, width, height);
+    (*decoder)->Uninitialize(decoder);
+    g_lib.destroy_decoder(decoder);
+    return decoded;
+}

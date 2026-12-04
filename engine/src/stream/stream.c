@@ -26,6 +26,8 @@
 #define UNWATCHED_AFTER_US 3000000u
 #define CAPTURE_WATCH_US 30000000u
 #define CAPTURE_FRESH_US 1000000u
+#define CAPTURE_KEY_US 5000000u
+#define CAPTURE_KEY_RETRY_US 100000u
 
 #define PATCH_IDLE_US 150000u
 #define PATCH_CALM_US 500000u
@@ -155,6 +157,8 @@ struct nx_stream {
     uint64_t unwatched_since_us;
     uint64_t watch_until_us;
     bool refresh_wanted;
+    nx_buf* still;
+    size_t still_size;
     pthread_cond_t refreshed;
     int monitor_count;
     nx_monitor_layout layout;
@@ -736,7 +740,14 @@ void nx_emit_encoded(nx_source* src, const int width, const int height, const in
         m->config_msg = config;
         send_to_watchers_locked(m, config);
     }
-    const bool attached = s->viewer_count > 0;
+    const bool attached = s->viewer_count > 0 || now < s->watch_until_us;
+    if (key && frame && s->refresh_wanted) {
+        nx_buf_unref(s->still);
+        s->still = nx_buf_ref(frame);
+        s->still_size = size;
+        s->refresh_wanted = false;
+        pthread_cond_broadcast(&s->refreshed);
+    }
     for (int i = 0; frame && i < s->viewer_count; i++) {
         nx_viewer* v = s->viewers[i];
         ask = nx_viewer_acks_stopped(v, now) || nx_viewer_needs_key(v) || ask;
@@ -1821,11 +1832,39 @@ static void draw_cursor(uint8_t* bgra, const int width, const int height, const 
     }
 }
 
+static void capture_passthrough(nx_stream* s, nx_mon* m, const bool pixels, nx_capture* out) {
+    const uint64_t start = nx_now_us();
+    if (!pixels && start - m->changed_us < CAPTURE_FRESH_US) return;
+
+    pthread_mutex_lock(&s->state_lock);
+    s->refresh_wanted = true;
+    for (uint64_t now = start; s->refresh_wanted && !s->ended && now < start + CAPTURE_KEY_US; now = nx_now_us()) {
+        pthread_mutex_unlock(&s->state_lock);
+        mon_request_key(m);
+        pthread_mutex_lock(&s->state_lock);
+        const uint64_t retry = now + CAPTURE_KEY_RETRY_US;
+        const struct timespec ts = { .tv_sec = (time_t) (retry / 1000000u), .tv_nsec = (long) (retry % 1000000u) * 1000 };
+        if (s->refresh_wanted) nx_cond_timedwait_monotonic(&s->refreshed, &s->state_lock, &ts);
+    }
+    nx_buf* still = s->refresh_wanted || !pixels ? NULL : nx_buf_ref(s->still);
+    const size_t size = s->still_size;
+    pthread_mutex_unlock(&s->state_lock);
+    if (!still) return;
+
+    out->bgra = malloc((size_t) out->width * out->height * 4);
+    if (out->bgra && !nx_openh264_decode(still->data + still->size - size, size, out->width, out->height, out->bgra)) {
+        free(out->bgra);
+        out->bgra = NULL;
+        out->error = *nx_openh264_problem() ? nx_openh264_problem() : "The picture cannot be decoded";
+    }
+    nx_buf_unref(still);
+}
+
 bool nx_stream_capture(nx_stream* s, const int monitor, const bool pixels, const bool cursor, nx_capture* out) {
     memset(out, 0, sizeof(*out));
     if (monitor < 0 || monitor >= NX_MAX_MONITORS) return false;
     nx_mon* m = &s->mons[monitor];
-    watch_for_engine(s, true);
+    watch_for_engine(s, !s->source.passthrough);
     const uint64_t now = nx_now_us();
 
     pthread_mutex_lock(&m->fb_lock);
@@ -1837,6 +1876,7 @@ bool nx_stream_capture(nx_stream* s, const int monitor, const bool pixels, const
         if (out->bgra) memcpy(out->bgra, m->bgra, (size_t) m->width * m->height * 4);
     }
     pthread_mutex_unlock(&m->fb_lock);
+    if (s->source.passthrough) capture_passthrough(s, m, pixels, out);
 
     pthread_mutex_lock(&s->state_lock);
     out->cursor_visible = s->cursor.width > 0 && s->cursor.height > 0;
@@ -1984,6 +2024,7 @@ void nx_stream_destroy(nx_stream* s) {
     if (s->source_open) s->source.ops->close(&s->source);
 
     nx_buf_unref(s->cursor_msg);
+    nx_buf_unref(s->still);
     free((void*) s->cursor.rgba);
     for (int i = 0; i < NX_STICKY_SLOTS; i++) nx_buf_unref(s->sticky[i]);
     for (int i = 0; i < NX_MAX_MONITORS; i++) {

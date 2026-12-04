@@ -58,7 +58,7 @@ export const getFieldConfig = (type, protocol) => {
                     showIdentities: true,
                     allowedAuthTypes: ["password"],
                     showMonitoring: false,
-                    showKeyboardLayout: false,
+                    showKeyboardLayout: true,
                     showStreamApp: true,
                     showRelativeMouse: true,
                     showWakeOnLan: true,
