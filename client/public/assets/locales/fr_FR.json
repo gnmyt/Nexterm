@@ -1785,18 +1785,20 @@
       "renameFolder": "Renommer un dossier",
       "renameOrganization": "Rename Organization",
       "folderSettings": "Paramètres du dossier",
-      "new": "Nouveau",
-      "sshServer": "Serveur SSH",
-      "telnetServer": "Serveur Telnet",
-      "rdpServer": "Serveur RDP",
-      "vncServer": "Serveur VNC",
-      "demoServer": "Connexion à la démo",
-      "sftpServer": "Serveur SFTP",
-      "ftpServer": "Serveur FTP",
-      "ftpsServer": "Serveur FTPS",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
       "createServer": "Créer un serveur",
       "import": "Importation",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH-Config",
       "syncIntegration": "Synchroniser maintenant",
       "syncSuccess": "Intégration synchronisée",
@@ -1851,7 +1853,8 @@
         "zoomReset": "Réinitialiser le zoom",
         "displayScale": "Échelle d'affichage ({{scale}}%)",
         "displayScaleAuto": "Automatique ({{scale}}%)",
-        "displayScaleReset": "Utiliser les paramètres par défaut"
+        "displayScaleReset": "Utiliser les paramètres par défaut",
+        "quality": "Quality"
       },
       "enableSplitView": "Activer le mode « Split View »",
       "disableSplitView": "Désactiver le mode « Split View »",
@@ -1889,7 +1892,8 @@
         "host": "Hôte",
         "macAddress": "Adresse MAC",
         "wolBroadcastAddress": "Adresse de diffusion",
-        "engine": "Moteur"
+        "engine": "Moteur",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "Nom du serveur",
@@ -1960,6 +1964,10 @@
           "backspace": "Retour en arrière",
           "delete": "Effacer",
           "functionKeys": "Touches de fonction"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
