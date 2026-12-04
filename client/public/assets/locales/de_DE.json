@@ -1785,18 +1785,20 @@
       "renameFolder": "Ordner umbenennen",
       "renameOrganization": "Organisation umbenennen",
       "folderSettings": "Ordner Einstellungen",
-      "new": "Neu",
-      "sshServer": "SSH Server",
-      "telnetServer": "Telnet Server",
-      "rdpServer": "RDP Server",
-      "vncServer": "VNC Server",
-      "demoServer": "Demo-Verbindung",
-      "sftpServer": "SFTP-Server",
-      "ftpServer": "FTP-Server",
-      "ftpsServer": "FTPS-Server",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
       "createServer": "Server erstellen",
       "import": "Importieren",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH-Konfiguration",
       "syncIntegration": "Jetzt synchronisieren",
       "syncSuccess": "Integration synchronisiert",
@@ -1851,7 +1853,8 @@
         "zoomReset": "Zoom zurücksetzen",
         "displayScale": "Anzeigeskalierung ({{scale}}%)",
         "displayScaleAuto": "Automatisch ({{scale}}%)",
-        "displayScaleReset": "Standardwert benutzen"
+        "displayScaleReset": "Standardwert benutzen",
+        "quality": "Quality"
       },
       "enableSplitView": "Geteilte Ansicht aktivieren",
       "disableSplitView": "Geteilte Ansicht deaktivieren",
@@ -1889,7 +1892,8 @@
         "host": "Host",
         "macAddress": "MAC-Adresse",
         "wolBroadcastAddress": "Broadcast-Adresse",
-        "engine": "Engine"
+        "engine": "Engine",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "Server Name",
@@ -1960,6 +1964,10 @@
           "backspace": "Rücktaste",
           "delete": "löschen",
           "functionKeys": "Funktionstasten"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
