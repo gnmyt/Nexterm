@@ -1785,18 +1785,20 @@
       "renameFolder": "إعادة تسمية المجلد",
       "renameOrganization": "Rename Organization",
       "folderSettings": "إعدادات المجلد",
-      "new": "جديد",
-      "sshServer": "خادم SSH",
-      "telnetServer": "خادم Telnet",
-      "rdpServer": "خادم RDP",
-      "vncServer": "خادم VNC",
-      "demoServer": "اتصال تجريبي",
-      "sftpServer": "خادم SFTP",
-      "ftpServer": "خادم FTP",
-      "ftpsServer": "خادم FTPS",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
       "createServer": "إنشاء خادم",
       "import": "استيراد",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH-كونفيج",
       "syncIntegration": "المزامنة الآن",
       "syncSuccess": "تمت مزامنة التكامل",
@@ -1851,7 +1853,8 @@
         "zoomReset": "إعادة ضبط مستوى التكبير/التصغير",
         "displayScale": "مقياس العرض ({{scale}}%)",
         "displayScaleAuto": "تلقائي ({{scale}}٪)",
-        "displayScaleReset": "استخدام الإعداد الافتراضي"
+        "displayScaleReset": "استخدام الإعداد الافتراضي",
+        "quality": "Quality"
       },
       "enableSplitView": "تمكين وضع العرض المقسم",
       "disableSplitView": "تعطيل وضع العرض المقسم",
@@ -1889,7 +1892,8 @@
         "host": "المضيف",
         "macAddress": "عنوان MAC",
         "wolBroadcastAddress": "عنوان البث",
-        "engine": "المحرك"
+        "engine": "المحرك",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "اسم الخادم",
@@ -1960,6 +1964,10 @@
           "backspace": "مسافة للخلف",
           "delete": "حذف",
           "functionKeys": "مفاتيح الوظائف"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
