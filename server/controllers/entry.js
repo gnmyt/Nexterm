@@ -28,6 +28,7 @@ const PROTOCOL_RENDERERS = {
     telnet: "terminal",
     rdp: "display",
     vnc: "display",
+    rustdesk: "display",
     demo: "display",
     moonlight: "display",
     sftp: "sftp",
@@ -791,6 +792,7 @@ module.exports.getRecentConnections = async (accountId, limit = 5) => {
             AUDIT_ACTIONS.PVE_CONNECT,
             AUDIT_ACTIONS.RDP_CONNECT,
             AUDIT_ACTIONS.VNC_CONNECT,
+            AUDIT_ACTIONS.RUSTDESK_CONNECT,
             AUDIT_ACTIONS.DEMO_CONNECT,
             AUDIT_ACTIONS.MOONLIGHT_CONNECT,
         ];

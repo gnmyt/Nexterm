@@ -21,7 +21,7 @@ const truncate = (text, max = MAX_TEXT_CHARS) => {
 };
 
 const TERMINAL_PROTOCOLS = new Set(["ssh", "telnet", "pve-lxc", "pve-shell"]);
-const DESKTOP_PROTOCOLS = new Set(["rdp", "vnc", "pve-qemu", "demo", "moonlight"]);
+const DESKTOP_PROTOCOLS = new Set(["rdp", "vnc", "pve-qemu", "demo", "moonlight", "rustdesk"]);
 const FILE_PROTOCOLS = new Set(["ssh", "sftp", "ftp", "ftps"]);
 
 const describeSessionKind = (entry, configuration) => {

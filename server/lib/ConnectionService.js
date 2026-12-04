@@ -13,7 +13,7 @@ const { SessionType } = require("./generated/control_plane_generated");
 const controlPlane = require("./controlPlane/ControlPlaneServer");
 const { isRecordingEnabled } = require("../utils/recordingService");
 const EngineSftpClient = require("./EngineSftpClient");
-const { buildPveQemuParams, buildRdpParams, buildVncParams } = require("./displayParams");
+const { buildPveQemuParams, buildRdpParams, buildRustdeskParams, buildVncParams } = require("./displayParams");
 const { buildMoonlightParams, openMoonlightSession } = require("./moonlight");
 const { applyEffectiveEntryConfig } = require("../utils/folderInheritance");
 const { canAccessEntry, getEntryScope, isSameSecurityScope } = require("../utils/resourceValidation");
@@ -23,12 +23,13 @@ const { raiseChallenge, scopeForSessionEntry } = require("./SessionTrust");
 const DISPLAY_PROTOCOLS = {
     rdp: { sessionType: SessionType.RDP, defaultPort: 3389 },
     vnc: { sessionType: SessionType.VNC, defaultPort: 5900 },
+    rustdesk: { sessionType: SessionType.RustDesk, defaultPort: 21116 },
     "pve-qemu": { sessionType: SessionType.VNC, defaultPort: 5900 },
     demo: { sessionType: SessionType.Demo, defaultPort: 0 },
     moonlight: { sessionType: SessionType.Moonlight, defaultPort: 47989 },
 };
 
-const STREAM_PROTOCOLS = new Set(["rdp", "vnc", "pve-qemu", "demo", "web", "moonlight"]);
+const STREAM_PROTOCOLS = new Set(["rdp", "vnc", "pve-qemu", "demo", "web", "moonlight", "rustdesk"]);
 
 const requireEngine = () => {
     if (!controlPlane.hasEngine()) throw new Error("No engine connected");
@@ -496,6 +497,8 @@ const resolveDisplayTarget = async (session, entry, identity, accountId) => {
         if (!session.automated && cfg.enableAudio !== false) params["enable-audio"] = "true";
     } else if (protocol === "vnc") {
         params = await buildVncParams(cfg, identity);
+    } else if (protocol === "rustdesk") {
+        params = await buildRustdeskParams(cfg, identity);
     } else if (protocol === "demo") {
         params = {};
     } else if (protocol === "moonlight") {

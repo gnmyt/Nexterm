@@ -30,6 +30,7 @@ const AUDIT_ACTIONS = {
     RDP_CONNECT: "entry.rdp_connect",
     WEB_CONNECT: "entry.web_connect",
     VNC_CONNECT: "entry.vnc_connect",
+    RUSTDESK_CONNECT: "entry.rustdesk_connect",
     DEMO_CONNECT: "entry.demo_connect",
     MOONLIGHT_CONNECT: "entry.moonlight_connect",
 
@@ -92,6 +93,7 @@ const ACTION_LABELS = {
     "entry.pve_connect": "Proxmox connection",
     "entry.rdp_connect": "RDP connection",
     "entry.vnc_connect": "VNC connection",
+    "entry.rustdesk_connect": "RustDesk connection",
     "entry.demo_connect": "Demo connection",
     "entry.moonlight_connect": "Moonlight connection",
 
