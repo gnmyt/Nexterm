@@ -48,6 +48,8 @@ nx_encoder* nx_encoder_open(const nx_encoder_config* config, const char* preferr
 int nx_h264_level(int width, int height, int fps);
 
 extern const nx_encoder_ops nx_encoder_openh264;
+
+bool nx_openh264_decode(const uint8_t* au, size_t size, int width, int height, uint8_t* bgra);
 #ifdef NX_HAVE_VAAPI
 extern const nx_encoder_ops nx_encoder_vaapi;
 #endif

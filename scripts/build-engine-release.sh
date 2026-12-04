@@ -181,13 +181,16 @@ package() {
 
     cp "$ENGINE_SRC/build/nexterm-engine" "$STAGE/nexterm-engine"
     cp "$ENGINE_SRC/build/nexterm-webview" "$STAGE/nexterm-webview" 2>/dev/null || true
-    mkdir -p "$STAGE/licenses/openh264"
+    cp "$ENGINE_SRC/build/nexterm-moonlight" "$STAGE/nexterm-moonlight"
+    mkdir -p "$STAGE/licenses/nexterm-moonlight" "$STAGE/licenses/openh264"
+    cp "$ENGINE_SRC/build/_deps/moonlight_common-src/LICENSE.txt" "$STAGE/licenses/nexterm-moonlight/"
     cp "$ENGINE_SRC/third_party/openh264/BINARY_LICENSE.txt" "$STAGE/licenses/openh264/"
 
     pass=0
     while [ "$pass" -lt 6 ]; do
         before=$(find "$STAGE/lib" -name '*.so*' | wc -l)
         collect_deps_into "$STAGE/nexterm-engine" "$STAGE/lib"
+        collect_deps_into "$STAGE/nexterm-moonlight" "$STAGE/lib"
         find "$STAGE/lib" -name '*.so*' -type f | while read -r so; do
             collect_deps_into "$so" "$STAGE/lib"
         done
@@ -203,7 +206,7 @@ package() {
         exit 1
     fi
 
-    patchelf --set-rpath '$ORIGIN/lib' "$STAGE/nexterm-engine"
+    patchelf --set-rpath '$ORIGIN/lib' "$STAGE/nexterm-engine" "$STAGE/nexterm-moonlight"
     find "$STAGE/lib" -maxdepth 1 -name '*.so*' -type f | while read -r so; do
         patchelf --set-rpath '$ORIGIN' "$so" || true
     done
@@ -231,10 +234,11 @@ pkg() {
     rm -rf "$REPO_ROOT/stage"
     mkdir -p "$PKG_STAGE/lib"
 
-    cp "$ENGINE_SRC/build/nexterm-engine" "$PKG_STAGE/nexterm-engine"
-    patchelf --set-rpath '/usr/lib/nexterm-engine' "$PKG_STAGE/nexterm-engine"
+    cp "$ENGINE_SRC/build/nexterm-engine" "$ENGINE_SRC/build/nexterm-moonlight" "$PKG_STAGE/"
+    patchelf --set-rpath '/usr/lib/nexterm-engine' "$PKG_STAGE/nexterm-engine" "$PKG_STAGE/nexterm-moonlight"
 
     cp "$ENGINE_SRC/build/nexterm-webview" "$PKG_STAGE/nexterm-webview" 2>/dev/null || true
+    cp "$ENGINE_SRC/build/_deps/moonlight_common-src/LICENSE.txt" "$PKG_STAGE/nexterm-moonlight-LICENSE.txt"
 
     for jpeg in \
         /usr/lib/x86_64-linux-gnu/libjpeg.so.62 \

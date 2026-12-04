@@ -83,12 +83,12 @@ const getActiveOrganizationIds = async (accountId) => {
 module.exports = (define, ctx) => {
     define("list_entries", {
         title: "List servers and entries",
-        description: "Lists every server / connection entry the authenticated account can access (SSH, Telnet, RDP, VNC, SFTP, Proxmox). "
+        description: "Lists every server / connection entry the authenticated account can access (SSH, Telnet, RDP, VNC, Moonlight, SFTP, Proxmox). "
             + "Returns a flat list with the entry id, protocol, folder path, organization, attached identity ids and tags. "
             + "Use the entry id with open_session or exec_command.",
         inputSchema: {
             search: z.string().optional().describe("Case-insensitive filter on name, host/IP or folder path."),
-            protocol: z.string().optional().describe("Only return entries with this protocol, e.g. ssh, rdp, vnc, telnet, sftp, pve-lxc, pve-qemu."),
+            protocol: z.string().optional().describe("Only return entries with this protocol, e.g. ssh, rdp, vnc, moonlight, telnet, sftp, pve-lxc, pve-qemu."),
             organizationId: z.number().int().optional().describe("Only return entries of this organization (omit for all, use 0 for personal entries)."),
         },
         annotations: { readOnlyHint: true },

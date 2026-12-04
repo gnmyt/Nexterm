@@ -317,10 +317,10 @@ export class StreamClient {
         }
         if (!region) this.patchOpen = false;
 
-        if (!this.decoder || this.decoder.state !== "configured" || (this.awaitingKey && !key)) {
+        if (!this.decoder || this.decoder.state !== "configured") {
             return this.send(ackFrame(frameId, 0));
         }
-        if (this.decoder.decodeQueueSize > DECODE_QUEUE_LIMIT) {
+        if ((this.awaitingKey && !key) || this.decoder.decodeQueueSize > DECODE_QUEUE_LIMIT) {
             this.awaitingKey = true;
             this.send(ackFrame(frameId, 0));
             return this.send(encodeKeyframeRequest());
@@ -420,7 +420,12 @@ export class StreamClient {
 
     sendPointer(x, y, wheelX = 0, wheelY = 0, monitor = 0) {
         this.inputAt = performance.now();
-        this.send(pointerFrame(++this.pointerSeq, clamp16(x), clamp16(y), wheelX, wheelY, monitor, performance.now()));
+        this.send(pointerFrame(++this.pointerSeq, clamp16(x), clamp16(y), wheelX, wheelY, monitor, false));
+    }
+
+    sendPointerRelative(dx, dy, wheelX = 0, wheelY = 0, monitor = 0) {
+        this.inputAt = performance.now();
+        this.send(pointerFrame(++this.pointerSeq, dx, dy, wheelX, wheelY, monitor, true));
     }
 
     sendButton(button, pressed, x, y, monitor = 0) {

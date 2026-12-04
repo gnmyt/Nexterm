@@ -79,4 +79,4 @@ const buildVncParams = async (cfg, identity) => {
     return params;
 };
 
-module.exports = { buildPveQemuParams, buildRdpParams, buildVncParams };
+module.exports = { resolveCredentials, buildPveQemuParams, buildRdpParams, buildVncParams };

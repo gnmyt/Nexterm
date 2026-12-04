@@ -1,5 +1,5 @@
 import { useContext, useMemo } from "react";
-import { mdiIp, mdiEthernet, mdiLanConnect, mdiNumeric, mdiClose, mdiPlus } from "@mdi/js";
+import { mdiApplicationOutline, mdiIp, mdiEthernet, mdiLanConnect, mdiNumeric, mdiClose, mdiPlus } from "@mdi/js";
 import { useTranslation } from "react-i18next";
 import Input from "@/common/components/IconInput";
 import SelectBox from "@/common/components/SelectBox";
@@ -131,6 +131,13 @@ const ConnectionSection = ({ config, setConfig, fieldConfig, editServerId }) => 
                 <Field label={t("servers.dialog.fields.protocol")} configKey="protocol">
                     <SelectBox options={PROTOCOL_OPTIONS} selected={config.protocol}
                                setSelected={(value) => setConfig(prev => ({ ...prev, protocol: value }))} />
+                </Field>
+            )}
+
+            {fieldConfig.showStreamApp && (
+                <Field label={t("servers.dialog.fields.streamApp")} htmlFor="streamApp" configKey="streamApp">
+                    <Input icon={mdiApplicationOutline} type="text" placeholder="Desktop" id="streamApp" autoComplete="off"
+                           value={config.streamApp || ""} setValue={(value) => setConfig(prev => ({ ...prev, streamApp: value }))} />
                 </Field>
             )}
 

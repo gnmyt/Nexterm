@@ -33,6 +33,7 @@
 #define NX_WIRE_ACK_SIZE 8
 
 #define NX_WIRE_POINTER_SIZE 16
+#define NX_POINTER_RELATIVE 0x01
 
 #define NX_WIRE_KEY_SIZE 12
 

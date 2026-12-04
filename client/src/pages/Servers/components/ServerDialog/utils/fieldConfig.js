@@ -51,6 +51,18 @@ export const getFieldConfig = (type, protocol) => {
                     allowedAuthTypes: ["password-only", "password"],
                     showWakeOnLan: true,
                 };
+            case "moonlight":
+                return {
+                    showProtocol: false,
+                    showIpPort: true,
+                    showIdentities: true,
+                    allowedAuthTypes: ["password"],
+                    showMonitoring: false,
+                    showKeyboardLayout: true,
+                    showStreamApp: true,
+                    showRelativeMouse: true,
+                    showWakeOnLan: true,
+                };
             case "demo":
                 return {
                     showProtocol: false,

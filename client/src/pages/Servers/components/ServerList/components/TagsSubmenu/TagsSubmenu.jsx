@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { postRequest, deleteRequest, putRequest, patchRequest } from "@/common/utils/RequestUtil.js";
 import { ServerContext } from "@/common/contexts/ServerContext.jsx";
 import { useTags } from "@/common/contexts/TagContext.jsx";
-import { ContextMenuItem } from "@/common/components/ContextMenu";
+import { CloseMenuContext, ContextMenuItem } from "@/common/components/ContextMenu";
 import "./styles.sass";
 
 const TAG_COLORS = [
@@ -22,7 +22,8 @@ const TAG_COLORS = [
     "#a855f7", // purple
 ];
 
-export const TagsSubmenu = ({ entryId, entryTags = [], onClose }) => {
+export const TagsSubmenu = ({ entryId, entryTags = [] }) => {
+    const onClose = useContext(CloseMenuContext);
     const { t } = useTranslation();
     const { loadServers } = useContext(ServerContext);
     const { tags: allTags, loadTags } = useTags();
@@ -185,6 +186,7 @@ export const TagsSubmenu = ({ entryId, entryTags = [], onClose }) => {
                     <ContextMenuItem
                         icon={mdiPlus}
                         label={t("servers.tags.createNewTag")}
+                        keepOpen
                         onClick={(e) => {
                             e?.stopPropagation();
                             setShowCreateTag(true);

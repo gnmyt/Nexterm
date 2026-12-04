@@ -216,6 +216,7 @@ if(LIBVA_FOUND)
     list(APPEND STREAM_SOURCES src/stream/encoders/enc_vaapi.c)
 endif()
 
+list(APPEND STREAM_SOURCES src/protocols/moonlight/moonlight.c)
 if(NOT WIN32)
     pkg_check_modules(XCAPTURE xcb xcb-shm xcb-damage xcb-xfixes)
 endif()
@@ -355,6 +356,16 @@ if(PkgConfig_FOUND AND NOT WIN32)
     pkg_check_modules(WEBKITGTK QUIET webkitgtk-6.0)
     pkg_check_modules(X11 QUIET x11)
 endif()
+
+include(FetchContent)
+set(BUILD_SHARED_LIBS OFF)
+FetchContent_Declare(moonlight_common
+    GIT_REPOSITORY https://github.com/moonlight-stream/moonlight-common-c.git
+    GIT_TAG 94c65fd364d17b223f00a8763c9a5d94a66cb8dd)
+FetchContent_MakeAvailable(moonlight_common)
+add_executable(nexterm-moonlight helpers/moonlight/nexterm-moonlight.c src/core/io.c src/core/log.c)
+target_link_libraries(nexterm-moonlight PRIVATE moonlight-common-c nxplatform pthread)
+install(TARGETS nexterm-moonlight DESTINATION bin)
 
 if(WEBKITGTK_FOUND)
     set(WEBVIEW_PAGES_DIR ${CMAKE_CURRENT_SOURCE_DIR}/helpers/webview/pages)

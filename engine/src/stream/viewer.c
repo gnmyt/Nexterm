@@ -179,6 +179,13 @@ void nx_viewer_forget_inflight(nx_viewer* v) {
     pthread_mutex_unlock(&v->lock);
 }
 
+bool nx_viewer_needs_key(nx_viewer* v) {
+    pthread_mutex_lock(&v->lock);
+    const bool needs = watching_locked(v) && v->need_key && v->sent == v->acked;
+    pthread_mutex_unlock(&v->lock);
+    return needs;
+}
+
 bool nx_viewer_ready(nx_viewer* v) {
     pthread_mutex_lock(&v->lock);
     const bool watching = watching_locked(v);
@@ -334,10 +341,12 @@ static void on_pointers(nx_viewer* v, const uint8_t* payload, const size_t size)
 }
 
 static void on_pointer(nx_viewer* v, const uint8_t* p) {
+    const bool relative = (p[11] & NX_POINTER_RELATIVE) != 0;
     nx_input_event event = {
         .type = NX_INPUT_POINTER,
-        .x = nx_get16(p + 2),
-        .y = nx_get16(p + 4),
+        .relative = relative,
+        .x = relative ? (int16_t) nx_get16(p + 2) : nx_get16(p + 2),
+        .y = relative ? (int16_t) nx_get16(p + 4) : nx_get16(p + 4),
         .wheel_x = (int16_t) nx_get16(p + 6),
         .wheel_y = (int16_t) nx_get16(p + 8),
         .monitor = p[10],

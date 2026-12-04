@@ -9,7 +9,7 @@ description: |
   Nexterm engine — Connection service for Nexterm
 vendor: "Nexterm"
 homepage: "https://github.com/gnmyt/Nexterm"
-license: "MIT"
+license: "MIT AND GPL-3.0-only"
 
 overrides:
   deb:
@@ -69,6 +69,15 @@ contents:
     dst: /usr/lib/nexterm-engine/nexterm-webview
     file_info:
       mode: 0755
+
+  - src: stage/engine/nexterm-moonlight
+    dst: /usr/lib/nexterm-engine/nexterm-moonlight
+    file_info:
+      mode: 0755
+  - src: stage/engine/nexterm-moonlight-LICENSE.txt
+    dst: /usr/share/doc/nexterm-engine/nexterm-moonlight/LICENSE.txt
+    file_info:
+      mode: 0644
 
   - src: engine/third_party/openh264/BINARY_LICENSE.txt
     dst: /usr/share/doc/nexterm-engine/openh264/BINARY_LICENSE.txt

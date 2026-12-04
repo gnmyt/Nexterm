@@ -1,4 +1,4 @@
-import { mdiTuneVariant, mdiChartLine, mdiPowerPlug } from "@mdi/js";
+import { mdiTuneVariant, mdiChartLine, mdiCursorDefaultOutline, mdiPowerPlug } from "@mdi/js";
 import { useTranslation } from "react-i18next";
 import { SectionBlock, SettingRow } from "@/common/components/SectionedDialog";
 
@@ -19,6 +19,13 @@ export const OptionsFields = ({ config, setConfig, fieldConfig, monitoringEnable
                             description={t("servers.dialog.settings.wakeOnLan.description")}
                             checked={config.wakeOnLanEnabled === true}
                             onChange={(value) => setConfig(prev => ({ ...prev, wakeOnLanEnabled: value }))} />
+            )}
+            {fieldConfig.showRelativeMouse && (
+                <SettingRow id="relative-mouse-toggle" icon={mdiCursorDefaultOutline} configKey="relativeMouse"
+                            label={t("servers.dialog.settings.relativeMouse.title")}
+                            description={t("servers.dialog.settings.relativeMouse.description")}
+                            checked={config.relativeMouse === true}
+                            onChange={(value) => setConfig(prev => ({ ...prev, relativeMouse: value }))} />
             )}
         </div>
     );

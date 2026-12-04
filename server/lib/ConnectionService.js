@@ -14,6 +14,7 @@ const controlPlane = require("./controlPlane/ControlPlaneServer");
 const { isRecordingEnabled } = require("../utils/recordingService");
 const EngineSftpClient = require("./EngineSftpClient");
 const { buildPveQemuParams, buildRdpParams, buildVncParams } = require("./displayParams");
+const { buildMoonlightParams, openMoonlightSession } = require("./moonlight");
 const { applyEffectiveEntryConfig } = require("../utils/folderInheritance");
 const { canAccessEntry, getEntryScope, isSameSecurityScope } = require("../utils/resourceValidation");
 const hostTrust = require("../utils/hostTrust");
@@ -24,9 +25,10 @@ const DISPLAY_PROTOCOLS = {
     vnc: { sessionType: SessionType.VNC, defaultPort: 5900 },
     "pve-qemu": { sessionType: SessionType.VNC, defaultPort: 5900 },
     demo: { sessionType: SessionType.Demo, defaultPort: 0 },
+    moonlight: { sessionType: SessionType.Moonlight, defaultPort: 47989 },
 };
 
-const STREAM_PROTOCOLS = new Set(["rdp", "vnc", "pve-qemu", "demo", "web"]);
+const STREAM_PROTOCOLS = new Set(["rdp", "vnc", "pve-qemu", "demo", "web", "moonlight"]);
 
 const requireEngine = () => {
     if (!controlPlane.hasEngine()) throw new Error("No engine connected");
@@ -496,6 +498,8 @@ const resolveDisplayTarget = async (session, entry, identity, accountId) => {
         params = await buildVncParams(cfg, identity);
     } else if (protocol === "demo") {
         params = {};
+    } else if (protocol === "moonlight") {
+        params = await buildMoonlightParams(entry, cfg, identity);
     } else {
         throw new Error(`Unsupported protocol: ${protocol}`);
     }
@@ -548,8 +552,10 @@ const prepareStreamSession = async (sessionId, entry, identity, accountId, type)
         target.engineParams.recording = "true";
     }
 
-    await controlPlane.openSession(sessionId, target.sessionType, target.host, target.port, target.engineParams,
+    const open = () => controlPlane.openSession(sessionId, target.sessionType, target.host, target.port, target.engineParams,
         target.jumpHosts, entry.config?.engineId || null);
+    if (target.protocol === "moonlight") await openMoonlightSession(entry, entry.config || {}, identity, target.engineParams, open);
+    else await open();
 
     if (!SessionManager.get(sessionId)) {
         controlPlane.closeSession(sessionId);

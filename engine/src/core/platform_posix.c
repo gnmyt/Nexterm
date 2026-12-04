@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 #include "platform.h"
 
 #include <curl/curl.h>
@@ -10,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 
 #if defined(__has_include)
 #if __has_include(<execinfo.h>)
@@ -145,7 +147,7 @@ bool nx_sock_connect_pending(void) {
 }
 
 int nx_socketpair(int sv[2]) {
-    return socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
+    return socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sv);
 }
 
 int nx_poll(struct pollfd* fds, const unsigned int count, const int timeout_ms) {
@@ -229,4 +231,57 @@ bool nx_path_is_absolute(const char* path) {
 
 void nx_file_make_private(const char* path) {
     (void)chmod(path, S_IRUSR | S_IWUSR);
+}
+
+bool nx_sibling_binary(const char* name, char* out, const size_t out_sz) {
+    char self[512];
+    const ssize_t len = readlink("/proc/self/exe", self, sizeof(self) - 1);
+    if (len <= 0) return false;
+    self[len] = '\0';
+
+    char* slash = strrchr(self, '/');
+    if (!slash) return false;
+    *slash = '\0';
+
+    snprintf(out, out_sz, "%s/%s", self, name);
+    return access(out, X_OK) == 0;
+}
+
+pid_t nx_spawn_child(const char* const* argv, char* const* envp,
+                     const int stdin_fd, const int stdout_fd) {
+    const pid_t pid = fork();
+    if (pid < 0) return -1;
+
+    if (pid == 0) {
+        setsid();
+
+        if (stdin_fd >= 0) dup2(stdin_fd, STDIN_FILENO);
+        else {
+            const int devnull = open("/dev/null", O_RDONLY);
+            if (devnull >= 0) dup2(devnull, STDIN_FILENO);
+        }
+
+        if (stdout_fd >= 0) dup2(stdout_fd, STDOUT_FILENO);
+
+        for (int fd = 3; fd < 256; fd++) close(fd);
+
+        execvpe(argv[0], (char* const*)argv, envp);
+        _exit(127);
+    }
+
+    return pid;
+}
+
+intptr_t nx_helper_start(const char* name, const int channel) {
+    char sibling[512];
+    const char* const argv[] = { nx_sibling_binary(name, sibling, sizeof(sibling)) ? sibling : name, NULL };
+    return nx_spawn_child(argv, environ, channel, -1);
+}
+
+void nx_helper_wait(const intptr_t helper) {
+    waitpid((pid_t)helper, NULL, 0);
+}
+
+int nx_helper_channel(void) {
+    return STDIN_FILENO;
 }

@@ -110,6 +110,7 @@ static session_type_t map_session_type(const Nexterm_ControlPlane_SessionType_en
         case Nexterm_ControlPlane_SessionType_WebSocket: return SESSION_TYPE_WEBSOCKET;
         case Nexterm_ControlPlane_SessionType_Demo:   return SESSION_TYPE_DEMO;
         case Nexterm_ControlPlane_SessionType_Web:    return SESSION_TYPE_WEB;
+        case Nexterm_ControlPlane_SessionType_Moonlight: return SESSION_TYPE_MOONLIGHT;
         default: return SESSION_TYPE_UNKNOWN;
     }
 }
@@ -121,6 +122,7 @@ static int start_session_connection(nexterm_session_t* session,
         case SESSION_TYPE_DEMO:
         case SESSION_TYPE_WEB:
         case SESSION_TYPE_RDP:
+        case SESSION_TYPE_MOONLIGHT:
             return nexterm_stream_session_start(session, cp);
         case SESSION_TYPE_SSH:
             return nexterm_ssh_start(session, cp);
@@ -386,22 +388,26 @@ static uint8_t* encode_webp(const uint8_t* bgra, const int width, const int heig
 #endif
 }
 
-static void handle_display_capture(nexterm_control_plane_t* cp,
-                                   const Nexterm_ControlPlane_Envelope_table_t envelope) {
-    const Nexterm_ControlPlane_DisplayCapture_table_t request = Nexterm_ControlPlane_Envelope_display_capture(envelope);
-    const char* sid = request ? Nexterm_ControlPlane_DisplayCapture_session_id(request) : NULL;
-    const char* request_id = request ? Nexterm_ControlPlane_DisplayCapture_request_id(request) : NULL;
-    if (!sid || !request_id) return;
+typedef struct {
+    nexterm_control_plane_t* cp;
+    char* session_id;
+    char* request_id;
+    int monitor;
+    bool pixels, cursor;
+} display_capture_t;
 
+static void* display_capture_thread(void* arg) {
+    display_capture_t* request = arg;
     nx_capture capture = { 0 };
     const char* error = NULL;
     uint8_t* encoded = NULL;
     size_t encoded_size = 0;
     Nexterm_ControlPlane_CaptureFormat_enum_t format = Nexterm_ControlPlane_CaptureFormat_None;
 
-    if (!nexterm_stream_session_capture(sid, Nexterm_ControlPlane_DisplayCapture_monitor(request),
-            Nexterm_ControlPlane_DisplayCapture_pixels(request), Nexterm_ControlPlane_DisplayCapture_cursor(request), &capture)) {
+    if (!nexterm_stream_session_capture(request->session_id, request->monitor, request->pixels, request->cursor, &capture)) {
         error = "The session has no display";
+    } else if (capture.error) {
+        error = capture.error;
     } else if (capture.bgra) {
         const size_t raw_size = (size_t) capture.width * capture.height * 4;
         encoded = encode_webp(capture.bgra, capture.width, capture.height, &encoded_size);
@@ -415,7 +421,7 @@ static void handle_display_capture(nexterm_control_plane_t* cp,
     Nexterm_ControlPlane_Envelope_start_as_root(&builder);
     Nexterm_ControlPlane_Envelope_msg_type_add(&builder, Nexterm_ControlPlane_MessageType_DisplayCaptureResult);
     Nexterm_ControlPlane_Envelope_display_capture_result_start(&builder);
-    Nexterm_ControlPlane_DisplayCaptureResult_request_id_create_str(&builder, request_id);
+    Nexterm_ControlPlane_DisplayCaptureResult_request_id_create_str(&builder, request->request_id);
     if (error) Nexterm_ControlPlane_DisplayCaptureResult_error_create_str(&builder, error);
     Nexterm_ControlPlane_DisplayCaptureResult_format_add(&builder, format);
     Nexterm_ControlPlane_DisplayCaptureResult_width_add(&builder, (uint16_t) capture.width);
@@ -429,11 +435,33 @@ static void handle_display_capture(nexterm_control_plane_t* cp,
     if (capture.clipboard) Nexterm_ControlPlane_DisplayCaptureResult_clipboard_create_str(&builder, capture.clipboard);
     Nexterm_ControlPlane_Envelope_display_capture_result_end(&builder);
     Nexterm_ControlPlane_Envelope_end_as_root(&builder);
-    cp_send(cp, &builder);
+    cp_send(request->cp, &builder);
 
     free(encoded);
     free(capture.bgra);
     free(capture.clipboard);
+    free(request->session_id);
+    free(request->request_id);
+    free(request);
+    return NULL;
+}
+
+static void handle_display_capture(nexterm_control_plane_t* cp,
+                                   const Nexterm_ControlPlane_Envelope_table_t envelope) {
+    const Nexterm_ControlPlane_DisplayCapture_table_t message = Nexterm_ControlPlane_Envelope_display_capture(envelope);
+    const char* session_id = message ? Nexterm_ControlPlane_DisplayCapture_session_id(message) : NULL;
+    const char* request_id = message ? Nexterm_ControlPlane_DisplayCapture_request_id(message) : NULL;
+    if (!session_id || !request_id) return;
+
+    display_capture_t* request = malloc(sizeof(*request));
+    *request = (display_capture_t) {
+        .cp = cp, .session_id = strdup(session_id), .request_id = strdup(request_id),
+        .monitor = Nexterm_ControlPlane_DisplayCapture_monitor(message),
+        .pixels = Nexterm_ControlPlane_DisplayCapture_pixels(message),
+        .cursor = Nexterm_ControlPlane_DisplayCapture_cursor(message),
+    };
+    pthread_t thread;
+    if (pthread_create(&thread, NULL, display_capture_thread, request) == 0) pthread_detach(thread);
 }
 
 #define INJECT_MAX_EVENTS 4096

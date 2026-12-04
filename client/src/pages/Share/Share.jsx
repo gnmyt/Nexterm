@@ -10,6 +10,7 @@ import BrowserRenderer from "@/pages/Servers/components/ViewContainer/renderer/B
 import XtermRenderer from "@/pages/Servers/components/ViewContainer/renderer/XtermRenderer.jsx";
 import Loading from "@/common/components/Loading";
 import { request } from "@/common/utils/RequestUtil";
+import { useFullscreen } from "@/common/hooks/useFullscreen.js";
 
 const noop = () => {};
 
@@ -22,13 +23,7 @@ export const Share = () => {
     const [disconnected, setDisconnected] = useState(false);
     const refs = useRef({});
     const [controls, setControls] = useState(null);
-    const [fullscreenEnabled, setFullscreenEnabled] = useState(false);
-
-    useEffect(() => {
-        const sync = () => setFullscreenEnabled(!!document.fullscreenElement);
-        document.addEventListener("fullscreenchange", sync);
-        return () => document.removeEventListener("fullscreenchange", sync);
-    }, []);
+    const fullscreen = useFullscreen();
 
     const handleDisconnect = () => {
         setDisconnected(true);
@@ -67,20 +62,19 @@ export const Share = () => {
     if (!session) return null;
 
     const renderer = session.type || session.server?.renderer;
-    const fullscreen = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 
     return (
         <div className="share-container">
             {renderer === "display" && (
                 <>
                     <SessionOverlayBar session={session} controls={controls}
-                                       fullscreenEnabled={fullscreenEnabled} onFullscreenToggle={fullscreen} />
+                                       fullscreenEnabled={fullscreen.enabled} onFullscreenToggle={fullscreen.toggle} />
                     <StreamRenderer session={session} disconnectFromServer={handleDisconnect} registerDisplayRef={noop}
-                                       onFullscreenToggle={fullscreen} onControlsChange={setControls} isShared />
+                                       onFullscreenToggle={fullscreen.toggle} onControlsChange={setControls} isShared />
                 </>
             )}
-            {renderer === "web" && <BrowserRenderer session={session} disconnectFromServer={handleDisconnect} registerDisplayRef={noop} onFullscreenToggle={fullscreen} isShared canControl={!!session.writable} />}
-            {renderer === "terminal" && <XtermRenderer session={session} disconnectFromServer={handleDisconnect} registerTerminalRef={noop} broadcastMode={false} terminalRefs={refs} updateProgress={noop} layoutMode="single" onBroadcastToggle={noop} onFullscreenToggle={fullscreen} isShared />}
+            {renderer === "web" && <BrowserRenderer session={session} disconnectFromServer={handleDisconnect} registerDisplayRef={noop} onFullscreenToggle={fullscreen.toggle} isShared canControl={!!session.writable} />}
+            {renderer === "terminal" && <XtermRenderer session={session} disconnectFromServer={handleDisconnect} registerTerminalRef={noop} broadcastMode={false} terminalRefs={refs} updateProgress={noop} layoutMode="single" onBroadcastToggle={noop} onFullscreenToggle={fullscreen.toggle} isShared />}
         </div>
     );
 };

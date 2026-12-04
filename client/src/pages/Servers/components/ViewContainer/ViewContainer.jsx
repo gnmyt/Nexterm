@@ -9,6 +9,7 @@ import StreamRenderer from "@/pages/Servers/components/ViewContainer/renderer/St
 import TrustPrompt from "@/pages/Servers/components/ViewContainer/renderer/components/TrustPrompt";
 import { useTauriWindow } from "@/common/hooks/useTauriWindow.js";
 import { useBodyClass } from "@/common/hooks/useBodyClass.js";
+import { useFullscreen } from "@/common/hooks/useFullscreen.js";
 
 const BrowserRenderer = lazy(() => import("@/pages/Servers/components/ViewContainer/renderer/BrowserRenderer.jsx"));
 const XtermRenderer = lazy(() => import("@/pages/Servers/components/ViewContainer/renderer/XtermRenderer.jsx"));
@@ -60,7 +61,7 @@ export const ViewContainer = ({
     const [sessionProgress, setSessionProgress] = useState({});
     const [sessionPageInfo, setSessionPageInfo] = useState({});
     const [sessionControls, setSessionControls] = useState({});
-    const [fullscreenMode, setFullscreenMode] = useState(false);
+    const { enabled: fullscreenMode, setEnabled: setFullscreenMode, toggle: toggleBrowserFullscreen } = useFullscreen();
     const [titleBarTabsSlot, setTitleBarTabsSlot] = useState(null);
     const appWindow = useTauriWindow();
 
@@ -88,7 +89,7 @@ export const ViewContainer = ({
             cancelled = true;
             unlistenResized?.();
         };
-    }, [appWindow]);
+    }, [appWindow, setFullscreenMode]);
 
     useEffect(() => {
         if (!appWindow) return;
@@ -164,8 +165,8 @@ export const ViewContainer = ({
     }, []);
 
     const toggleFullscreenMode = useCallback(() => {
-        setFullscreenMode(prev => !prev);
-    }, []);
+        appWindow ? setFullscreenMode(prev => !prev) : toggleBrowserFullscreen();
+    }, [appWindow, setFullscreenMode, toggleBrowserFullscreen]);
 
     const handleSnippetSelected = useCallback((command) => {
         const commandWithNewline = command.endsWith("\n") ? command : command + "\n";

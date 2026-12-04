@@ -62,7 +62,7 @@ const screenshotResult = (shot, extra = {}) => ({
 module.exports = (define, ctx) => {
     define("desktop_screenshot", {
         title: "Take a screenshot",
-        description: "Captures the current screen of an RDP / VNC / Proxmox VM / remote browser session and returns it as an image together with the display size. "
+        description: "Captures the current screen of an RDP / VNC / Moonlight / Proxmox VM / remote browser session and returns it as an image together with the display size. "
             + "Call it after every interaction to see the result. Use maxWidth to reduce the image size; the returned scale maps image pixels to display pixels.",
         inputSchema: {
             sessionId: z.uuid(),

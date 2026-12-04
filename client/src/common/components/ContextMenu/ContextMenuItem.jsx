@@ -1,12 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import Icon from "@mdi/react";
 import { mdiChevronRight, mdiChevronDown, mdiCheck } from "@mdi/js";
+import { CloseMenuContext } from "./useContextMenu.js";
 
 export const ContextMenuItem = ({
     icon,
     label,
     onClick,
-    onClose,
     disabled = false,
     children,
     customContent = null,
@@ -15,6 +15,7 @@ export const ContextMenuItem = ({
     description = null,
     keepOpen = false,
 }) => {
+    const onClose = useContext(CloseMenuContext);
     const [isSubmenuOpen, setIsSubmenuOpen] = useState(false);
     const itemRef = useRef(null);
     const submenuRef = useRef(null);
@@ -132,8 +133,7 @@ export const ContextMenuItem = ({
 
         return (
             <div ref={itemRef} className="context-menu-item custom" role="menuitem" tabIndex={0} onKeyDown={handleCustomKeyDown}>
-                {React.isValidElement(customContent) && typeof customContent.type !== 'string' 
-                    ? React.cloneElement(customContent, { onClose }) : customContent}
+                {customContent}
             </div>
         );
     };
@@ -168,11 +168,7 @@ export const ContextMenuItem = ({
                              style={!isMobile ? submenuPosition : undefined} role="menu" aria-orientation="vertical"
                              onKeyDown={handleSubmenuKeyDown}
                              onClick={(e) => e.stopPropagation()}>
-                            {React.Children.map(children, (child) => {
-                                if (!React.isValidElement(child)) return child;
-                                if (child.type === React.Fragment || typeof child.type === 'string') return child;
-                                return React.cloneElement(child, { onClose });
-                            })}
+                            {children}
                         </div>
                     )}
                 </>

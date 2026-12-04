@@ -24,6 +24,7 @@
 
 #include "control_plane.h"
 #include "nexterm_io.h"
+#include "platform.h"
 #include "log.h"
 #include "ssh.h"
 #include "ssh_common.h"
@@ -42,20 +43,6 @@
 #define WEB_STATE_PREFIX "{\"event\":\"state\""
 #define WEB_FAVICON_PREFIX "{\"event\":\"favicon\""
 #define WEB_EVENT_LINE_MAX 65536
-
-static bool sibling_binary(const char* name, char* out, const size_t out_sz) {
-    char self[512];
-    const ssize_t len = readlink("/proc/self/exe", self, sizeof(self) - 1);
-    if (len <= 0) return false;
-    self[len] = '\0';
-
-    char* slash = strrchr(self, '/');
-    if (!slash) return false;
-    *slash = '\0';
-
-    snprintf(out, out_sz, "%s/%s", self, name);
-    return access(out, X_OK) == 0;
-}
 
 static bool binary_available(const char* binary) {
     if (strchr(binary, '/') != NULL) return access(binary, X_OK) == 0;
@@ -788,31 +775,6 @@ static int wait_for_port(const uint16_t port, const int timeout_ms) {
     return -1;
 }
 
-static pid_t spawn_child(const char* const* argv, char* const* envp,
-                         const int stdin_fd, const int stdout_fd) {
-    const pid_t pid = fork();
-    if (pid < 0) return -1;
-
-    if (pid == 0) {
-        setsid();
-
-        if (stdin_fd >= 0) dup2(stdin_fd, STDIN_FILENO);
-        else {
-            const int devnull = open("/dev/null", O_RDONLY);
-            if (devnull >= 0) dup2(devnull, STDIN_FILENO);
-        }
-
-        if (stdout_fd >= 0) dup2(stdout_fd, STDOUT_FILENO);
-
-        for (int fd = 3; fd < 256; fd++) close(fd);
-
-        execvpe(argv[0], (char* const*)argv, envp);
-        _exit(127);
-    }
-
-    return pid;
-}
-
 static void kill_group(const pid_t pid, const int sig) {
     if (pid <= 0) return;
     kill(-pid, sig);
@@ -1053,7 +1015,7 @@ int nexterm_web_prepare(nexterm_session_t* session,
 
     char webview_sibling[512];
     if (!binary_available(webview_bin) &&
-        sibling_binary("nexterm-webview", webview_sibling, sizeof(webview_sibling)))
+        nx_sibling_binary("nexterm-webview", webview_sibling, sizeof(webview_sibling)))
         webview_bin = webview_sibling;
 
     if (!binary_available(xvnc_bin) || !binary_available(webview_bin)) {
@@ -1089,7 +1051,7 @@ int nexterm_web_prepare(nexterm_session_t* session,
         NULL
     };
 
-    ctx->xvnc_pid = spawn_child(xvnc_argv, envp, -1, -1);
+    ctx->xvnc_pid = nx_spawn_child(xvnc_argv, envp, -1, -1);
 
     if (ctx->xvnc_pid < 0 || wait_for_port(ctx->vnc_port, WEB_BROWSER_START_TIMEOUT_MS) != 0) {
         close(cmd_pipe[0]); close(cmd_pipe[1]);
@@ -1110,7 +1072,7 @@ int nexterm_web_prepare(nexterm_session_t* session,
         NULL
     };
 
-    ctx->webview_pid = spawn_child(webview_argv, envp, cmd_pipe[0], evt_pipe[1]);
+    ctx->webview_pid = nx_spawn_child(webview_argv, envp, cmd_pipe[0], evt_pipe[1]);
 
     close(cmd_pipe[0]);
     close(evt_pipe[1]);

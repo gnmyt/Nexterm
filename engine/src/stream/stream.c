@@ -5,6 +5,7 @@
 #include "patch.h"
 #include "log.h"
 
+#include <opus/opus.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,9 +20,14 @@
 #define CURSOR_FORWARD_INTERVAL_US 16000u
 #define CONGESTION_POLL_US 4000u
 
+#define PASSTHROUGH_KEY_INTERVAL_US 500000u
+#define PASSTHROUGH_UNWATCHED_US 60000000u
+
 #define UNWATCHED_AFTER_US 3000000u
 #define CAPTURE_WATCH_US 30000000u
 #define CAPTURE_FRESH_US 1000000u
+#define CAPTURE_KEY_US 5000000u
+#define CAPTURE_KEY_RETRY_US 100000u
 
 #define PATCH_IDLE_US 150000u
 #define PATCH_CALM_US 500000u
@@ -121,6 +127,8 @@ typedef struct nx_mon {
     double region_rate;
     size_t region_window_bytes;
     uint64_t region_window_us;
+
+    uint64_t key_asked_us, unwatched_us;
 } nx_mon;
 
 struct nx_stream {
@@ -149,6 +157,8 @@ struct nx_stream {
     uint64_t unwatched_since_us;
     uint64_t watch_until_us;
     bool refresh_wanted;
+    nx_buf* still;
+    size_t still_size;
     pthread_cond_t refreshed;
     int monitor_count;
     nx_monitor_layout layout;
@@ -168,6 +178,8 @@ struct nx_stream {
     pthread_mutex_t audio_lock;
     nx_audio* audio;
     bool audio_failed;
+    uint32_t opus_seq;
+    uint64_t opus_time;
 
     pthread_mutex_t stats_lock;
     nx_stream_stats stats, logged;
@@ -220,10 +232,15 @@ static void mon_wake(nx_mon* m) {
 }
 
 static void mon_request_key(nx_mon* m) {
+    nx_source* source = &m->stream->source;
+    const uint64_t now = nx_now_us();
     pthread_mutex_lock(&m->fb_lock);
+    const bool ask_source = source->passthrough && now - m->key_asked_us > PASSTHROUGH_KEY_INTERVAL_US;
+    if (ask_source) m->key_asked_us = now;
     m->key_requested = true;
     pthread_cond_signal(&m->wake);
     pthread_mutex_unlock(&m->fb_lock);
+    if (ask_source) source->ops->request_keyframe(source);
 }
 
 void nx_stream_wake(nx_stream* s) {
@@ -522,6 +539,12 @@ void nx_emit_audio_pcm(nx_source* src, const int16_t* samples, const size_t fram
     pthread_mutex_unlock(&s->audio_lock);
 }
 
+void nx_emit_audio_opus(nx_source* src, const uint8_t* packet, const size_t size) {
+    nx_stream* s = src->stream;
+    audio_packet(s, packet, size, s->opus_seq++, s->opus_time);
+    s->opus_time += (uint64_t) opus_packet_get_nb_samples(packet, (opus_int32) size, 48000);
+}
+
 int nx_drive_call(nx_source* src, const nx_drive_request* request, nx_drive_reply* reply) {
     nx_stream* s = src->stream;
     nx_viewer* viewer = NULL;
@@ -684,6 +707,72 @@ static void log_stats(nx_stream* s, const uint64_t now) {
                   (double) (t.copied_pixels - l->copied_pixels) / 1e6, (double) (t.patch_pixels - l->patch_pixels) / 1e6, t.copy_ms - l->copy_ms);
     s->logged = t;
     s->logged_us = now;
+}
+
+void nx_emit_encoded(nx_source* src, const int width, const int height, const int bitrate, const uint8_t* au, const size_t size,
+                     const bool key) {
+    nx_stream* s = src->stream;
+    nx_mon* m = &s->mons[0];
+    const uint64_t now = nx_now_us();
+    nx_buf* config = NULL;
+
+    if (!m->config_msg || m->width != width || m->height != height) {
+        if (!key) return mon_request_key(m);
+        char codec[16];
+        snprintf(codec, sizeof(codec), "avc1.6400%02x", nx_h264_level(width, height, STREAM_FPS));
+        pthread_mutex_lock(&m->fb_lock);
+        m->width = width;
+        m->height = height;
+        pthread_mutex_unlock(&m->fb_lock);
+        config = nx_msg_video_config(0, NX_CODEC_H264, codec, width, height, src->ops->name);
+        LOG_DEBUG("[stream %s] %dx%d, %s passed through", s->name, width, height, codec);
+    }
+    m->changed_us = now;
+    bool ask = s->recorder && now - m->key_us > NX_RECORD_KEY_INTERVAL_US;
+    if (key) m->key_us = now;
+
+    const uint32_t id = __atomic_add_fetch(&s->frame_id, 1, __ATOMIC_RELAXED);
+    nx_buf* frame = nx_msg_video(0, key ? NX_VIDEO_KEY : 0, NX_CODEC_H264, id, now, au, size);
+
+    pthread_mutex_lock(&s->state_lock);
+    if (config) {
+        nx_buf_unref(m->config_msg);
+        m->config_msg = config;
+        send_to_watchers_locked(m, config);
+    }
+    const bool attached = s->viewer_count > 0 || now < s->watch_until_us;
+    if (key && frame && s->refresh_wanted) {
+        nx_buf_unref(s->still);
+        s->still = nx_buf_ref(frame);
+        s->still_size = size;
+        s->refresh_wanted = false;
+        pthread_cond_broadcast(&s->refreshed);
+    }
+    for (int i = 0; frame && i < s->viewer_count; i++) {
+        nx_viewer* v = s->viewers[i];
+        ask = nx_viewer_acks_stopped(v, now) || nx_viewer_needs_key(v) || ask;
+        nx_viewer_offer(v, frame, id, key, false, now);
+    }
+    pthread_mutex_unlock(&s->state_lock);
+    nx_recorder_write(s->recorder, config);
+    nx_recorder_write(s->recorder, frame);
+    nx_buf_unref(frame);
+    if (ask && !key) mon_request_key(m);
+
+    pthread_mutex_lock(&s->stats_lock);
+    s->stats.frames++;
+    s->stats.bytes += size;
+    s->stats.bitrate = bitrate;
+    s->stats.keys += key;
+    snprintf(s->stats.encoder, sizeof(s->stats.encoder), "%s", src->ops->name);
+    log_stats(s, now);
+    pthread_mutex_unlock(&s->stats_lock);
+
+    if (attached || !m->unwatched_us) m->unwatched_us = now;
+    if (now - m->unwatched_us > PASSTHROUGH_UNWATCHED_US) {
+        m->unwatched_us = now;
+        src->ops->unwatched(src);
+    }
 }
 
 void nx_stream_get_stats(nx_stream* s, nx_stream_stats* out) {
@@ -1501,12 +1590,12 @@ void nx_stream_viewer_input(nx_stream* s, nx_viewer* v, const nx_input_event* in
     nx_input_event event = *input;
 
     pthread_mutex_lock(&s->state_lock);
-    if (!v->info.can_write || s->ended || !s->source_open) {
+    if (!v->info.can_write || s->ended || !s->source_open || (input->relative && !s->source.passthrough)) {
         pthread_mutex_unlock(&s->state_lock);
         return;
     }
     event.monitor = v->monitor;
-    const bool positioned = event.type == NX_INPUT_POINTER || event.type == NX_INPUT_BUTTON;
+    const bool positioned = !event.relative && (event.type == NX_INPUT_POINTER || event.type == NX_INPUT_BUTTON);
 
     pthread_mutex_lock(&v->lock);
     v->input_since_report = true;
@@ -1743,11 +1832,39 @@ static void draw_cursor(uint8_t* bgra, const int width, const int height, const 
     }
 }
 
+static void capture_passthrough(nx_stream* s, nx_mon* m, const bool pixels, nx_capture* out) {
+    const uint64_t start = nx_now_us();
+    if (!pixels && start - m->changed_us < CAPTURE_FRESH_US) return;
+
+    pthread_mutex_lock(&s->state_lock);
+    s->refresh_wanted = true;
+    for (uint64_t now = start; s->refresh_wanted && !s->ended && now < start + CAPTURE_KEY_US; now = nx_now_us()) {
+        pthread_mutex_unlock(&s->state_lock);
+        mon_request_key(m);
+        pthread_mutex_lock(&s->state_lock);
+        const uint64_t retry = now + CAPTURE_KEY_RETRY_US;
+        const struct timespec ts = { .tv_sec = (time_t) (retry / 1000000u), .tv_nsec = (long) (retry % 1000000u) * 1000 };
+        if (s->refresh_wanted) nx_cond_timedwait_monotonic(&s->refreshed, &s->state_lock, &ts);
+    }
+    nx_buf* still = s->refresh_wanted || !pixels ? NULL : nx_buf_ref(s->still);
+    const size_t size = s->still_size;
+    pthread_mutex_unlock(&s->state_lock);
+    if (!still) return;
+
+    out->bgra = malloc((size_t) out->width * out->height * 4);
+    if (out->bgra && !nx_openh264_decode(still->data + still->size - size, size, out->width, out->height, out->bgra)) {
+        free(out->bgra);
+        out->bgra = NULL;
+        out->error = *nx_openh264_problem() ? nx_openh264_problem() : "The picture cannot be decoded";
+    }
+    nx_buf_unref(still);
+}
+
 bool nx_stream_capture(nx_stream* s, const int monitor, const bool pixels, const bool cursor, nx_capture* out) {
     memset(out, 0, sizeof(*out));
     if (monitor < 0 || monitor >= NX_MAX_MONITORS) return false;
     nx_mon* m = &s->mons[monitor];
-    watch_for_engine(s, true);
+    watch_for_engine(s, !s->source.passthrough);
     const uint64_t now = nx_now_us();
 
     pthread_mutex_lock(&m->fb_lock);
@@ -1759,6 +1876,7 @@ bool nx_stream_capture(nx_stream* s, const int monitor, const bool pixels, const
         if (out->bgra) memcpy(out->bgra, m->bgra, (size_t) m->width * m->height * 4);
     }
     pthread_mutex_unlock(&m->fb_lock);
+    if (s->source.passthrough) capture_passthrough(s, m, pixels, out);
 
     pthread_mutex_lock(&s->state_lock);
     out->cursor_visible = s->cursor.width > 0 && s->cursor.height > 0;
@@ -1871,7 +1989,9 @@ int nx_stream_open(nx_stream* s, const nx_source_ops* ops, const nx_params* para
         pthread_mutex_lock(&s->state_lock);
         s->recorder = recorder;
         nx_recorder_write(recorder, s->cursor_msg);
+        nx_recorder_write(recorder, s->mons[0].config_msg);
         pthread_mutex_unlock(&s->state_lock);
+        if (s->source.passthrough) mon_request_key(&s->mons[0]);
     }
 
     for (int i = 0; i < NX_MAX_MONITORS; i++) {
@@ -1904,6 +2024,7 @@ void nx_stream_destroy(nx_stream* s) {
     if (s->source_open) s->source.ops->close(&s->source);
 
     nx_buf_unref(s->cursor_msg);
+    nx_buf_unref(s->still);
     free((void*) s->cursor.rgba);
     for (int i = 0; i < NX_STICKY_SLOTS; i++) nx_buf_unref(s->sticky[i]);
     for (int i = 0; i < NX_MAX_MONITORS; i++) {
