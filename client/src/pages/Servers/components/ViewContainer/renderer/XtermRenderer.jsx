@@ -8,6 +8,7 @@ import { usePreferences } from "@/common/contexts/PreferencesContext.jsx";
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import { ImageAddon } from "@xterm/addon-image";
+import { WebLinksAddon } from "@xterm/addon-web-links";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator, useContextMenu } from "@/common/components/ContextMenu";
 import CommandSuggestion from "./components/CommandSuggestion";
 import SnippetsMenu from "./components/SnippetsMenu";
@@ -25,6 +26,7 @@ import { mapConnectionError } from "@/common/utils/ConnectionErrorUtil.js";
 import { getWebSocketUrl } from "@/common/utils/ConnectionUtil.js";
 import { openSocket } from "@/common/utils/socket.js";
 import { postRequest } from "@/common/utils/RequestUtil.js";
+import { openExternalUrl } from "@/common/utils/TauriUtil.js";
 import "@xterm/xterm/css/xterm.css";
 import "./styles/xterm.sass";
 import "./styles/automated-session.sass";
@@ -35,6 +37,12 @@ const CONTROL_CHAR_REGEX = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g;
 
 const MIN_ZOOM_FONT_SIZE = 6;
 const MAX_ZOOM_FONT_SIZE = 40;
+
+const openTerminalLink = (event, uri) => {
+    if (!(isMac() ? event.metaKey : event.ctrlKey)) return;
+    if (!/^https?:\/\//i.test(uri)) return;
+    void openExternalUrl(uri);
+};
 
 const clampFontSize = (size) => Math.min(MAX_ZOOM_FONT_SIZE, Math.max(MIN_ZOOM_FONT_SIZE, size));
 
@@ -456,6 +464,7 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
 
         const term = new Xterm({
             allowProposedApi: true,
+            linkHandler: { activate: openTerminalLink },
             cursorBlink: cursorBlink,
             cursorStyle: cursorStyle,
             fontSize: clampFontSize(effectiveFontSize + zoomOffsetRef.current),
@@ -492,6 +501,8 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
         term.loadAddon(searchAddon);
         searchAddonRef.current = searchAddon;
         const searchResultsDisposable = searchAddon.onDidChangeResults(setSearchResults);
+
+        term.loadAddon(new WebLinksAddon(openTerminalLink));
 
         const imageAddon = new ImageAddon();
         term.loadAddon(imageAddon);
