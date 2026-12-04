@@ -111,6 +111,7 @@ static session_type_t map_session_type(const Nexterm_ControlPlane_SessionType_en
         case Nexterm_ControlPlane_SessionType_Demo:   return SESSION_TYPE_DEMO;
         case Nexterm_ControlPlane_SessionType_Web:    return SESSION_TYPE_WEB;
         case Nexterm_ControlPlane_SessionType_Moonlight: return SESSION_TYPE_MOONLIGHT;
+        case Nexterm_ControlPlane_SessionType_RustDesk: return SESSION_TYPE_RUSTDESK;
         default: return SESSION_TYPE_UNKNOWN;
     }
 }
@@ -123,6 +124,7 @@ static int start_session_connection(nexterm_session_t* session,
         case SESSION_TYPE_WEB:
         case SESSION_TYPE_RDP:
         case SESSION_TYPE_MOONLIGHT:
+        case SESSION_TYPE_RUSTDESK:
             return nexterm_stream_session_start(session, cp);
         case SESSION_TYPE_SSH:
             return nexterm_ssh_start(session, cp);
@@ -666,7 +668,7 @@ static bool check_port_open(const char* host, const uint16_t port, const uint32_
         return false;
     }
 
-    nx_sock_set_nonblocking(fd);
+    nx_sock_set_nonblocking(fd, true);
 
     int rc = connect(fd, res->ai_addr, (socklen_t)res->ai_addrlen);
     freeaddrinfo(res);

@@ -137,9 +137,9 @@ int nx_sock_shutdown(const int fd) {
     return shutdown(fd, SHUT_RDWR);
 }
 
-int nx_sock_set_nonblocking(const int fd) {
+int nx_sock_set_nonblocking(const int fd, const bool on) {
     const int flags = fcntl(fd, F_GETFL, 0);
-    return flags < 0 ? -1 : fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+    return flags < 0 ? -1 : fcntl(fd, F_SETFL, on ? flags | O_NONBLOCK : flags & ~O_NONBLOCK);
 }
 
 bool nx_sock_connect_pending(void) {

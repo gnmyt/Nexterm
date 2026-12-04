@@ -9,7 +9,7 @@ const identities = Joi.array().items(
 ).unique((a, b) => identityId(a) !== undefined && identityId(a) === identityId(b)).optional();
 
 const configValidation = Joi.object({
-    protocol: Joi.string().valid("ssh", "telnet", "rdp", "vnc", "sftp", "ftp", "ftps", "demo", "moonlight").optional(),
+    protocol: Joi.string().valid("ssh", "telnet", "rdp", "vnc", "sftp", "ftp", "ftps", "demo", "moonlight", "rustdesk").optional(),
     ip: Joi.string().optional(),
     port: Joi.alternatives().try(Joi.string(), Joi.number()).optional(),
     keyboardLayout: Joi.string().optional(),

@@ -9,7 +9,7 @@ const logger = require("./logger");
 
 const RECORDINGS_DIR = path.join(__dirname, "../../data/recordings");
 const DEFAULT_RETENTION_DAYS = 90;
-const CONNECT_ACTIONS = ["entry.ssh_connect", "entry.rdp_connect", "entry.vnc_connect", "entry.pve_connect"];
+const CONNECT_ACTIONS = ["entry.ssh_connect", "entry.rdp_connect", "entry.vnc_connect", "entry.rustdesk_connect", "entry.pve_connect"];
 
 const ensureRecordingsDir = () => {
     if (!fs.existsSync(RECORDINGS_DIR)) {

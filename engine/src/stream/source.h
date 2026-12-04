@@ -172,5 +172,6 @@ extern const nx_source_ops nx_source_demo;
 extern const nx_source_ops nx_source_vnc;
 extern const nx_source_ops nx_source_rdp;
 extern const nx_source_ops nx_source_moonlight;
+extern const nx_source_ops nx_source_rustdesk;
 
 #endif

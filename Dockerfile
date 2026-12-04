@@ -7,7 +7,7 @@ FROM ${SERVER_IMAGE}
 RUN apk add --no-cache \
     libwebp openssl libssh2 \
     libvncserver freerdp-libs libcurl \
-    libyuv libva opus libxcb libbz2 \
+    libyuv libva opus libvpx libsodium zstd-libs libxcb libbz2 \
     gcompat libstdc++ libgcc \
     util-linux samba-client
 
@@ -26,6 +26,8 @@ COPY --from=engine /usr/local/bin/nexterm-engine /usr/local/bin/nexterm-engine
 COPY --from=engine /usr/local/bin/nexterm-webview /usr/local/bin/nexterm-webview
 COPY --from=engine /usr/local/bin/nexterm-moonlight /usr/local/bin/nexterm-moonlight
 COPY --from=engine /usr/share/licenses/nexterm-moonlight/ /usr/share/licenses/nexterm-moonlight/
+COPY --from=engine /usr/local/bin/nexterm-rustdesk /usr/local/bin/nexterm-rustdesk
+COPY --from=engine /usr/share/licenses/nexterm-rustdesk/ /usr/share/licenses/nexterm-rustdesk/
 
 COPY --from=engine /usr/share/licenses/openh264/ /usr/share/licenses/openh264/
 

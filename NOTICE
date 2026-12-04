@@ -42,8 +42,15 @@ https://github.com/LibVNC/libvncserver
 Built with the patches in engine/third_party/libvncserver/patches.
 
 --------------------------------------------------------------------------------
+RustDesk (GNU Affero General Public License 3.0)
+https://github.com/rustdesk/rustdesk
+
+The RustDesk helper in engine/helpers/rustdesk is a separate program licensed
+under the AGPL 3.0 (engine/helpers/rustdesk/LICENSE).
+
+--------------------------------------------------------------------------------
 FreeRDP (Apache License 2.0), libyuv (BSD 3-Clause), Opus (BSD 3-Clause),
-libva (MIT)
+libvpx (BSD 3-Clause), libva (MIT), libsodium (ISC), Zstandard (BSD 3-Clause)
 
 --------------------------------------------------------------------------------
 DejaVu Sans Mono (Bitstream Vera licence)

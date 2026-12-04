@@ -21,6 +21,7 @@ export const Permission = Object.freeze({
     CONNECT_RDP: "connect.rdp",
     CONNECT_VNC: "connect.vnc",
     CONNECT_MOONLIGHT: "connect.moonlight",
+    CONNECT_RUSTDESK: "connect.rustdesk",
     CONNECT_WEB: "connect.web",
     CONNECT_PROXMOX: "connect.proxmox",
     CONNECT_TUNNEL: "connect.tunnel",

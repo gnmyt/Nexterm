@@ -23,7 +23,7 @@ APK_ENGINE="
     build-base cmake git pkgconf perl
     libssh2-dev openssl-dev curl-dev
     libvncserver-dev libyuv-dev libyuv libva-dev bzip2-dev zlib-dev
-    freerdp-dev opus-dev libwebp-dev libxcb-dev
+    freerdp-dev opus-dev libvpx-dev libsodium-dev zstd-dev libwebp-dev libxcb-dev
 "
 APK_WEBVIEW="
     webkit2gtk-6.0-dev gtk4.0-dev
@@ -37,7 +37,7 @@ APT_ENGINE="
     build-essential cmake git pkg-config ca-certificates perl
     libssh2-1-dev libssl-dev libcurl4-openssl-dev
     libvncserver-dev libyuv-dev libva-dev libbz2-dev zlib1g-dev
-    freerdp3-dev libopus-dev libwebp-dev
+    freerdp3-dev libopus-dev libvpx-dev libsodium-dev libzstd-dev libwebp-dev
     libxcb1-dev libxcb-shm0-dev libxcb-damage0-dev libxcb-xfixes0-dev
     file
 "
@@ -181,9 +181,10 @@ package() {
 
     cp "$ENGINE_SRC/build/nexterm-engine" "$STAGE/nexterm-engine"
     cp "$ENGINE_SRC/build/nexterm-webview" "$STAGE/nexterm-webview" 2>/dev/null || true
-    cp "$ENGINE_SRC/build/nexterm-moonlight" "$STAGE/nexterm-moonlight"
-    mkdir -p "$STAGE/licenses/nexterm-moonlight" "$STAGE/licenses/openh264"
+    cp "$ENGINE_SRC/build/nexterm-moonlight" "$ENGINE_SRC/build/nexterm-rustdesk" "$STAGE/"
+    mkdir -p "$STAGE/licenses/nexterm-moonlight" "$STAGE/licenses/nexterm-rustdesk" "$STAGE/licenses/openh264"
     cp "$ENGINE_SRC/build/_deps/moonlight_common-src/LICENSE.txt" "$STAGE/licenses/nexterm-moonlight/"
+    cp "$ENGINE_SRC/helpers/rustdesk/LICENSE" "$STAGE/licenses/nexterm-rustdesk/"
     cp "$ENGINE_SRC/third_party/openh264/BINARY_LICENSE.txt" "$STAGE/licenses/openh264/"
 
     pass=0
@@ -191,6 +192,7 @@ package() {
         before=$(find "$STAGE/lib" -name '*.so*' | wc -l)
         collect_deps_into "$STAGE/nexterm-engine" "$STAGE/lib"
         collect_deps_into "$STAGE/nexterm-moonlight" "$STAGE/lib"
+        collect_deps_into "$STAGE/nexterm-rustdesk" "$STAGE/lib"
         find "$STAGE/lib" -name '*.so*' -type f | while read -r so; do
             collect_deps_into "$so" "$STAGE/lib"
         done
@@ -206,7 +208,7 @@ package() {
         exit 1
     fi
 
-    patchelf --set-rpath '$ORIGIN/lib' "$STAGE/nexterm-engine" "$STAGE/nexterm-moonlight"
+    patchelf --set-rpath '$ORIGIN/lib' "$STAGE/nexterm-engine" "$STAGE/nexterm-moonlight" "$STAGE/nexterm-rustdesk"
     find "$STAGE/lib" -maxdepth 1 -name '*.so*' -type f | while read -r so; do
         patchelf --set-rpath '$ORIGIN' "$so" || true
     done
@@ -234,8 +236,8 @@ pkg() {
     rm -rf "$REPO_ROOT/stage"
     mkdir -p "$PKG_STAGE/lib"
 
-    cp "$ENGINE_SRC/build/nexterm-engine" "$ENGINE_SRC/build/nexterm-moonlight" "$PKG_STAGE/"
-    patchelf --set-rpath '/usr/lib/nexterm-engine' "$PKG_STAGE/nexterm-engine" "$PKG_STAGE/nexterm-moonlight"
+    cp "$ENGINE_SRC/build/nexterm-engine" "$ENGINE_SRC/build/nexterm-moonlight" "$ENGINE_SRC/build/nexterm-rustdesk" "$PKG_STAGE/"
+    patchelf --set-rpath '/usr/lib/nexterm-engine' "$PKG_STAGE/nexterm-engine" "$PKG_STAGE/nexterm-moonlight" "$PKG_STAGE/nexterm-rustdesk"
 
     cp "$ENGINE_SRC/build/nexterm-webview" "$PKG_STAGE/nexterm-webview" 2>/dev/null || true
     cp "$ENGINE_SRC/build/_deps/moonlight_common-src/LICENSE.txt" "$PKG_STAGE/nexterm-moonlight-LICENSE.txt"

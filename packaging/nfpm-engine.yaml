@@ -24,6 +24,9 @@ overrides:
       - libfreerdp-client3-3
       - libwinpr3-3
       - libopus0
+      - libvpx7
+      - libsodium23
+      - libzstd1
       - libyuv0
       - libva2
       - libva-drm2
@@ -46,6 +49,9 @@ overrides:
       - libvncserver
       - freerdp-libs
       - opus
+      - libvpx
+      - libsodium
+      - libzstd
       - libyuv
       - libva
       - libxcb
@@ -79,8 +85,18 @@ contents:
     file_info:
       mode: 0644
 
+  - src: stage/engine/nexterm-rustdesk
+    dst: /usr/lib/nexterm-engine/nexterm-rustdesk
+    file_info:
+      mode: 0755
+
   - src: engine/third_party/openh264/BINARY_LICENSE.txt
     dst: /usr/share/doc/nexterm-engine/openh264/BINARY_LICENSE.txt
+    file_info:
+      mode: 0644
+
+  - src: engine/helpers/rustdesk/LICENSE
+    dst: /usr/share/doc/nexterm-engine/nexterm-rustdesk/LICENSE
     file_info:
       mode: 0644
 

@@ -585,8 +585,10 @@ const StreamRenderer = ({
             client.sendPointer(x, y);
         };
 
+        const heldButtons = new Set();
         const onMouseButton = (pressed) => (event) => {
             if (!BUTTONS.includes(event.button)) return;
+            if (!pressed && !heldButtons.delete(event.button)) return;
             if (pressed) {
                 container.focus();
                 client.resumeAudio();
@@ -601,6 +603,7 @@ const StreamRenderer = ({
             }
             if (!canWriteRef.current) return;
             event.preventDefault();
+            if (pressed) heldButtons.add(event.button);
             const { x, y } = toDisplay(event);
             client.sendButton(event.button, pressed, x, y);
         };

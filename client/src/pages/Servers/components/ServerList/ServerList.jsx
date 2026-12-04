@@ -651,6 +651,7 @@ export const ServerList = ({
                                         </ContextMenuItem>
                                         <ContextMenuItem icon={mdiDesktopTowerMonitor} label={t("servers.contextMenu.newPc")}>
                                             <ContextMenuItem icon={mdiMonitor} label={t("servers.contextMenu.moonlight")} onClick={() => createServer("moonlight")} />
+                                            <ContextMenuItem icon={mdiMonitor} label={t("servers.contextMenu.rustdesk")} onClick={() => createServer("rustdesk")} />
                                         </ContextMenuItem>
                                     </>
                                 )}

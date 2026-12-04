@@ -3,6 +3,9 @@ const { getIdentityCredentials } = require("../controllers/identity");
 const { getIntegrationCredentials } = require("../controllers/integration");
 const { createTicket, getNodeForServer, openVNCConsole } = require("../controllers/pve");
 
+const RUSTDESK_SERVER = "rs-ny.rustdesk.com";
+const RUSTDESK_KEY = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";
+
 const resolveCredentials = (identity) => {
     return identity.isDirect && identity.directCredentials
         ? identity.directCredentials
@@ -79,4 +82,12 @@ const buildVncParams = async (cfg, identity) => {
     return params;
 };
 
-module.exports = { resolveCredentials, buildPveQemuParams, buildRdpParams, buildVncParams };
+const buildRustdeskParams = async (cfg, identity) => {
+    const address = /^(\w+)(?:@([^:?]+)(?::(\d+))?\?key=(.+))?$/.exec(cfg.ip.replace(/\s/g, ""));
+    if (!address) throw new Error("Invalid RustDesk ID");
+    const [, id, hostname = RUSTDESK_SERVER, port = "21116", key = RUSTDESK_KEY] = address;
+    const credentials = identity ? await resolveCredentials(identity) : null;
+    return { id, hostname, port, key, password: credentials?.password || "" };
+};
+
+module.exports = { resolveCredentials, buildPveQemuParams, buildRdpParams, buildRustdeskParams, buildVncParams };

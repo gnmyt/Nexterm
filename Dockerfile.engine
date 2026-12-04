@@ -69,7 +69,7 @@ FROM alpine:3.24
 RUN apk add --no-cache \
     libwebp openssl libssh2 \
     libvncserver freerdp-libs libcurl \
-    libyuv libva opus libxcb libbz2 \
+    libyuv libva opus libvpx libsodium zstd-libs libxcb libbz2 \
     gcompat libstdc++ libgcc
 
 COPY scripts/install-browser-runtime.sh /tmp/install-browser-runtime.sh
@@ -83,8 +83,10 @@ COPY --from=engine-builder /src/engine/build/nexterm-engine /usr/local/bin/nexte
 COPY --from=engine-builder /src/engine/build/nexterm-webview /usr/local/bin/nexterm-webview
 COPY --from=engine-builder /src/engine/build/nexterm-moonlight /usr/local/bin/nexterm-moonlight
 COPY --from=engine-builder /src/engine/build/_deps/moonlight_common-src/LICENSE.txt /usr/share/licenses/nexterm-moonlight/
+COPY --from=engine-builder /src/engine/build/nexterm-rustdesk /usr/local/bin/nexterm-rustdesk
 
 COPY engine/third_party/openh264/BINARY_LICENSE.txt /usr/share/licenses/openh264/
+COPY engine/helpers/rustdesk/LICENSE /usr/share/licenses/nexterm-rustdesk/
 
 ENV LOG_LEVEL=info
 ENV NEXTERM_OPENH264_DIR=/var/lib/nexterm/openh264

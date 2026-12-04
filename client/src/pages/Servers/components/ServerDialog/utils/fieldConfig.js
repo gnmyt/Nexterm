@@ -63,6 +63,15 @@ export const getFieldConfig = (type, protocol) => {
                     showRelativeMouse: true,
                     showWakeOnLan: true,
                 };
+            case "rustdesk":
+                return {
+                    showProtocol: false,
+                    showIpPort: true,
+                    showIdentities: true,
+                    showMonitoring: false,
+                    showKeyboardLayout: false,
+                    allowedAuthTypes: ["password-only"],
+                };
             case "demo":
                 return {
                     showProtocol: false,

@@ -19,9 +19,9 @@ import SectionedDialog from "@/common/components/SectionedDialog";
 import { useCertificateReview } from "@/common/components/CertificateReview";
 import "./styles.sass";
 
-const PROTOCOL_DEFAULT_PORTS = { ssh: "22", telnet: "23", rdp: "3389", vnc: "5900", sftp: "22", ftp: "21", ftps: "21", moonlight: "47989" };
-const PROTOCOL_DEFAULT_ICONS = { ssh: "mdiConsole", telnet: "mdiConsole", rdp: "mdiMicrosoftWindows", vnc: "mdiMonitor", sftp: "mdiFolderNetwork", ftp: "mdiFolderNetwork", ftps: "mdiFolderNetwork", demo: "mdiFlaskOutline", moonlight: "mdiMonitor" };
-const PROTOCOL_HEADER_ICONS = { ssh: mdiConsole, telnet: mdiConsole, rdp: mdiMonitor, vnc: mdiDesktopClassic, sftp: mdiFolderNetwork, ftp: mdiFolderNetwork, ftps: mdiFolderNetwork, demo: mdiFlaskOutline, moonlight: mdiMonitor };
+const PROTOCOL_DEFAULT_PORTS = { ssh: "22", telnet: "23", rdp: "3389", vnc: "5900", sftp: "22", ftp: "21", ftps: "21", moonlight: "47989", rustdesk: "21116" };
+const PROTOCOL_DEFAULT_ICONS = { ssh: "mdiConsole", telnet: "mdiConsole", rdp: "mdiMicrosoftWindows", vnc: "mdiMonitor", sftp: "mdiFolderNetwork", ftp: "mdiFolderNetwork", ftps: "mdiFolderNetwork", demo: "mdiFlaskOutline", moonlight: "mdiMonitor", rustdesk: "mdiMonitor" };
+const PROTOCOL_HEADER_ICONS = { ssh: mdiConsole, telnet: mdiConsole, rdp: mdiMonitor, vnc: mdiDesktopClassic, sftp: mdiFolderNetwork, ftp: mdiFolderNetwork, ftps: mdiFolderNetwork, demo: mdiFlaskOutline, moonlight: mdiMonitor, rustdesk: mdiMonitor };
 const INTEGRATION_PROTOCOL = "pve";
 const PASSWORD_MASK = "********";
 
