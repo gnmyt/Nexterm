@@ -49,7 +49,7 @@ export const keyFrame = (keysym, scancode, pressed, time) => {
     return out;
 };
 
-export const pointerFrame = (seq, x, y, wheelX, wheelY, monitor, time, relative = false) => {
+export const pointerFrame = (seq, x, y, wheelX, wheelY, monitor, relative) => {
     const { out, view } = allocate(FRAME.POINTER, 16);
     view.setUint16(5, seq & 0xffff, true);
     view.setUint16(7, x, true);
@@ -58,7 +58,7 @@ export const pointerFrame = (seq, x, y, wheelX, wheelY, monitor, time, relative 
     view.setInt16(13, wheelY, true);
     out[15] = monitor;
     out[16] = relative ? 1 : 0;
-    view.setUint32(17, time >>> 0, true);
+    view.setUint32(17, performance.now() >>> 0, true);
     return out;
 };
 

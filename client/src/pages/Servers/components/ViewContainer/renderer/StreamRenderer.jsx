@@ -433,7 +433,10 @@ const StreamRenderer = ({
     const togglePointerLock = () => {
         const container = ref.current;
         if (!container) return;
-        if (document.pointerLockElement === container) return void document.exitPointerLock();
+        if (document.pointerLockElement === container) {
+            document.exitPointerLock();
+            return;
+        }
         autoLockRef.current = false;
         container.focus();
         lockPointer(container);

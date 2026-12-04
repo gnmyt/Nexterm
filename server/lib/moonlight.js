@@ -15,7 +15,8 @@ const portOf = (cfg) => Number(cfg.port) || 47989;
 const hostOf = (cfg) => net.isIPv6(cfg.ip) ? `[${cfg.ip}]` : cfg.ip;
 
 const webApi = (cfg, login) => {
-    let auth = { Authorization: `Basic ${Buffer.from(`${login.username}:${login.password}`).toString("base64")}` };
+    const credentials = Buffer.from(`${login.username}:${login.password}`).toString("base64");
+    let auth = { Authorization: `Basic ${credentials}` };
     const request = (method, path, body) => engineFetch(`https://${hostOf(cfg)}:${portOf(cfg) + 1}/api/${path}`, {
         method, headers: { "Content-Type": "application/json", ...auth }, body: body && JSON.stringify(body), timeout: 10000, engineId: cfg.engineId,
     });

@@ -420,12 +420,12 @@ export class StreamClient {
 
     sendPointer(x, y, wheelX = 0, wheelY = 0, monitor = 0) {
         this.inputAt = performance.now();
-        this.send(pointerFrame(++this.pointerSeq, clamp16(x), clamp16(y), wheelX, wheelY, monitor, performance.now()));
+        this.send(pointerFrame(++this.pointerSeq, clamp16(x), clamp16(y), wheelX, wheelY, monitor, false));
     }
 
     sendPointerRelative(dx, dy, wheelX = 0, wheelY = 0, monitor = 0) {
         this.inputAt = performance.now();
-        this.send(pointerFrame(++this.pointerSeq, dx, dy, wheelX, wheelY, monitor, performance.now(), true));
+        this.send(pointerFrame(++this.pointerSeq, dx, dy, wheelX, wheelY, monitor, true));
     }
 
     sendButton(button, pressed, x, y, monitor = 0) {
