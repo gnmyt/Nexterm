@@ -1785,18 +1785,20 @@
       "renameFolder": "重命名文件夹",
       "renameOrganization": "重命名组织",
       "folderSettings": "文件夹设置",
-      "new": "新建",
-      "sshServer": "SSH 服务器",
-      "telnetServer": "Telnet 服务器",
-      "rdpServer": "RDP 服务器",
-      "vncServer": "VNC 服务器",
-      "demoServer": "演示连接",
-      "sftpServer": "SFTP 服务器",
-      "ftpServer": "FTP 服务器",
-      "ftpsServer": "FTPS 服务器",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
       "createServer": "创建服务器",
       "import": "导入",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH 配置",
       "syncIntegration": "立即同步",
       "syncSuccess": "集成已同步",
@@ -1851,7 +1853,8 @@
         "zoomReset": "重置缩放",
         "displayScale": "显示比例（{{scale}}%）",
         "displayScaleAuto": "自动（{{scale}}%）",
-        "displayScaleReset": "使用默认设置"
+        "displayScaleReset": "使用默认设置",
+        "quality": "Quality"
       },
       "enableSplitView": "启用分屏视图",
       "disableSplitView": "禁用分屏视图",
@@ -1889,7 +1892,8 @@
         "host": "主机",
         "macAddress": "MAC 地址",
         "wolBroadcastAddress": "广播地址",
-        "engine": "发动机"
+        "engine": "发动机",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "服务器名称",
@@ -1960,6 +1964,10 @@
           "backspace": "退格",
           "delete": "删除",
           "functionKeys": "功能键"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
