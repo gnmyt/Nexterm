@@ -81,6 +81,8 @@ COPY --from=libvnc-builder /src/engine/third_party/libvncserver/build/dist/lib/l
 
 COPY --from=engine-builder /src/engine/build/nexterm-engine /usr/local/bin/nexterm-engine
 COPY --from=engine-builder /src/engine/build/nexterm-webview /usr/local/bin/nexterm-webview
+COPY --from=engine-builder /src/engine/build/nexterm-moonlight /usr/local/bin/nexterm-moonlight
+COPY --from=engine-builder /src/engine/build/_deps/moonlight_common-src/LICENSE.txt /usr/share/licenses/nexterm-moonlight/
 
 COPY engine/third_party/openh264/BINARY_LICENSE.txt /usr/share/licenses/openh264/
 

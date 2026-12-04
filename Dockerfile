@@ -24,6 +24,8 @@ COPY --from=engine /usr/lib/libvncclient.so.1 /usr/lib/
 COPY --from=engine /usr/local/bin/nexterm-engine /usr/local/bin/nexterm-engine
 
 COPY --from=engine /usr/local/bin/nexterm-webview /usr/local/bin/nexterm-webview
+COPY --from=engine /usr/local/bin/nexterm-moonlight /usr/local/bin/nexterm-moonlight
+COPY --from=engine /usr/share/licenses/nexterm-moonlight/ /usr/share/licenses/nexterm-moonlight/
 
 COPY --from=engine /usr/share/licenses/openh264/ /usr/share/licenses/openh264/
 
