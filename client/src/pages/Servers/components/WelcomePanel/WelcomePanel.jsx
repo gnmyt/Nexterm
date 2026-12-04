@@ -56,7 +56,7 @@ const ConnectionItem = ({ icon, name, meta, className = "", ...props }) => (
 const PROTOCOL_LABELS = {
     "entry.ssh_connect": "SSH", "entry.sftp_connect": "SFTP", "entry.rdp_connect": "RDP",
     "entry.vnc_connect": "VNC",
-    "entry.demo_connect": "Demo", "entry.moonlight_connect": "Moonlight", "entry.pve_connect": "PVE",
+    "entry.demo_connect": "Demo", "entry.moonlight_connect": "Moonlight", "entry.rustdesk_connect": "RustDesk", "entry.pve_connect": "PVE",
 };
 
 export const WelcomePanel = ({

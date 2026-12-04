@@ -1,5 +1,5 @@
 import { useContext, useMemo } from "react";
-import { mdiApplicationOutline, mdiIp, mdiEthernet, mdiLanConnect, mdiNumeric, mdiClose, mdiPlus } from "@mdi/js";
+import { mdiApplicationOutline, mdiIp, mdiEthernet, mdiLanConnect, mdiNumeric, mdiClose, mdiMonitor, mdiPlus } from "@mdi/js";
 import { useTranslation } from "react-i18next";
 import Input from "@/common/components/IconInput";
 import SelectBox from "@/common/components/SelectBox";
@@ -125,7 +125,12 @@ const ConnectionSection = ({ config, setConfig, fieldConfig, editServerId }) => 
 
     return (
         <SectionBlock id="connection" icon={mdiLanConnect} title={t("servers.dialog.sections.connection")}>
-            <AddressFields config={config} setConfig={setConfig} />
+            {config.protocol === "rustdesk" ? (
+                <Field label={t("servers.dialog.fields.rustdeskId")} htmlFor="ip" configKey="ip">
+                    <Input icon={mdiMonitor} type="text" placeholder="123 456 789" id="ip" autoComplete="off"
+                           value={config.ip || ""} setValue={(value) => setConfig(prev => ({ ...prev, ip: value }))} />
+                </Field>
+            ) : <AddressFields config={config} setConfig={setConfig} />}
 
             {fieldConfig.showProtocol && (
                 <Field label={t("servers.dialog.fields.protocol")} configKey="protocol">
