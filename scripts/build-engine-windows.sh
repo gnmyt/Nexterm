@@ -187,10 +187,12 @@ copy_dlls() {
 package() {
     local stage="$OUT_DIR/$STAGE_NAME"
     rm -rf "$stage" "$OUT_DIR/$STAGE_NAME.zip"
-    mkdir -p "$stage/licenses/openh264"
+    mkdir -p "$stage/licenses/nexterm-moonlight" "$stage/licenses/openh264"
 
-    cp "$ENGINE_BUILD/nexterm-engine.exe" "$stage/"
+    cp "$ENGINE_BUILD/nexterm-engine.exe" "$ENGINE_BUILD/nexterm-moonlight.exe" "$stage/"
     copy_dlls "$stage/nexterm-engine.exe" "$stage"
+    copy_dlls "$stage/nexterm-moonlight.exe" "$stage"
+    cp "$ENGINE_BUILD/_deps/moonlight_common-src/LICENSE.txt" "$stage/licenses/nexterm-moonlight/"
     mkdir -p "$stage/ossl-modules"
     cp /ucrt64/lib/ossl-modules/legacy.dll "$stage/ossl-modules/"
     copy_dlls "$stage/ossl-modules/legacy.dll" "$stage"
