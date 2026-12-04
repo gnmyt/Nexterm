@@ -29,6 +29,7 @@ const PROTOCOL_RENDERERS = {
     rdp: "display",
     vnc: "display",
     demo: "display",
+    moonlight: "display",
     sftp: "sftp",
     ftp: "sftp",
     ftps: "sftp",
@@ -453,6 +454,7 @@ module.exports.listEntries = async (accountId) => {
                 notes: config?.notes || "",
                 showNoteInList: Boolean(config?.showNoteInList),
                 displayScale: config?.displayScale,
+                relativeMouse: config?.relativeMouse === true,
             };
         }
 
@@ -790,6 +792,7 @@ module.exports.getRecentConnections = async (accountId, limit = 5) => {
             AUDIT_ACTIONS.RDP_CONNECT,
             AUDIT_ACTIONS.VNC_CONNECT,
             AUDIT_ACTIONS.DEMO_CONNECT,
+            AUDIT_ACTIONS.MOONLIGHT_CONNECT,
         ];
 
         const logs = await AuditLog.findAll({

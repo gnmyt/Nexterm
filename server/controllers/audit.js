@@ -31,6 +31,7 @@ const AUDIT_ACTIONS = {
     WEB_CONNECT: "entry.web_connect",
     VNC_CONNECT: "entry.vnc_connect",
     DEMO_CONNECT: "entry.demo_connect",
+    MOONLIGHT_CONNECT: "entry.moonlight_connect",
 
     FILE_CREATE: "file.create",
     FILE_UPLOAD: "file.upload",
@@ -92,6 +93,7 @@ const ACTION_LABELS = {
     "entry.rdp_connect": "RDP connection",
     "entry.vnc_connect": "VNC connection",
     "entry.demo_connect": "Demo connection",
+    "entry.moonlight_connect": "Moonlight connection",
 
     "file.create": "File created",
     "file.upload": "File uploaded",

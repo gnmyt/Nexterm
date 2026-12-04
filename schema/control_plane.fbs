@@ -46,6 +46,7 @@ enum SessionType : byte {
     WebSocket = 6,
     Demo = 7,
     Web = 8,
+    Moonlight = 9,
 }
 
 enum ErrorCode : byte {
