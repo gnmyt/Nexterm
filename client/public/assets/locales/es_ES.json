@@ -1785,18 +1785,20 @@
       "renameFolder": "Cambiar nombre de carpeta",
       "renameOrganization": "Rename Organization",
       "folderSettings": "Configuración de la carpeta",
-      "new": "Nuevo",
-      "sshServer": "Servidor SSH",
-      "telnetServer": "Servidor Telnet",
-      "rdpServer": "Servidor RDP",
-      "vncServer": "Servidor VNC",
-      "demoServer": "Conexión de demostración",
-      "sftpServer": "Servidor SFTP",
-      "ftpServer": "Servidor FTP",
-      "ftpsServer": "Servidor FTPS",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
       "createServer": "Crear servidor",
       "import": "Importa",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH-Config",
       "syncIntegration": "Sincronizar ahora",
       "syncSuccess": "Integración sincronizada",
@@ -1851,7 +1853,8 @@
         "zoomReset": "Restablecer el zoom",
         "displayScale": "Escala de visualización ({{scale}}%)",
         "displayScaleAuto": "Automático ({{scale}}%)",
-        "displayScaleReset": "Usar la configuración predeterminada"
+        "displayScaleReset": "Usar la configuración predeterminada",
+        "quality": "Quality"
       },
       "enableSplitView": "Activar la vista dividida",
       "disableSplitView": "Desactivar la vista dividida",
@@ -1889,7 +1892,8 @@
         "host": "Anfitrión",
         "macAddress": "Dirección MAC",
         "wolBroadcastAddress": "Dirección de difusión",
-        "engine": "Motor"
+        "engine": "Motor",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "Nombre del servidor",
@@ -1960,6 +1964,10 @@
           "backspace": "Retroceso",
           "delete": "Borra",
           "functionKeys": "Teclas de función"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
