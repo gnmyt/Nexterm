@@ -47,6 +47,7 @@ enum SessionType : byte {
     Demo = 7,
     Web = 8,
     Moonlight = 9,
+    RustDesk = 10,
 }
 
 enum ErrorCode : byte {

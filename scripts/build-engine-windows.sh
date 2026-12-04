@@ -32,6 +32,9 @@ PACKAGES="
     mingw-w64-ucrt-x86_64-libvncserver
     mingw-w64-ucrt-x86_64-libyuv
     mingw-w64-ucrt-x86_64-opus
+    mingw-w64-ucrt-x86_64-libvpx
+    mingw-w64-ucrt-x86_64-libsodium
+    mingw-w64-ucrt-x86_64-zstd
     mingw-w64-ucrt-x86_64-libwebp
     mingw-w64-ucrt-x86_64-bzip2
     mingw-w64-ucrt-x86_64-zlib
@@ -187,15 +190,17 @@ copy_dlls() {
 package() {
     local stage="$OUT_DIR/$STAGE_NAME"
     rm -rf "$stage" "$OUT_DIR/$STAGE_NAME.zip"
-    mkdir -p "$stage/licenses/nexterm-moonlight" "$stage/licenses/openh264"
+    mkdir -p "$stage/licenses/nexterm-moonlight" "$stage/licenses/nexterm-rustdesk" "$stage/licenses/openh264"
 
-    cp "$ENGINE_BUILD/nexterm-engine.exe" "$ENGINE_BUILD/nexterm-moonlight.exe" "$stage/"
+    cp "$ENGINE_BUILD/nexterm-engine.exe" "$ENGINE_BUILD/nexterm-moonlight.exe" "$ENGINE_BUILD/nexterm-rustdesk.exe" "$stage/"
     copy_dlls "$stage/nexterm-engine.exe" "$stage"
     copy_dlls "$stage/nexterm-moonlight.exe" "$stage"
+    copy_dlls "$stage/nexterm-rustdesk.exe" "$stage"
     cp "$ENGINE_BUILD/_deps/moonlight_common-src/LICENSE.txt" "$stage/licenses/nexterm-moonlight/"
     mkdir -p "$stage/ossl-modules"
     cp /ucrt64/lib/ossl-modules/legacy.dll "$stage/ossl-modules/"
     copy_dlls "$stage/ossl-modules/legacy.dll" "$stage"
+    cp "$ENGINE_SRC/helpers/rustdesk/LICENSE" "$stage/licenses/nexterm-rustdesk/"
     cp "$ENGINE_SRC/third_party/openh264/BINARY_LICENSE.txt" "$stage/licenses/openh264/"
 
     if ls "$stage" | grep -iE '^(lib)?(avcodec|avutil|avformat|swscale|swresample|x264|x265|openh264)'; then
