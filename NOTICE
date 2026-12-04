@@ -16,6 +16,15 @@ Parts of these files are derived from Apache Guacamole 1.6.0 and modified:
 Licence: http://www.apache.org/licenses/LICENSE-2.0
 
 --------------------------------------------------------------------------------
+moonlight-common-c (GNU General Public License version 3)
+https://github.com/moonlight-stream/moonlight-common-c
+
+Linked only by nexterm-moonlight, a separate program the engine starts, which
+is therefore distributed under the GPLv3. Its source is in
+engine/helpers/moonlight; the library is fetched at the commit pinned in
+engine/CMakeLists.txt.
+
+--------------------------------------------------------------------------------
 OpenH264 (BSD 2-Clause)
 OpenH264 Video Codec provided by Cisco Systems, Inc.
 
