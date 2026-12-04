@@ -22,6 +22,15 @@ module.exports = db.define("credentials", {
         },
         onDelete: "CASCADE",
     },
+    entryId: {
+        type: Sequelize.INTEGER,
+        allowNull: true,
+        references: {
+            model: "entries",
+            key: "id",
+        },
+        onDelete: "CASCADE",
+    },
     type: {
         type: Sequelize.STRING,
         allowNull: false,

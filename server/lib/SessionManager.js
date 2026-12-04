@@ -506,6 +506,8 @@ module.exports.remove = (sessionId, options = {}) => {
 
     const { code = 1000, reason = "Session terminated", broadcast = true } = options;
     session._removePromise = (async () => {
+        for (const settle of session._displayReadyWaiters || []) settle(new Error(reason));
+        delete session._displayReadyWaiters;
         closeAllWebSockets(sessionId, code, reason);
         if (session.recording) await finalizeTerminalRecording(sessionId);
         if (session.masterConnection) {
