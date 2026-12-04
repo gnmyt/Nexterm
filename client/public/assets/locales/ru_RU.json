@@ -1785,18 +1785,20 @@
       "renameFolder": "Переименовать папку",
       "renameOrganization": "Rename Organization",
       "folderSettings": "Настройки папки",
-      "new": "Новый",
-      "sshServer": "SSH-сервер",
-      "telnetServer": "Telnet-сервер",
-      "rdpServer": "RDP-сервер",
-      "vncServer": "VNC-сервер",
-      "demoServer": "Демо-подключение",
-      "sftpServer": "SFTP-сервер",
-      "ftpServer": "FTP-сервер",
-      "ftpsServer": "FTPS-сервер",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
       "createServer": "Создать сервер",
       "import": "Импорт",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH-Config",
       "syncIntegration": "Синхронизировать сейчас",
       "syncSuccess": "Интеграция синхронизирована",
@@ -1851,7 +1853,8 @@
         "zoomReset": "Сбросить масштаб",
         "displayScale": "Масштаб отображения ({{scale}}%)",
         "displayScaleAuto": "Автоматический ({{scale}}%)",
-        "displayScaleReset": "Использовать значения по умолчанию"
+        "displayScaleReset": "Использовать значения по умолчанию",
+        "quality": "Quality"
       },
       "enableSplitView": "Включить режим «Разделенный экран»",
       "disableSplitView": "Отключить режим «Разделенный экран»",
@@ -1889,7 +1892,8 @@
         "host": "Хост",
         "macAddress": "MAC-адрес",
         "wolBroadcastAddress": "Адрес широковещательной рассылки",
-        "engine": "Двигатель"
+        "engine": "Двигатель",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "Название сервера",
@@ -1960,6 +1964,10 @@
           "backspace": "Backspace",
           "delete": "Удалить",
           "functionKeys": "Функциональные клавиши"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
