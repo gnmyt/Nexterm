@@ -1785,18 +1785,20 @@
       "renameFolder": "Přejmenovat složku",
       "renameOrganization": "Rename Organization",
       "folderSettings": "Nastavení složky",
-      "new": "Nový",
-      "sshServer": "SSH server",
-      "telnetServer": "Telnet server",
-      "rdpServer": "RDP server",
-      "vncServer": "VNC server",
-      "demoServer": "Ukážkové připojení",
-      "sftpServer": "SFTP server",
-      "ftpServer": "FTP server",
-      "ftpsServer": "Server FTPS",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
       "createServer": "Vytvořit server",
       "import": "Importovat",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH-Config",
       "syncIntegration": "Synchronizovat nyní",
       "syncSuccess": "Integrace synchronizována",
@@ -1851,7 +1853,8 @@
         "zoomReset": "Obnovit přiblížení",
         "displayScale": "Měřítko zobrazení ({{scale}}%)",
         "displayScaleAuto": "Automatické ({{scale}}%)",
-        "displayScaleReset": "Použít výchozí nastavení"
+        "displayScaleReset": "Použít výchozí nastavení",
+        "quality": "Quality"
       },
       "enableSplitView": "Zapnout rozdělené zobrazení",
       "disableSplitView": "Vypnout rozdělené zobrazení",
@@ -1889,7 +1892,8 @@
         "host": "Hostitel",
         "macAddress": "MAC adresa",
         "wolBroadcastAddress": "Adresa vysílání",
-        "engine": "Motor"
+        "engine": "Motor",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "Název serveru",
@@ -1960,6 +1964,10 @@
           "backspace": "Backspace",
           "delete": "Odstranit",
           "functionKeys": "Funkční klávesy"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
