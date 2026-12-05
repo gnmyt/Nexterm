@@ -205,19 +205,22 @@
       "qrCodeExpired": "Le code QR a expiré. Essaie à nouveau.",
       "connection": {
         "title": "La connexion a échoué",
+        "lostTitle": "Connection lost",
+        "endedTitle": "Session ended",
+        "endedDescription": "The session was ended on the remote host.",
+        "interrupted": "The connection to the server was interrupted.",
         "close": "Fermer l'onglet",
         "reconnect": "Se reconnecter",
-        "reconnectNow": "Se reconnecter",
+        "reconnectNow": "Reconnect now",
         "reconnecting": "Se reconnecter à…",
         "reconnectingIn": "Se reconnecter sur {{seconds}}s",
-        "reconnectAttempt": "tente {{count}} de {{max}}",
+        "reconnectAttempt": "Attempt {{count}} of {{max}}",
         "hostUnreachable": "Hôte distant inaccessible",
         "refused": "Connexion refusée par l'hôte distant",
         "timeout": "La connexion a expiré",
         "authenticationFailed": "L'authentification a échoué",
         "permissionDenied": "Permission refusée",
         "failed": "La connexion a échoué",
-        "closedUnexpectedly": "La connexion est fermée de façon inattendue",
         "error": "Une erreur de connexion s'est produite",
         "scriptClosedUnexpectedly": "La connexion au script s'est fermée de manière inattendue",
         "scriptError": "Une erreur de connexion au script s'est produite",
@@ -669,6 +672,7 @@
       "appearance": "Apparence",
       "terminal": "Terminal",
       "fileManager": "Gestionnaire de fichiers",
+      "connections": "Connections",
       "keymaps": "Raccourcis",
       "identities": "Identités",
       "sessions": "Sessions",
@@ -772,7 +776,6 @@
       "sessionSyncAcrossDevicesDesc": "Les sessions seront disponibles sur tous les appareils et synchronisées.",
       "sessionSyncSameBrowserDesc": "Les sessions se synchroniseront pour la session de l'utilisateur actuel.",
       "sessionSyncSameTabDesc": "Les sessions se synchroniseront dans l'onglet de ton navigateur",
-      "showAgentSessionsDesc": "Afficher les sessions ouvertes par l'assistant IA ou les agents MCP sous forme d'onglets en lecture seule",
       "twoFactorDialog": {
         "title": "Activer 2FA",
         "description": "Scannez le code avec votre application d'authentification ou saisissez <span class=\"totp-code\">{{secret}}</span> manuellement.",
@@ -825,13 +828,7 @@
         "neverUsed": "Jamais utilisé",
         "expires": "Date d'expiration {{date}}",
         "delete": "Supprimer"
-      },
-      "remoteDesktop": "Bureau à distance",
-      "remoteDesktopDescription": "Échelle d'affichage par défaut pour les sessions de bureau à distance. Les connexions peuvent la remplacer, et l'échelle choisie pendant une session est mémorisée sur cet appareil.",
-      "remoteDesktopScale": "Échelle d'affichage",
-      "remoteDesktopScaleAuto": "Automatique (selon l'appareil)",
-      "remoteDesktopSyncEnabled": "Les paramètres du bureau à distance vont désormais se synchroniser sur tous les appareils",
-      "remoteDesktopSyncDisabled": "Les paramètres du bureau à distance sont désormais enregistrés uniquement sur cet appareil"
+      }
     },
     "passwordChange": {
       "title": "Modifier le mot de passe",
@@ -1095,7 +1092,6 @@
         "copyPasteBehaviorMouseKeyboard": "Souris/Clavier",
         "copyPasteBehaviorMouseKeyboardHint": "Active à la fois le mode souris et le mode clavier.",
         "passwordPromptDetection": "Détection de la saisie d'un mot de passe",
-        "autoReconnect": "Reconnexion automatique",
         "enabled": "Activé",
         "disabled": "Désactivé",
         "syncEnabled": "Les paramètres de saisie vont désormais se synchroniser avec ton compte",
@@ -1109,6 +1105,54 @@
       },
       "preview": {
         "text": "$ echo 'Hi, Nexterm!'\nBonjour, Nexterm !\n$ "
+      }
+    },
+    "connections": {
+      "syncLoginRequired": "Please log in to sync connection settings",
+      "connections": {
+        "title": "Session behavior",
+        "syncEnabled": "Connection settings will now sync to your account",
+        "syncDisabled": "Connection settings will no longer sync"
+      },
+      "autoReconnect": {
+        "description": "Reconnect on its own when a connection is lost unexpectedly.",
+        "enabled": "Reconnect automatically",
+        "disabled": "Ask before reconnecting"
+      },
+      "sessionEnd": {
+        "description": "What happens to the tab when a session is ended on the remote host, for example with exit or by signing out.",
+        "close": "Close the tab",
+        "keep": "Keep the tab open"
+      },
+      "agentSessions": {
+        "title": "Agent sessions",
+        "description": "Show sessions opened by the AI assistant or MCP agents as view-only tabs.",
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "remoteDesktop": {
+        "title": "Remote Desktop",
+        "description": "Default display scale for remote desktop sessions. Connections can override it, and a scale picked during a session is remembered on that device.",
+        "scaleAuto": "Automatic (match device)",
+        "syncEnabled": "Remote desktop settings will now sync across devices",
+        "syncDisabled": "Remote desktop settings are now saved on this device only"
+      },
+      "sharedDrive": {
+        "title": "Shared Drive",
+        "description": "What remote desktops can see of this computer through their shared drive. Changes apply to new connections.",
+        "mode": {
+          "folder": "One folder",
+          "disk": "Entire disk",
+          "off": "Nothing",
+          "diskWarning": "Remote desktops can read, change and delete every file on this computer."
+        },
+        "folder": {
+          "title": "Shared folder",
+          "default": "Nexterm Shared in your home folder",
+          "choose": "Choose folder",
+          "reset": "Use default"
+        },
+        "folderError": "The shared folder could not be prepared"
       }
     },
     "fileManager": {
@@ -1183,24 +1227,6 @@
         "single": "Un seul clic",
         "double": "Double-clique",
         "label": "Postes non soldés avec"
-      },
-      "sharedDrive": {
-        "title": "Disque partagé",
-        "description": "Ce que les postes de travail distants peuvent voir de cet ordinateur via leur lecteur partagé. Les modifications s'appliquent aux nouvelles connexions.",
-        "mode": {
-          "title": "Partager",
-          "folder": "Un dossier",
-          "disk": "Disque entier",
-          "off": "Rien",
-          "diskWarning": "Les postes de travail à distance peuvent lire, modifier et supprimer tous les fichiers présents sur cet ordinateur."
-        },
-        "folder": {
-          "title": "Dossier partagé",
-          "default": "Nexterm Partagé dans ton dossier personnel",
-          "choose": "Choisis un dossier",
-          "reset": "Utiliser les paramètres par défaut"
-        },
-        "folderError": "Impossible de préparer le dossier partagé"
       }
     },
     "authentication": {
