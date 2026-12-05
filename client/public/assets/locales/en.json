@@ -205,19 +205,22 @@
       "qrCodeExpired": "QR code expired. Please try again.",
       "connection": {
         "title": "Connection failed",
+        "lostTitle": "Connection lost",
+        "endedTitle": "Session ended",
+        "endedDescription": "The session was ended on the remote host.",
+        "interrupted": "The connection to the server was interrupted.",
         "close": "Close tab",
         "reconnect": "Reconnect",
-        "reconnectNow": "Reconnect",
+        "reconnectNow": "Reconnect now",
         "reconnecting": "Reconnecting…",
         "reconnectingIn": "Reconnecting in {{seconds}}s",
-        "reconnectAttempt": "attempt {{count}} of {{max}}",
+        "reconnectAttempt": "Attempt {{count}} of {{max}}",
         "hostUnreachable": "Remote host unreachable",
         "refused": "Connection refused by remote host",
         "timeout": "Connection timed out",
         "authenticationFailed": "Authentication failed",
         "permissionDenied": "Permission denied",
         "failed": "Connection failed",
-        "closedUnexpectedly": "Connection closed unexpectedly",
         "error": "Connection error occurred",
         "scriptClosedUnexpectedly": "Script connection closed unexpectedly",
         "scriptError": "Script connection error occurred",
@@ -669,6 +672,7 @@
       "appearance": "Appearance",
       "terminal": "Terminal",
       "fileManager": "File Manager",
+      "connections": "Connections",
       "keymaps": "Keymaps",
       "identities": "Identities",
       "sessions": "Sessions",
@@ -772,7 +776,6 @@
       "sessionSyncAcrossDevicesDesc": "Sessions will be available across devices and synced",
       "sessionSyncSameBrowserDesc": "Sessions will synchronize for the current user session",
       "sessionSyncSameTabDesc": "Sessions will synchronize inside your browser tab",
-      "showAgentSessionsDesc": "Show sessions opened by the AI assistant or MCP agents as view-only tabs",
       "twoFactorDialog": {
         "title": "Enable 2FA",
         "description": "Scan the code with your authenticator app or enter <span class=\"totp-code\">{{secret}}</span> manually.",
@@ -825,13 +828,7 @@
         "neverUsed": "Never used",
         "expires": "Expires {{date}}",
         "delete": "Delete"
-      },
-      "remoteDesktop": "Remote Desktop",
-      "remoteDesktopDescription": "Default display scale for remote desktop sessions. Connections can override it, and a scale picked during a session is remembered on that device.",
-      "remoteDesktopScale": "Display Scale",
-      "remoteDesktopScaleAuto": "Automatic (match device)",
-      "remoteDesktopSyncEnabled": "Remote desktop settings will now sync across devices",
-      "remoteDesktopSyncDisabled": "Remote desktop settings are now saved on this device only"
+      }
     },
     "passwordChange": {
       "title": "Change password",
@@ -1095,7 +1092,6 @@
         "copyPasteBehaviorMouseKeyboard": "Mouse/Keyboard",
         "copyPasteBehaviorMouseKeyboardHint": "Enables both Mouse and Keyboard modes.",
         "passwordPromptDetection": "Password input detection",
-        "autoReconnect": "Auto-reconnect",
         "enabled": "Enabled",
         "disabled": "Disabled",
         "syncEnabled": "Input settings will now sync to your account",
@@ -1109,6 +1105,54 @@
       },
       "preview": {
         "text": "$ echo 'Hi, Nexterm!'\nHi, Nexterm!\n$ "
+      }
+    },
+    "connections": {
+      "syncLoginRequired": "Please log in to sync connection settings",
+      "connections": {
+        "title": "Session behavior",
+        "syncEnabled": "Connection settings will now sync to your account",
+        "syncDisabled": "Connection settings will no longer sync"
+      },
+      "autoReconnect": {
+        "description": "Reconnect on its own when a connection is lost unexpectedly.",
+        "enabled": "Reconnect automatically",
+        "disabled": "Ask before reconnecting"
+      },
+      "sessionEnd": {
+        "description": "What happens to the tab when a session is ended on the remote host, for example with exit or by signing out.",
+        "close": "Close the tab",
+        "keep": "Keep the tab open"
+      },
+      "agentSessions": {
+        "title": "Agent sessions",
+        "description": "Show sessions opened by the AI assistant or MCP agents as view-only tabs.",
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "remoteDesktop": {
+        "title": "Remote Desktop",
+        "description": "Default display scale for remote desktop sessions. Connections can override it, and a scale picked during a session is remembered on that device.",
+        "scaleAuto": "Automatic (match device)",
+        "syncEnabled": "Remote desktop settings will now sync across devices",
+        "syncDisabled": "Remote desktop settings are now saved on this device only"
+      },
+      "sharedDrive": {
+        "title": "Shared Drive",
+        "description": "What remote desktops can see of this computer through their shared drive. Changes apply to new connections.",
+        "mode": {
+          "folder": "One folder",
+          "disk": "Entire disk",
+          "off": "Nothing",
+          "diskWarning": "Remote desktops can read, change and delete every file on this computer."
+        },
+        "folder": {
+          "title": "Shared folder",
+          "default": "Nexterm Shared in your home folder",
+          "choose": "Choose folder",
+          "reset": "Use default"
+        },
+        "folderError": "The shared folder could not be prepared"
       }
     },
     "fileManager": {
@@ -1183,24 +1227,6 @@
         "single": "Single click",
         "double": "Double click",
         "label": "Open items with"
-      },
-      "sharedDrive": {
-        "title": "Shared Drive",
-        "description": "What remote desktops can see of this computer through their shared drive. Changes apply to new connections.",
-        "mode": {
-          "title": "Share",
-          "folder": "One folder",
-          "disk": "Entire disk",
-          "off": "Nothing",
-          "diskWarning": "Remote desktops can read, change and delete every file on this computer."
-        },
-        "folder": {
-          "title": "Shared folder",
-          "default": "Nexterm Shared in your home folder",
-          "choose": "Choose folder",
-          "reset": "Use default"
-        },
-        "folderError": "The shared folder could not be prepared"
       }
     },
     "authentication": {
