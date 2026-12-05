@@ -81,7 +81,7 @@ export const ServerObject = ({ id, name, position, folderId, organizationId, nes
         : undefined;
 
     const connect = () => {
-        connectToServer(server.id, server.identities?.[0]);
+        connectToServer(server.id);
     };
 
     const noteLine = server?.showNoteInList

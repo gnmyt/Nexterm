@@ -49,42 +49,7 @@
   @media (max-width: breakpoints.$mobile)
     min-width: 100%
 
-  &--wide
-    flex: 1 1 100%
-
 .file-manager-field__label
   font-weight: 600
   color: colors.$subtext
   font-size: 0.875rem
-
-.file-manager-folder
-  display: flex
-  align-items: center
-  flex-wrap: wrap
-  gap: 0.5rem
-
-.file-manager-folder__path
-  flex: 1 1 16rem
-  min-width: 0
-  padding: 0.75rem 0.875rem
-  background: colors.$lighter-background
-  border: 1px solid colors.$border
-  border-radius: 0.5rem
-  font-family: fonts.$mono
-  font-size: 0.85rem
-  color: colors.$white
-  word-break: break-all
-  user-select: text
-
-  &--placeholder
-    font-family: inherit
-    color: colors.$subtext
-
-.file-manager-warning
-  flex: 1 1 100%
-  display: flex
-  align-items: center
-  gap: 0.5rem
-  color: colors.$warning
-  font-size: 0.85rem
-  font-weight: 500

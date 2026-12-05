@@ -1,19 +1,17 @@
 import "./styles.sass";
 import { usePreferences } from "@/common/contexts/PreferencesContext.jsx";
 import { useTranslation } from "react-i18next";
-import { useContext, useEffect, useState } from "react";
+import { useContext } from "react";
 import Icon from "@mdi/react";
 import {
     mdiViewGrid, mdiViewList, mdiViewSequential, mdiCloudSync, mdiCloudOffOutline,
-    mdiFolderOutline, mdiHarddisk, mdiCancel, mdiEyeOutline, mdiGestureTap, mdiMonitorShare, mdiAlertOutline,
+    mdiEyeOutline, mdiGestureTap,
 } from "@mdi/js";
 import Button from "@/common/components/Button";
 import SelectBox from "@/common/components/SelectBox";
 import { UserContext } from "@/common/contexts/UserContext.jsx";
 import { useToast } from "@/common/contexts/ToastContext.jsx";
 import { SettingsHeading } from "@/common/components/SettingsDialog/SettingsHeading.jsx";
-import { isTauri } from "@/common/utils/TauriUtil.js";
-import { getSharedDrive, saveSharedDrive, describeSharedFolder } from "@/common/utils/HostFsProvider.js";
 
 const Section = ({ icon, title, description, action, children }) => (
     <div className="file-manager-section settings-page-section">
@@ -31,76 +29,12 @@ const Section = ({ icon, title, description, action, children }) => (
     </div>
 );
 
-const Field = ({ label, children, wide = false }) => (
-    <div className={`file-manager-field${wide ? " file-manager-field--wide" : ""}`}>
+const Field = ({ label, children }) => (
+    <div className="file-manager-field">
         <span className="file-manager-field__label">{label}</span>
         {children}
     </div>
 );
-
-const SharedDriveSection = () => {
-    const { t } = useTranslation();
-    const { sendToast } = useToast();
-    const [setting, setSetting] = useState(getSharedDrive);
-    const [resolvedFolder, setResolvedFolder] = useState(null);
-
-    useEffect(() => {
-        if (setting.mode !== "folder") return;
-        setResolvedFolder(null);
-        describeSharedFolder(setting.folder)
-            .then(setResolvedFolder)
-            .catch((error) => sendToast(t("common.error"), error?.message || t("settings.fileManager.sharedDrive.folderError")));
-    }, [setting.mode, setting.folder]);
-
-    const update = (next) => {
-        saveSharedDrive(next);
-        setSetting(next);
-    };
-
-    const chooseFolder = async () => {
-        const { open } = await import("@tauri-apps/plugin-dialog");
-        const folder = await open({ directory: true, multiple: false, defaultPath: resolvedFolder || undefined });
-        if (typeof folder === "string") update({ mode: "folder", folder });
-    };
-
-    const modeOptions = [
-        { value: "folder", label: t("settings.fileManager.sharedDrive.mode.folder"), icon: mdiFolderOutline },
-        { value: "disk", label: t("settings.fileManager.sharedDrive.mode.disk"), icon: mdiHarddisk },
-        { value: "off", label: t("settings.fileManager.sharedDrive.mode.off"), icon: mdiCancel },
-    ];
-
-    return (
-        <Section icon={mdiMonitorShare} title={t("settings.fileManager.sharedDrive.title")}
-                 description={t("settings.fileManager.sharedDrive.description")}>
-            <Field label={t("settings.fileManager.sharedDrive.mode.title")}>
-                <SelectBox options={modeOptions} selected={setting.mode}
-                           setSelected={(mode) => update({ ...setting, mode })} />
-            </Field>
-
-            {setting.mode === "folder" && (
-                <Field label={t("settings.fileManager.sharedDrive.folder.title")} wide>
-                    <div className="file-manager-folder">
-                        <span className={`file-manager-folder__path${resolvedFolder ? "" : " file-manager-folder__path--placeholder"}`}>
-                            {resolvedFolder || t("settings.fileManager.sharedDrive.folder.default")}
-                        </span>
-                        <Button type="secondary" text={t("settings.fileManager.sharedDrive.folder.choose")} onClick={chooseFolder} />
-                        {setting.folder && (
-                            <Button type="secondary" text={t("settings.fileManager.sharedDrive.folder.reset")}
-                                    onClick={() => update({ mode: "folder", folder: null })} />
-                        )}
-                    </div>
-                </Field>
-            )}
-
-            {setting.mode === "disk" && (
-                <div className="file-manager-warning">
-                    <Icon path={mdiAlertOutline} size={0.7} />
-                    {t("settings.fileManager.sharedDrive.mode.diskWarning")}
-                </div>
-            )}
-        </Section>
-    );
-};
 
 export const FileManager = () => {
     const { t } = useTranslation();
@@ -184,7 +118,6 @@ export const FileManager = () => {
                 </Field>
             </Section>
 
-            {isTauri() && <SharedDriveSection />}
         </div>
     );
 };

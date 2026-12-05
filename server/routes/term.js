@@ -40,7 +40,7 @@ module.exports = async (ws, req) => {
     if (ws.readyState !== 1) return;
     if (!conn) {
         if (sessionRemoved) {
-            const failedReason = SessionManager.consumeFailedReason(serverSession.sessionId);
+            const failedReason = SessionManager.getFailedReason(serverSession.sessionId);
             if (failedReason) return ws.close(4017, failedReason);
         } else {
             logger.warn("Connection timeout", { sessionId: serverSession.sessionId });

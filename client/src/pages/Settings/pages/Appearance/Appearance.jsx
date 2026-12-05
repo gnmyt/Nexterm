@@ -13,12 +13,11 @@ import Icon from "@mdi/react";
 import EmptyState from "@/common/components/EmptyState";
 import {
     mdiPalette, mdiWhiteBalanceSunny, mdiWeatherNight, mdiCheck, mdiCloudSync,
-    mdiCloudOffOutline, mdiPlus, mdiBrush, mdiMonitor,
+    mdiCloudOffOutline, mdiPlus, mdiBrush,
 } from "@mdi/js";
 import ThemeCard from "./components/ThemeCard";
 import ThemeEditorDialog from "./components/ThemeEditorDialog";
 import Tooltip from "@/common/components/Tooltip";
-import { AUTO_SCALE, SCALE_STEPS } from "@/common/utils/displayScale.js";
 import { SettingsHeading } from "@/common/components/SettingsDialog/SettingsHeading.jsx";
 
 export const Appearance = () => {
@@ -27,13 +26,7 @@ export const Appearance = () => {
     const {
         themeMode, setTheme, accentColor, setAccentColor, accentColors,
         uiScale, setUiScale, isGroupSynced, toggleGroupSync, theme: actualTheme,
-        defaultDisplayScale, setDefaultDisplayScale,
     } = usePreferences();
-
-    const displayScaleOptions = [
-        { label: t("settings.account.remoteDesktopScaleAuto"), value: AUTO_SCALE },
-        ...SCALE_STEPS.map(scale => ({ label: `${scale}%`, value: scale })),
-    ];
 
     const sizeOptions = [
         { label: t("settings.account.sizeXS"), value: 0.7 },
@@ -238,33 +231,6 @@ export const Appearance = () => {
                         <div className="size-selector">
                             <span className="size-label">{t("settings.account.sizeLabel")}</span>
                             <SelectBox options={sizeOptions} selected={uiScale} setSelected={setUiScale} />
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div className="appearance-section settings-page-section">
-                <div className="section-header">
-                    <SettingsHeading>
-                        <Icon path={mdiMonitor} size={0.8} />
-                        {t("settings.account.remoteDesktop")}
-                    </SettingsHeading>
-                    <Button
-                        icon={isGroupSynced("remoteDesktop") ? mdiCloudSync : mdiCloudOffOutline}
-                        onClick={() => toggleSync("remoteDesktop",
-                            "settings.account.remoteDesktopSyncEnabled", "settings.account.remoteDesktopSyncDisabled")}
-                        type={isGroupSynced("remoteDesktop") ? "primary" : undefined}
-                    />
-                </div>
-                <div className="section-inner appearance-controls">
-                    <p className="appearance-description">{t("settings.account.remoteDesktopDescription")}</p>
-                </div>
-                <div className="section-inner">
-                    <div className="appearance-content">
-                        <div className="size-selector">
-                            <span className="size-label">{t("settings.account.remoteDesktopScale")}</span>
-                            <SelectBox options={displayScaleOptions} selected={defaultDisplayScale}
-                                       setSelected={setDefaultDisplayScale} />
                         </div>
                     </div>
                 </div>

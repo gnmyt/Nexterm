@@ -94,7 +94,7 @@ const authenticateWebSocket = async (ws, query) => {
     if (sessionId) {
         serverSession = SessionManager.get(sessionId);
         if (!serverSession) {
-            const failedReason = SessionManager.consumeFailedReason(sessionId);
+            const failedReason = SessionManager.getFailedReason(sessionId);
             if (failedReason) ws.close(4017, failedReason);
             else ws.close(4007, "Invalid session ID");
             return null;

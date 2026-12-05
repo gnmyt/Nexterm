@@ -268,7 +268,7 @@ class Socket {
         return this.inner instanceof PollSocket ? this.inner.mode : "websocket";
     }
 
-    attach(inner) {
+    attach(inner, fallback = false) {
         this.inner = inner;
         inner.binaryType = this.type;
         const polling = inner instanceof PollSocket;
@@ -276,15 +276,15 @@ class Socket {
         const fallBack = () => {
             if (opened || polling || this.closing || inner !== this.inner) return false;
             clearTimeout(this.openTimer);
-            pollingPreferred = true;
             inner.onopen = inner.onmessage = inner.onclose = inner.onerror = null;
             inner.close();
-            this.attach(new PollSocket(pollUrlFor(this.url)));
+            this.attach(new PollSocket(pollUrlFor(this.url)), true);
             return true;
         };
         this.openTimer = polling ? null : setTimeout(fallBack, WEBSOCKET_OPEN_TIMEOUT);
         inner.onopen = (event) => {
             opened = true;
+            if (fallback) pollingPreferred = true;
             clearTimeout(this.openTimer);
             this.onopen?.(event);
         };

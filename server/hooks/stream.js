@@ -8,6 +8,7 @@ const { relayStream } = require("../utils/streamRelay");
 
 const PERMISSION_CHECK_INTERVAL = 1000;
 const PING_INTERVAL = 15000;
+const SESSION_VERDICT_GRACE = 1000;
 
 const viewers = new Map();
 
@@ -74,13 +75,17 @@ const attachViewer = async (ws, sessionId, ctx, pinnedMonitor = null) => {
             clearInterval(permissionTimer);
             clearInterval(pingTimer);
             viewers.delete(viewer.viewerId);
-            SessionManager.removeWebSocket(sessionId, ws, isShared);
-            try {
-                if (ws.readyState > 1) return;
-                if (SessionManager.isTrustPending(sessionId)) ws.close(TRUST_CLOSE_CODE, TRUST_CLOSE_REASON);
-                else ws.close(4014, reason);
-            } catch {
-            }
+            const release = () => {
+                SessionManager.removeWebSocket(sessionId, ws, isShared);
+                try {
+                    if (ws.readyState > 1) return;
+                    if (SessionManager.isTrustPending(sessionId)) ws.close(TRUST_CLOSE_CODE, TRUST_CLOSE_REASON);
+                    else ws.close(4014, reason);
+                } catch {
+                }
+            };
+            if (ws.readyState > 1) release();
+            else setTimeout(release, SESSION_VERDICT_GRACE);
         },
     });
 };

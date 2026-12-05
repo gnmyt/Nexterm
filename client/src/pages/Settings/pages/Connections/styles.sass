@@ -1,0 +1,76 @@
+@use "@/common/styles/colors"
+@use "@/common/styles/fonts"
+@use "@/common/styles/breakpoints"
+
+.connections-settings
+  display: flex
+  flex-direction: column
+  margin-top: 1rem
+  gap: 2.5rem
+
+  @media (max-width: breakpoints.$mobile)
+    gap: 1.5rem
+
+.connections-section
+  .section-header
+    display: flex
+    justify-content: space-between
+    align-items: center
+
+  h2
+    margin: 0
+
+    svg
+      opacity: 0.7
+
+  .section-inner
+    margin-top: 1rem
+    display: flex
+    justify-content: space-between
+    align-items: center
+    gap: 2rem
+
+    @media (max-width: breakpoints.$mobile)
+      flex-direction: column
+      align-items: stretch
+      gap: 1rem
+
+    p
+      margin: 0
+      max-width: 25rem
+      color: colors.$subtext
+
+    > .select-box
+      flex-shrink: 0
+
+.connections-folder
+  display: flex
+  align-items: center
+  flex-wrap: wrap
+  gap: 0.5rem
+
+.connections-folder__path
+  flex: 1 1 16rem
+  min-width: 0
+  padding: 0.75rem 0.875rem
+  background: colors.$lighter-background
+  border: 1px solid colors.$border
+  border-radius: 0.5rem
+  font-family: fonts.$mono
+  font-size: 0.85rem
+  color: colors.$white
+  word-break: break-all
+  user-select: text
+
+  &--placeholder
+    font-family: inherit
+    color: colors.$subtext
+
+.connections-warning
+  margin-top: 1rem
+  display: flex
+  align-items: center
+  gap: 0.5rem
+  color: colors.$warning
+  font-size: 0.85rem
+  font-weight: 500

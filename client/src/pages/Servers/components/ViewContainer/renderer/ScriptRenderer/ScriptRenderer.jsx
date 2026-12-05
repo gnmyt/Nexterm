@@ -28,7 +28,7 @@ const MSG = {
 
 const DIALOG_TYPES = { input: "input", summary: "summary", table: "table", msgbox: "msgbox" };
 
-export const ScriptRenderer = ({ session, disconnectFromServer, reconnectSession, updateProgress, savedState, saveState, markSessionErrored, getSessionError }) => {
+export const ScriptRenderer = ({ session, disconnectFromServer, closeSession, reconnectSession, updateProgress, savedState, saveState, markSessionErrored, getSessionError }) => {
     const containerRef = useRef(null);
     const termRef = useRef(null);
     const wsRef = useRef(null);
@@ -254,7 +254,7 @@ export const ScriptRenderer = ({ session, disconnectFromServer, reconnectSession
 
         const reportError = (message) => {
             markSessionErrored?.(session.id, message);
-            setConnectionError(message);
+            setConnectionError({ message });
         };
 
         ws.onclose = (event) => {
@@ -350,7 +350,8 @@ export const ScriptRenderer = ({ session, disconnectFromServer, reconnectSession
         <div className="script-renderer">
             <div ref={containerRef} className="script-terminal" />
             {connectionError && (
-                <ConnectionError message={connectionError} onClose={() => disconnectFromServer(session.id)}
+                <ConnectionError message={connectionError.message} established={session.established}
+                                 onClose={() => (closeSession || disconnectFromServer)(session.id)}
                                  onReconnect={() => reconnectSession?.(session.id)} />
             )}
             <ScriptOverlay

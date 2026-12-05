@@ -24,7 +24,7 @@ import { mdiContentCopy, mdiContentPaste, mdiCodeBrackets, mdiSelectAll, mdiDele
 import { useTranslation } from "react-i18next";
 import ConnectionLoader from "./components/ConnectionLoader";
 import ConnectionError from "./components/ConnectionError";
-import { mapConnectionError } from "@/common/utils/ConnectionErrorUtil.js";
+import { classifySessionClose, mapConnectionError } from "@/common/utils/ConnectionErrorUtil.js";
 import { getWebSocketUrl } from "@/common/utils/ConnectionUtil.js";
 import { openSocket } from "@/common/utils/socket.js";
 import { postRequest } from "@/common/utils/RequestUtil.js";
@@ -47,7 +47,8 @@ const openTerminalLink = (event, uri) => {
 };
 
 const enableWebglRenderer = (term) => {
-    const webglAddon = new WebglAddon();
+    const preserveDrawingBuffer = true;
+    const webglAddon = new WebglAddon(preserveDrawingBuffer);
     webglAddon.onContextLoss(() => webglAddon.dispose());
     try {
         term.loadAddon(webglAddon);
@@ -58,7 +59,7 @@ const enableWebglRenderer = (term) => {
 
 const clampFontSize = (size) => Math.min(MAX_ZOOM_FONT_SIZE, Math.max(MIN_ZOOM_FONT_SIZE, size));
 
-const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconnectNow, markSessionConnected, reconnectInfo, markSessionErrored, getSessionError, registerTerminalRef, broadcastMode, terminalRefs, updateProgress, layoutMode, onBroadcastToggle, onFullscreenToggle, isShared = false, onOpenSftp }) => {
+const XtermRenderer = ({ session, disconnectFromServer, closeSession, reconnectSession, reconnectNow, markSessionConnected, reconnectInfo, markSessionErrored, getSessionError, registerTerminalRef, broadcastMode, terminalRefs, updateProgress, layoutMode, onBroadcastToggle, onFullscreenToggle, isShared = false, onOpenSftp }) => {
     const ref = useRef(null);
     const termRef = useRef(null);
     const wsRef = useRef(null);
@@ -75,7 +76,9 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
 
     const userContext = useContext(UserContext);
     const sessionToken = userContext?.sessionToken;
-    const { theme, getCurrentTheme, selectedFont, fontSize, cursorStyle, cursorBlink, selectedTheme, copyPasteBehavior, passwordPromptDetection } = usePreferences();
+    const { theme, getCurrentTheme, selectedFont, fontSize, cursorStyle, cursorBlink, selectedTheme, copyPasteBehavior, passwordPromptDetection, sessionEndAction } = usePreferences();
+    const sessionEndActionRef = useRef(sessionEndAction);
+    sessionEndActionRef.current = sessionEndAction;
 
     copyPasteBehaviorRef.current = copyPasteBehavior;
     const effectiveFont = (isShared && session.fontFamily) ? session.fontFamily : selectedFont;
@@ -124,6 +127,7 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
         searchOpenRef.current = searchOpen;
     }, [searchOpen]);
     const [connectionError, setConnectionError] = useState(() => getSessionError?.(session.id) || null);
+    const canReconnect = !!(reconnectNow || reconnectSession) && !session.isJoined;
     const [passwordPrompt, setPasswordPrompt] = useState(null);
     const [passwordHintIndex, setPasswordHintIndex] = useState(-1);
     const [passwordIdentities, setPasswordIdentities] = useState([]);
@@ -662,8 +666,16 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
         }
 
         const reportError = (message) => {
+            connectionLoaderRef.current?.hide();
             markSessionErrored?.(session.id, message);
-            setConnectionError(message);
+            setConnectionError({ message });
+        };
+
+        const reportEnded = () => {
+            const message = t("common.errors.connection.endedDescription");
+            connectionLoaderRef.current?.hide();
+            markSessionErrored?.(session.id, message, { autoReconnect: false, ended: true });
+            setConnectionError({ message, ended: true });
         };
 
         const cursorSyncDisposable = term.onCursorMove(syncCursorAnchor);
@@ -685,20 +697,10 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
             clearInterval(interval);
             if (isCleaningUp) return;
 
-            if (event.code >= 4000 && event.reason) {
-                reportError(mapConnectionError(event.reason, t));
-            } else if (event.code !== 1000 && event.code !== 1005) {
-                reportError(t("common.errors.connection.closedUnexpectedly"));
-            } else {
-                disconnectFromServer(session.id);
-            }
-        };
-
-        ws.onerror = (error) => {
-            console.error("WebSocket error:", error);
-            if (!isCleaningUp) {
-                reportError(t("common.errors.connection.error"));
-            }
+            const closure = classifySessionClose(event.code, event.reason);
+            if (!closure.ended) reportError(mapConnectionError(closure.reason, t));
+            else if (closure.byRemote && sessionEndActionRef.current === "keep") reportEnded();
+            else disconnectFromServer(session.id);
         };
 
         ws.onmessage = (event) => {
@@ -941,7 +943,6 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
             ref.current?.removeEventListener("wheel", handleWheelZoom, { capture: true });
             if (ws) {
                 ws.onclose = null;
-                ws.onerror = null;
                 ws.close();
             }
             cursorSyncDisposable.dispose();
@@ -961,9 +962,11 @@ const XtermRenderer = ({ session, disconnectFromServer, reconnectSession, reconn
         <div className="xterm-container" onMouseDownCapture={handleMouseDown} onContextMenuCapture={handleContextMenu}>
             <ConnectionLoader sessionId={session.id} onReady={(loader) => { connectionLoaderRef.current = loader; }} />
             {connectionError && (
-                <ConnectionError message={connectionError} onClose={() => disconnectFromServer(session.id)}
-                                 onReconnect={() => (reconnectNow || reconnectSession)?.(session.id)}
-                                 reconnectInfo={reconnectInfo} />
+                <ConnectionError message={connectionError.message} ended={connectionError.ended}
+                                 established={session.established}
+                                 reconnectInfo={reconnectInfo}
+                                 onClose={() => (closeSession || disconnectFromServer)(session.id)}
+                                 onReconnect={canReconnect ? () => (reconnectNow || reconnectSession)(session.id) : undefined} />
             )}
             <div ref={ref} className="xterm-wrapper" />
             {searchOpen && (

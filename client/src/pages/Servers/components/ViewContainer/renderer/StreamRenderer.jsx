@@ -8,7 +8,7 @@ import { useToast } from "@/common/contexts/ToastContext.jsx";
 import { useTranslation } from "react-i18next";
 import ConnectionLoader from "./components/ConnectionLoader";
 import ConnectionError from "./components/ConnectionError";
-import { classifyConnectionError } from "@/common/utils/ConnectionErrorUtil.js";
+import { classifyConnectionError, classifySessionClose } from "@/common/utils/ConnectionErrorUtil.js";
 import { getWebSocketUrl } from "@/common/utils/ConnectionUtil.js";
 import { openPopout, onPopoutClosed } from "@/common/utils/PopoutUtil.js";
 import {
@@ -60,6 +60,7 @@ const lockPointer = (container) =>
 const StreamRenderer = ({
                             session,
                             disconnectFromServer,
+                            closeSession,
                             reconnectSession,
                             reconnectNow,
                             markSessionConnected,
@@ -104,7 +105,9 @@ const StreamRenderer = ({
     const pointerLockedRef = useRef(false);
     const [streamHeight, setStreamHeight] = useState(0);
     const autoLockRef = useRef(isMoonlight && (session.server?.relativeMouse || session.server?.config?.relativeMouse));
-    const { defaultDisplayScale } = usePreferences();
+    const { defaultDisplayScale, sessionEndAction } = usePreferences();
+    const sessionEndActionRef = useRef(sessionEndAction);
+    sessionEndActionRef.current = sessionEndAction;
     const [scaleSetting, setScaleSetting] = useState(() =>
         resolveScaleSetting(entryId, session.server?.displayScale, defaultDisplayScale));
     const scaleSettingRef = useRef(scaleSetting);
@@ -132,15 +135,28 @@ const StreamRenderer = ({
     const streamErrorRef = useRef(null);
     const [connectionError, setConnectionError] = useState(() => getSessionError?.(session.id) || null);
     const errorShownRef = useRef(!!connectionError);
+    const canReconnect = !!(reconnectNow || reconnectSession) && !session.isJoined;
 
     const reportError = (rawMessage, statusCode = null) => {
         if (errorShownRef.current) return;
         errorShownRef.current = true;
         if (pointerLockedRef.current) document.exitPointerLock();
         if (rawMessage === TRUST_REQUIRED_REASON) return;
+        connectionLoaderRef.current?.hide();
         const failure = classifyConnectionError({ rawMessage, statusCode, protocol, t });
+        if (failure.endedByUser) return reportEnded();
         markSessionErrored?.(session.id, failure.message, { autoReconnect: failure.autoReconnect });
-        setConnectionError(failure.message);
+        setConnectionError({ message: failure.message });
+    };
+
+    const reportEnded = () => {
+        errorShownRef.current = true;
+        if (pointerLockedRef.current) document.exitPointerLock();
+        if (sessionEndActionRef.current !== "keep") return (closeSession || disconnectFromServer)(session.id);
+        const message = t("common.errors.connection.endedDescription");
+        connectionLoaderRef.current?.hide();
+        markSessionErrored?.(session.id, message, { autoReconnect: false, ended: true });
+        setConnectionError({ message, ended: true });
     };
 
     useEffect(() => {
@@ -533,9 +549,11 @@ const StreamRenderer = ({
             onClose: (code, reason) => {
                 if (isCleaningUp || errorShownRef.current) return;
                 if (reason === TRUST_REQUIRED_REASON) return void (errorShownRef.current = true);
-                if (code === 4017 && reason) return reportError(reason);
                 if (streamErrorRef.current) return reportError(streamErrorRef.current.message, streamErrorRef.current.code);
-                disconnectFromServer(session.id);
+                const closure = classifySessionClose(code, reason);
+                if (closure.ended && closure.byRemote) return reportEnded();
+                if (closure.ended) return disconnectFromServer(session.id);
+                reportError(closure.reason);
             },
         });
         clientRef.current = client;
@@ -825,9 +843,11 @@ const StreamRenderer = ({
                 connectionLoaderRef.current = loader;
             }} />
             {connectionError && (
-                <ConnectionError message={connectionError} onClose={() => disconnectFromServer(session.id)}
-                                 onReconnect={() => (reconnectNow || reconnectSession)?.(session.id)}
-                                 reconnectInfo={reconnectInfo} />
+                <ConnectionError message={connectionError.message} ended={connectionError.ended}
+                                 established={session.established}
+                                 reconnectInfo={reconnectInfo}
+                                 onClose={() => (closeSession || disconnectFromServer)(session.id)}
+                                 onReconnect={canReconnect ? () => (reconnectNow || reconnectSession)(session.id) : undefined} />
             )}
         </div>
     );

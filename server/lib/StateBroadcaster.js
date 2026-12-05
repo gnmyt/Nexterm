@@ -9,6 +9,7 @@ class StateBroadcaster {
         this.connections = new Map();
         this.sessionIndex = new Map();
         this.pendingBroadcasts = new Map();
+        this.sendQueues = new Map();
         this.debounceDelay = 100;
     }
 
@@ -118,7 +119,12 @@ class StateBroadcaster {
         if (this.pendingBroadcasts.has(key)) clearTimeout(this.pendingBroadcasts.get(key));
         this.pendingBroadcasts.set(key, setTimeout(() => {
             this.pendingBroadcasts.delete(key);
-            this.sendStateToAccount(accountId, stateType);
+            const queued = (this.sendQueues.get(key) || Promise.resolve())
+                .then(() => this.sendStateToAccount(accountId, stateType))
+                .finally(() => {
+                    if (this.sendQueues.get(key) === queued) this.sendQueues.delete(key);
+                });
+            this.sendQueues.set(key, queued);
         }, this.debounceDelay));
     }
 

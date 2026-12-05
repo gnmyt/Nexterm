@@ -9,7 +9,7 @@ export const isAutoReconnectEligible = (session) => {
 export const shouldAttemptAutoReconnect = ({ enabled, session, errorInfo, wasConnected }) => (
     Boolean(enabled)
     && isAutoReconnectEligible(session)
-    && Boolean(wasConnected)
+    && Boolean(wasConnected || session.established)
     && Boolean(errorInfo)
     && errorInfo.autoReconnect !== false
 );

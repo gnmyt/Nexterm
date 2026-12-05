@@ -92,8 +92,10 @@ export const useAutoReconnect = ({ activeSessions, reconnectSession, getSessionE
             return;
         }
         const delay = BACKOFFS[attempts];
-        const nextAttemptAt = Date.now() + delay * 1000;
-        setReconnectStates(prev => ({ ...prev, [key]: { attempt: attempts + 1, maxAttempts: MAX_ATTEMPTS, nextAttemptAt } }));
+        setReconnectStates(prev => ({
+            ...prev,
+            [key]: { attempt: attempts + 1, maxAttempts: MAX_ATTEMPTS, nextAttemptAt: Date.now() + delay * 1000 },
+        }));
         timersByKey.current.set(key, setTimeout(async () => {
             timersByKey.current.delete(key);
             attemptsByKey.current.set(key, (attemptsByKey.current.get(key) || 0) + 1);
