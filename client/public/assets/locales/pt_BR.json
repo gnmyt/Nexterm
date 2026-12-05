@@ -205,19 +205,22 @@
       "qrCodeExpired": "O código QR expirou. Por favor, tente novamente.",
       "connection": {
         "title": "Falha na conexão",
+        "lostTitle": "Connection lost",
+        "endedTitle": "Session ended",
+        "endedDescription": "The session was ended on the remote host.",
+        "interrupted": "The connection to the server was interrupted.",
         "close": "Fechar a guia",
         "reconnect": "Reconectar",
-        "reconnectNow": "Reconectar",
+        "reconnectNow": "Reconnect now",
         "reconnecting": "Reconectando…",
         "reconnectingIn": "Reconectando em {{seconds}}s",
-        "reconnectAttempt": "tente {{count}} de {{max}}",
+        "reconnectAttempt": "Attempt {{count}} of {{max}}",
         "hostUnreachable": "O host remoto não pode ser acessado",
         "refused": "Conexão recusada pelo host remoto",
         "timeout": "O tempo de conexão expirou",
         "authenticationFailed": "Falha na autenticação",
         "permissionDenied": "Permissão negada",
         "failed": "Falha na conexão",
-        "closedUnexpectedly": "Conexão fechada inesperadamente",
         "error": "Ocorreu um erro de conexão",
         "scriptClosedUnexpectedly": "Conexão de script fechada inesperadamente",
         "scriptError": "Ocorreu um erro de conexão de script",
@@ -669,6 +672,7 @@
       "appearance": "Aparência",
       "terminal": "Terminal",
       "fileManager": "Gerenciador de Arquivos",
+      "connections": "Connections",
       "keymaps": "Mapa de Teclas",
       "identities": "Identidades",
       "sessions": "Sessões",
@@ -772,7 +776,6 @@
       "sessionSyncAcrossDevicesDesc": "As sessões estarão disponíveis em todos os dispositivos e serão sincronizadas.",
       "sessionSyncSameBrowserDesc": "As sessões serão sincronizadas para a sessão do usuário atual.",
       "sessionSyncSameTabDesc": "As sessões serão sincronizadas dentro da aba do seu navegador.",
-      "showAgentSessionsDesc": "Mostrar as sessões abertas pelo assistente de IA ou pelos agentes do MCP como abas somente para visualização",
       "twoFactorDialog": {
         "title": "Habilitar 2FA",
         "description": "Escaneie o código com seu aplicativo autenticador ou insira <span class=\"totp-code\">{{secret}}</span> manualmente.",
@@ -825,13 +828,7 @@
         "neverUsed": "Nunca usei",
         "expires": "Vence em {{date}}",
         "delete": "Excluir"
-      },
-      "remoteDesktop": "Área de Trabalho Remota",
-      "remoteDesktopDescription": "Escala de exibição padrão para sessões de área de trabalho remota. As conexões podem substituir essa configuração, e a escala escolhida durante uma sessão fica salva nesse dispositivo.",
-      "remoteDesktopScale": "Escala de exibição",
-      "remoteDesktopScaleAuto": "Automático (adaptar ao dispositivo)",
-      "remoteDesktopSyncEnabled": "As configurações da área de trabalho remota agora vão ser sincronizadas entre os dispositivos",
-      "remoteDesktopSyncDisabled": "As configurações da área de trabalho remota agora são salvas apenas neste dispositivo"
+      }
     },
     "passwordChange": {
       "title": "Alterar a senha",
@@ -1095,7 +1092,6 @@
         "copyPasteBehaviorMouseKeyboard": "Mouse/Teclado",
         "copyPasteBehaviorMouseKeyboardHint": "Ativa os modos de mouse e teclado.",
         "passwordPromptDetection": "Detecção de digitação de senha",
-        "autoReconnect": "Reconexão automática",
         "enabled": "Ativado",
         "disabled": "Desativado",
         "syncEnabled": "As configurações de entrada agora vão ser sincronizadas com a sua conta",
@@ -1109,6 +1105,54 @@
       },
       "preview": {
         "text": "$ echo 'Olá, Nexterm!'\nOlá, Nexterm!\n$ "
+      }
+    },
+    "connections": {
+      "syncLoginRequired": "Please log in to sync connection settings",
+      "connections": {
+        "title": "Session behavior",
+        "syncEnabled": "Connection settings will now sync to your account",
+        "syncDisabled": "Connection settings will no longer sync"
+      },
+      "autoReconnect": {
+        "description": "Reconnect on its own when a connection is lost unexpectedly.",
+        "enabled": "Reconnect automatically",
+        "disabled": "Ask before reconnecting"
+      },
+      "sessionEnd": {
+        "description": "What happens to the tab when a session is ended on the remote host, for example with exit or by signing out.",
+        "close": "Close the tab",
+        "keep": "Keep the tab open"
+      },
+      "agentSessions": {
+        "title": "Agent sessions",
+        "description": "Show sessions opened by the AI assistant or MCP agents as view-only tabs.",
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "remoteDesktop": {
+        "title": "Remote Desktop",
+        "description": "Default display scale for remote desktop sessions. Connections can override it, and a scale picked during a session is remembered on that device.",
+        "scaleAuto": "Automatic (match device)",
+        "syncEnabled": "Remote desktop settings will now sync across devices",
+        "syncDisabled": "Remote desktop settings are now saved on this device only"
+      },
+      "sharedDrive": {
+        "title": "Shared Drive",
+        "description": "What remote desktops can see of this computer through their shared drive. Changes apply to new connections.",
+        "mode": {
+          "folder": "One folder",
+          "disk": "Entire disk",
+          "off": "Nothing",
+          "diskWarning": "Remote desktops can read, change and delete every file on this computer."
+        },
+        "folder": {
+          "title": "Shared folder",
+          "default": "Nexterm Shared in your home folder",
+          "choose": "Choose folder",
+          "reset": "Use default"
+        },
+        "folderError": "The shared folder could not be prepared"
       }
     },
     "fileManager": {
@@ -1183,24 +1227,6 @@
         "single": "Um clique",
         "double": "Clique duas vezes",
         "label": "Itens pendentes com"
-      },
-      "sharedDrive": {
-        "title": "Unidade compartilhada",
-        "description": "O que os desktops remotos podem ver deste computador por meio da unidade compartilhada. As alterações valem para novas conexões.",
-        "mode": {
-          "title": "Compartilhar",
-          "folder": "Uma pasta",
-          "disk": "Disco inteiro",
-          "off": "Nada",
-          "diskWarning": "Os desktops remotos podem ler, alterar e excluir todos os arquivos deste computador."
-        },
-        "folder": {
-          "title": "Pasta compartilhada",
-          "default": "Nexterm compartilhado na sua pasta pessoal",
-          "choose": "Escolha uma pasta",
-          "reset": "Usar o padrão"
-        },
-        "folderError": "Não foi possível preparar a pasta compartilhada"
       }
     },
     "authentication": {
