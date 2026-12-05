@@ -19,6 +19,8 @@ extern nexterm_session_manager_t g_session_manager;
 
 #define SSH_READ_BUF_SIZE  16384
 #define SSH_EXEC_BUF_SIZE  (256 * 1024)
+#define SSH_KEEPALIVE_INTERVAL_SECONDS 10
+#define SSH_SILENCE_LIMIT_SECONDS 30
 
 int nexterm_extract_jump_hosts(const nexterm_session_t* session,
                                jump_host_t* jump_hosts,
@@ -131,8 +133,25 @@ typedef enum {
     SSH_END_DISCONNECTED,
 } ssh_end_reason_t;
 
+typedef struct {
+    LIBSSH2_SESSION* ssh;
+    time_t last_heard;
+} ssh_liveness_t;
+
+static time_t ssh_monotonic_seconds(void) {
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return now.tv_sec;
+}
+
+static bool ssh_peer_silent(ssh_liveness_t* liveness) {
+    int next = 0;
+    libssh2_keepalive_send(liveness->ssh, &next);
+    return ssh_monotonic_seconds() - liveness->last_heard > SSH_SILENCE_LIMIT_SECONDS;
+}
+
 static ssh_end_reason_t ssh_bridge_poll(nexterm_session_t* session, const int data_fd, const int ssh_sock,
-                           LIBSSH2_CHANNEL* channel) {
+                           LIBSSH2_CHANNEL* channel, ssh_liveness_t* liveness) {
     char buf[SSH_READ_BUF_SIZE];
     struct pollfd fds[2] = {
         { .fd = data_fd,  .events = POLLIN },
@@ -144,11 +163,18 @@ static ssh_end_reason_t ssh_bridge_poll(nexterm_session_t* session, const int da
     if (ssh_read_channel_to_fd(channel, data_fd) != 0)
         return SSH_END_DISCONNECTED;
 
+    if (ssh_peer_silent(liveness)) {
+        LOG_WARN("SSH session %s: no reply from the server for %d seconds", session->session_id, SSH_SILENCE_LIMIT_SECONDS);
+        return SSH_END_DISCONNECTED;
+    }
+
     const int ret = nx_poll(fds, 2, 200);
     if (ret < 0)
         return errno == EINTR ? SSH_END_CONTINUE : SSH_END_DISCONNECTED;
     if (ret == 0)
         return SSH_END_CONTINUE;
+
+    if (fds[1].revents & POLLIN) liveness->last_heard = ssh_monotonic_seconds();
 
     if (fds[0].revents & POLLIN) {
         const ssize_t n = nx_sock_read(data_fd, buf, sizeof(buf));
@@ -177,10 +203,12 @@ static ssh_end_reason_t ssh_bridge_poll(nexterm_session_t* session, const int da
 }
 
 static ssh_end_reason_t ssh_bridge_data(nexterm_session_t* session, const int data_fd,
-                            LIBSSH2_CHANNEL* channel, const int ssh_sock) {
+                            LIBSSH2_SESSION* ssh_session, LIBSSH2_CHANNEL* channel, const int ssh_sock) {
     ssh_end_reason_t reason = SSH_END_NORMAL;
+    ssh_liveness_t liveness = { .ssh = ssh_session, .last_heard = ssh_monotonic_seconds() };
+    libssh2_keepalive_config(ssh_session, 1, SSH_KEEPALIVE_INTERVAL_SECONDS);
     while (session->state == SESSION_STATE_ACTIVE) {
-        const ssh_end_reason_t r = ssh_bridge_poll(session, data_fd, ssh_sock, channel);
+        const ssh_end_reason_t r = ssh_bridge_poll(session, data_fd, ssh_sock, channel, &liveness);
         if (r != SSH_END_CONTINUE) { reason = r; break; }
     }
     return reason;
@@ -272,7 +300,7 @@ static void* ssh_session_thread(void* arg) {
     LOG_DEBUG("SSH session %s active (target=%s:%d, user=%s)",
              session->session_id, session->host, session->port, username);
 
-    end_reason = ssh_bridge_data(session, data_fd, channel, ssh_sock);
+    end_reason = ssh_bridge_data(session, data_fd, ssh_session, channel, ssh_sock);
 
     LOG_DEBUG("SSH session %s ending (reason=%s)", session->session_id,
         end_reason == SSH_END_DISCONNECTED ? "disconnected" : "normal");
@@ -416,7 +444,7 @@ static void* tunnel_session_thread(void* arg) {
     LOG_DEBUG("Tunnel session %s active (%s:%u -> %s:%ld)",
              session->session_id, session->host, session->port, remote_host, remote_port);
 
-    ssh_bridge_data(session, data_fd, channel, ssh_sock);
+    ssh_bridge_data(session, data_fd, ssh_session, channel, ssh_sock);
 
     LOG_DEBUG("Tunnel session %s ending", session->session_id);
 

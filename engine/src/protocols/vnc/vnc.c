@@ -22,6 +22,8 @@
 #define READ_TIMEOUT_SECONDS 30
 #define CONNECT_TIMEOUT_SECONDS 15
 #define POLL_INTERVAL_USEC 100000
+#define PROBE_INTERVAL_SECONDS 10
+#define SILENCE_LIMIT_SECONDS 30
 #define X509_SKIP_VERIFY 0x80
 #define UNTRUSTED_MARKER "untrusted-certificate\t"
 #define WHEEL_NOTCH 120
@@ -312,17 +314,47 @@ static void send_desktop_size(vnc_t* v) {
     pthread_mutex_unlock(&v->write_lock);
 }
 
+static time_t monotonic_seconds(void) {
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return now.tv_sec;
+}
+
+static void send_probe(vnc_t* v) {
+    rfbClient* client = v->rfb;
+    rfbFramebufferUpdateRequestMsg probe = {
+        .type = rfbFramebufferUpdateRequest,
+        .incremental = 0,
+        .w = rfbClientSwap16IfLE(1),
+        .h = rfbClientSwap16IfLE(1),
+    };
+    pthread_mutex_lock(&v->write_lock);
+    WriteToRFBServer(client, (char*) &probe, sz_rfbFramebufferUpdateRequestMsg);
+    pthread_mutex_unlock(&v->write_lock);
+}
+
 static void* vnc_thread(void* arg) {
     vnc_t* v = arg;
     rfbClient* rfb = v->rfb;
     const char* reason = NULL;
+    time_t last_heard = monotonic_seconds();
+    time_t last_probe = last_heard;
 
     while (!v->stop && !reason) {
         send_desktop_size(v);
 
         const int ready = rfb->buffered ? 1 : WaitForMessage(rfb, POLL_INTERVAL_USEC);
+        const time_t now = monotonic_seconds();
         if (ready < 0) reason = "The connection to the VNC server was lost";
-        else if (ready > 0 && !HandleRFBServerMessage(rfb)) reason = "The VNC server closed the connection";
+        else if (ready > 0) {
+            last_heard = now;
+            if (!HandleRFBServerMessage(rfb)) reason = "The VNC server closed the connection";
+        } else if (now - last_heard > SILENCE_LIMIT_SECONDS) {
+            reason = "The VNC server stopped responding";
+        } else if (now - last_heard >= PROBE_INTERVAL_SECONDS && now - last_probe >= PROBE_INTERVAL_SECONDS) {
+            last_probe = now;
+            send_probe(v);
+        }
     }
 
     if (reason && !v->stop) nx_emit_event(v->src, &(nx_event) { .type = NX_EVENT_CLOSED, .message = reason });
