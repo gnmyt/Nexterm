@@ -205,19 +205,22 @@
       "qrCodeExpired": "QRコードの有効期限が切れた。もう一度試してほしい。",
       "connection": {
         "title": "接続に失敗した",
+        "lostTitle": "Connection lost",
+        "endedTitle": "Session ended",
+        "endedDescription": "The session was ended on the remote host.",
+        "interrupted": "The connection to the server was interrupted.",
         "close": "タブを閉じる",
         "reconnect": "再接続",
-        "reconnectNow": "再接続",
+        "reconnectNow": "Reconnect now",
         "reconnecting": "… の再接続",
         "reconnectingIn": "{{seconds}}秒後に再接続する",
-        "reconnectAttempt": "試み {{count}} の {{max}}",
+        "reconnectAttempt": "Attempt {{count}} of {{max}}",
         "hostUnreachable": "リモートホストに接続できない",
         "refused": "リモートホストによる接続拒否",
         "timeout": "接続タイムアウト",
         "authenticationFailed": "認証に失敗した",
         "permissionDenied": "アクセスが拒否された",
         "failed": "接続に失敗した",
-        "closedUnexpectedly": "接続が予期せず切断された",
         "error": "接続エラーが発生した",
         "scriptClosedUnexpectedly": "スクリプトの接続が予期せず閉じられた",
         "scriptError": "スクリプトの接続エラーが発生した",
@@ -669,6 +672,7 @@
       "appearance": "外観",
       "terminal": "ターミナル",
       "fileManager": "ファイルマネージャー",
+      "connections": "Connections",
       "keymaps": "キーマップ",
       "identities": "アイデンティティ",
       "sessions": "セッション",
@@ -772,7 +776,6 @@
       "sessionSyncAcrossDevicesDesc": "セッションはあらゆるデバイスで利用可能で、同期される",
       "sessionSyncSameBrowserDesc": "セッションは、現在のユーザーセッションに合わせて同期される",
       "sessionSyncSameTabDesc": "セッションはブラウザのタブ内で同期される",
-      "showAgentSessionsDesc": "AIアシスタントまたはMCPエージェントによって開かれたセッションを、閲覧専用タブとして表示する",
       "twoFactorDialog": {
         "title": "2段階認証を有効にする",
         "description": "認証アプリでコードをスキャンするか、 <span class=\"totp-code\">{{secret}}</span> 手動で入力する。",
@@ -825,13 +828,7 @@
         "neverUsed": "一度も使ったことがない",
         "expires": "有効期限 {{date}}",
         "delete": "削除"
-      },
-      "remoteDesktop": "リモートデスクトップ",
-      "remoteDesktopDescription": "リモートデスクトップセッションのデフォルトの表示スケールだ。接続時にこれを上書きすることができ、セッション中に選択されたスケールはそのデバイスに記憶される。",
-      "remoteDesktopScale": "表示スケール",
-      "remoteDesktopScaleAuto": "自動（デバイスに合わせる）",
-      "remoteDesktopSyncEnabled": "リモートデスクトップの設定が、デバイス間で同期されるようになった",
-      "remoteDesktopSyncDisabled": "リモートデスクトップの設定は、現在このデバイスにのみ保存される"
+      }
     },
     "passwordChange": {
       "title": "パスワードを変更する",
@@ -1095,7 +1092,6 @@
         "copyPasteBehaviorMouseKeyboard": "マウス／キーボード",
         "copyPasteBehaviorMouseKeyboardHint": "マウスモードとキーボードモードの両方を有効にする。",
         "passwordPromptDetection": "パスワード入力の検知",
-        "autoReconnect": "自動再接続",
         "enabled": "有効",
         "disabled": "無効",
         "syncEnabled": "入力設定がアカウントに同期されるようになった",
@@ -1109,6 +1105,54 @@
       },
       "preview": {
         "text": "$ echo 'Hi, Nexterm!'\nHi, Nexterm!\n$ "
+      }
+    },
+    "connections": {
+      "syncLoginRequired": "Please log in to sync connection settings",
+      "connections": {
+        "title": "Session behavior",
+        "syncEnabled": "Connection settings will now sync to your account",
+        "syncDisabled": "Connection settings will no longer sync"
+      },
+      "autoReconnect": {
+        "description": "Reconnect on its own when a connection is lost unexpectedly.",
+        "enabled": "Reconnect automatically",
+        "disabled": "Ask before reconnecting"
+      },
+      "sessionEnd": {
+        "description": "What happens to the tab when a session is ended on the remote host, for example with exit or by signing out.",
+        "close": "Close the tab",
+        "keep": "Keep the tab open"
+      },
+      "agentSessions": {
+        "title": "Agent sessions",
+        "description": "Show sessions opened by the AI assistant or MCP agents as view-only tabs.",
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "remoteDesktop": {
+        "title": "Remote Desktop",
+        "description": "Default display scale for remote desktop sessions. Connections can override it, and a scale picked during a session is remembered on that device.",
+        "scaleAuto": "Automatic (match device)",
+        "syncEnabled": "Remote desktop settings will now sync across devices",
+        "syncDisabled": "Remote desktop settings are now saved on this device only"
+      },
+      "sharedDrive": {
+        "title": "Shared Drive",
+        "description": "What remote desktops can see of this computer through their shared drive. Changes apply to new connections.",
+        "mode": {
+          "folder": "One folder",
+          "disk": "Entire disk",
+          "off": "Nothing",
+          "diskWarning": "Remote desktops can read, change and delete every file on this computer."
+        },
+        "folder": {
+          "title": "Shared folder",
+          "default": "Nexterm Shared in your home folder",
+          "choose": "Choose folder",
+          "reset": "Use default"
+        },
+        "folderError": "The shared folder could not be prepared"
       }
     },
     "fileManager": {
@@ -1183,24 +1227,6 @@
         "single": "ワンクリック",
         "double": "ダブルクリック",
         "label": "未処理の項目（以下を含む）"
-      },
-      "sharedDrive": {
-        "title": "共有ドライブ",
-        "description": "リモートデスクトップから、共有ドライブを通じてこのコンピュータのどの部分が見えるか。変更は新しい接続から適用される。",
-        "mode": {
-          "title": "シェア",
-          "folder": "1つのフォルダ",
-          "disk": "ディスク全体",
-          "off": "何もない",
-          "diskWarning": "リモートデスクトップからは、このコンピュータ上のすべてのファイルを読み取り、変更し、削除することができる。"
-        },
-        "folder": {
-          "title": "共有フォルダ",
-          "default": "Nexterm がホームフォルダに共有された",
-          "choose": "フォルダを選択する",
-          "reset": "デフォルトを使用する"
-        },
-        "folderError": "共有フォルダの準備ができなかった"
       }
     },
     "authentication": {
