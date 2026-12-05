@@ -205,19 +205,22 @@
       "qrCodeExpired": "QR 代碼已過期。請再試一次。",
       "connection": {
         "title": "連線失敗",
+        "lostTitle": "Connection lost",
+        "endedTitle": "Session ended",
+        "endedDescription": "The session was ended on the remote host.",
+        "interrupted": "The connection to the server was interrupted.",
         "close": "關閉標籤",
         "reconnect": "重新連線",
-        "reconnectNow": "重新連線",
+        "reconnectNow": "Reconnect now",
         "reconnecting": "重新連線至…",
         "reconnectingIn": "將於 {{seconds}}秒後重新連線",
-        "reconnectAttempt": "嘗試 {{count}} 的 {{max}}",
+        "reconnectAttempt": "Attempt {{count}} of {{max}}",
         "hostUnreachable": "遠端主機無法連線",
         "refused": "遠端主機拒絕連線",
         "timeout": "連線超時",
         "authenticationFailed": "驗證失敗",
         "permissionDenied": "拒絕許可",
         "failed": "連線失敗",
-        "closedUnexpectedly": "連線意外關閉",
         "error": "發生連線錯誤",
         "scriptClosedUnexpectedly": "腳本連線意外關閉",
         "scriptError": "發生腳本連線錯誤",
@@ -669,6 +672,7 @@
       "appearance": "外觀",
       "terminal": "終端",
       "fileManager": "檔案管理員",
+      "connections": "Connections",
       "keymaps": "關鍵圖",
       "identities": "身份",
       "sessions": "會議",
@@ -772,7 +776,6 @@
       "sessionSyncAcrossDevicesDesc": "會話可跨裝置使用並同步處理",
       "sessionSyncSameBrowserDesc": "會話將同步處理目前使用者的會話",
       "sessionSyncSameTabDesc": "會話會同步顯示在您的瀏覽器標籤中",
-      "showAgentSessionsDesc": "將由 AI 助理或 MCP 代理所開啟的會話以唯讀分頁顯示",
       "twoFactorDialog": {
         "title": "啟用 2FA",
         "description": "使用驗證器應用程式掃描驗證碼或手動輸入 <span class=\"totp-code\">{{secret}}</span>手動輸入。",
@@ -825,13 +828,7 @@
         "neverUsed": "從未使用過",
         "expires": "有效期至 {{date}}",
         "delete": "刪除"
-      },
-      "remoteDesktop": "遠端桌面",
-      "remoteDesktopDescription": "遠端桌面連線的預設顯示比例。連線可覆寫此設定，且在連線期間選用的比例會儲存在該裝置上。",
-      "remoteDesktopScale": "顯示比例",
-      "remoteDesktopScaleAuto": "自動（匹配裝置）",
-      "remoteDesktopSyncEnabled": "遠端桌面設定現在將在各裝置間同步",
-      "remoteDesktopSyncDisabled": "遠端桌面設定現僅儲存於此裝置上"
+      }
     },
     "passwordChange": {
       "title": "變更密碼",
@@ -1095,7 +1092,6 @@
         "copyPasteBehaviorMouseKeyboard": "滑鼠／鍵盤",
         "copyPasteBehaviorMouseKeyboardHint": "同時啟用滑鼠和鍵盤模式。",
         "passwordPromptDetection": "密碼輸入偵測",
-        "autoReconnect": "自動重新連線",
         "enabled": "已啟用",
         "disabled": "已停用",
         "syncEnabled": "輸入設定現在將同步至您的帳戶",
@@ -1109,6 +1105,54 @@
       },
       "preview": {
         "text": "$ echo 'Hi, Nexterm!\n嗨，Nexterm\n$ "
+      }
+    },
+    "connections": {
+      "syncLoginRequired": "Please log in to sync connection settings",
+      "connections": {
+        "title": "Session behavior",
+        "syncEnabled": "Connection settings will now sync to your account",
+        "syncDisabled": "Connection settings will no longer sync"
+      },
+      "autoReconnect": {
+        "description": "Reconnect on its own when a connection is lost unexpectedly.",
+        "enabled": "Reconnect automatically",
+        "disabled": "Ask before reconnecting"
+      },
+      "sessionEnd": {
+        "description": "What happens to the tab when a session is ended on the remote host, for example with exit or by signing out.",
+        "close": "Close the tab",
+        "keep": "Keep the tab open"
+      },
+      "agentSessions": {
+        "title": "Agent sessions",
+        "description": "Show sessions opened by the AI assistant or MCP agents as view-only tabs.",
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "remoteDesktop": {
+        "title": "Remote Desktop",
+        "description": "Default display scale for remote desktop sessions. Connections can override it, and a scale picked during a session is remembered on that device.",
+        "scaleAuto": "Automatic (match device)",
+        "syncEnabled": "Remote desktop settings will now sync across devices",
+        "syncDisabled": "Remote desktop settings are now saved on this device only"
+      },
+      "sharedDrive": {
+        "title": "Shared Drive",
+        "description": "What remote desktops can see of this computer through their shared drive. Changes apply to new connections.",
+        "mode": {
+          "folder": "One folder",
+          "disk": "Entire disk",
+          "off": "Nothing",
+          "diskWarning": "Remote desktops can read, change and delete every file on this computer."
+        },
+        "folder": {
+          "title": "Shared folder",
+          "default": "Nexterm Shared in your home folder",
+          "choose": "Choose folder",
+          "reset": "Use default"
+        },
+        "folderError": "The shared folder could not be prepared"
       }
     },
     "fileManager": {
@@ -1183,24 +1227,6 @@
         "single": "單擊",
         "double": "雙擊",
         "label": "未結項目包含"
-      },
-      "sharedDrive": {
-        "title": "共用磁碟機",
-        "description": "遠端桌面可透過共用磁碟機查看這台電腦的哪些內容。變更將套用至新的連線。",
-        "mode": {
-          "title": "分享",
-          "folder": "一個資料夾",
-          "disk": "整個磁碟",
-          "off": "沒有什麼",
-          "diskWarning": "遠端桌面可以讀取、修改及刪除這台電腦上的所有檔案。"
-        },
-        "folder": {
-          "title": "共用資料夾",
-          "default": "Nexterm 已分享至您的主資料夾",
-          "choose": "選擇資料夾",
-          "reset": "使用預設值"
-        },
-        "folderError": "無法準備共用資料夾"
       }
     },
     "authentication": {
