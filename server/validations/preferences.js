@@ -6,7 +6,6 @@ const terminalSchema = Joi.object({
     cursorStyle: Joi.string().valid('block', 'underline', 'bar'),
     cursorBlink: Joi.boolean(),
     smartCopyPaste: Joi.boolean(),
-    autoReconnect: Joi.boolean(),
     copyPasteBehavior: Joi.string().valid('none', 'smart', 'keyboard', 'mouse', 'mouseKeyboard'),
     passwordPromptDetection: Joi.boolean(),
     theme: Joi.string().max(50),
@@ -33,6 +32,11 @@ const remoteDesktopSchema = Joi.object({
     ),
 }).unknown(false);
 
+const connectionsSchema = Joi.object({
+    autoReconnect: Joi.boolean(),
+    sessionEnd: Joi.string().valid('close', 'keep'),
+}).unknown(false);
+
 const generalSchema = Joi.object({
     language: Joi.string().max(10),
     sidebarCollapsed: Joi.boolean(),
@@ -51,6 +55,7 @@ module.exports.preferencesValidation = Joi.object({
     theme: themeSchema,
     files: filesSchema,
     remoteDesktop: remoteDesktopSchema,
+    connections: connectionsSchema,
     general: generalSchema,
     sessions: sessionsSchema,
     security: securitySchema,

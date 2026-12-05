@@ -6,19 +6,19 @@ const PreferencesContext = createContext({});
 export const usePreferences = () => useContext(PreferencesContext);
 
 const OVERRIDE_KEY_PREFIX = "pref-override-";
-const GROUPS = ["terminal.font", "terminal.cursor", "terminal.input", "terminal.theme", "appearance", "files", "remoteDesktop", "general"];
+const GROUPS = ["terminal.font", "terminal.cursor", "terminal.input", "terminal.theme", "appearance", "files", "remoteDesktop", "connections", "general"];
 
 const PATH_TO_GROUP = {
     "terminal.fontFamily": "terminal.font", "terminal.fontSize": "terminal.font",
     "terminal.cursorStyle": "terminal.cursor", "terminal.cursorBlink": "terminal.cursor",
     "terminal.copyPasteBehavior": "terminal.input",
     "terminal.passwordPromptDetection": "terminal.input",
-    "terminal.autoReconnect": "terminal.input",
     "terminal.theme": "terminal.theme",
     "theme.mode": "appearance", "theme.accentColor": "appearance", "theme.uiScale": "appearance",
     "files.showThumbnails": "files", "files.defaultViewMode": "files", "files.showHiddenFiles": "files",
     "files.confirmBeforeDelete": "files", "files.dragDropAction": "files", "files.openOnSingleClick": "files",
     "remoteDesktop.displayScale": "remoteDesktop",
+    "connections.autoReconnect": "connections", "connections.sessionEnd": "connections",
     "general.language": "general",
 };
 
@@ -468,7 +468,8 @@ export const PreferencesProvider = ({ children, user, refreshUser }) => {
     const storedCopyPasteBehavior = get("terminal.copyPasteBehavior", smartCopyPaste ? "smart" : "none");
     const copyPasteBehavior = storedCopyPasteBehavior === "shift" ? "keyboard" : storedCopyPasteBehavior;
     const passwordPromptDetection = get("terminal.passwordPromptDetection", true);
-    const autoReconnect = get("terminal.autoReconnect", true);
+    const autoReconnect = get("connections.autoReconnect", true);
+    const sessionEndAction = get("connections.sessionEnd", "close");
 
     const getTerminalTheme = useCallback((theme) => {
         const baseTheme = DEFAULT_TERMINAL_THEMES[theme] || DEFAULT_TERMINAL_THEMES.default;
@@ -505,7 +506,8 @@ export const PreferencesProvider = ({ children, user, refreshUser }) => {
     const setCursorBlink = useCallback((blink) => set("terminal.cursorBlink", blink), [set]);
     const setCopyPasteBehavior = useCallback((behavior) => set("terminal.copyPasteBehavior", behavior), [set]);
     const setPasswordPromptDetection = useCallback((enabled) => set("terminal.passwordPromptDetection", enabled), [set]);
-    const setAutoReconnect = useCallback((enabled) => set("terminal.autoReconnect", enabled), [set]);
+    const setAutoReconnect = useCallback((enabled) => set("connections.autoReconnect", enabled), [set]);
+    const setSessionEndAction = useCallback((action) => set("connections.sessionEnd", action), [set]);
 
     const showThumbnails = get("files.showThumbnails", true);
     const defaultViewMode = get("files.defaultViewMode", "list");
@@ -547,6 +549,7 @@ export const PreferencesProvider = ({ children, user, refreshUser }) => {
             copyPasteBehavior, setCopyPasteBehavior,
             passwordPromptDetection, setPasswordPromptDetection,
             autoReconnect, setAutoReconnect,
+            sessionEndAction, setSessionEndAction,
             getCurrentTheme, getTerminalTheme, getAvailableThemes, getAvailableFonts, getCursorStyles,
             isOledMode: themeMode === "oled",
             showThumbnails, setShowThumbnails, toggleThumbnails,

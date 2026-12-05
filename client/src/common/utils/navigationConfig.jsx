@@ -1,4 +1,4 @@
-import { mdiServerOutline, mdiCodeBraces, mdiChartBoxOutline, mdiShieldCheckOutline, mdiAccountCircleOutline, mdiAccountGroup, mdiClockStarFourPointsOutline, mdiShieldAccountOutline, mdiDomain, mdiCreationOutline, mdiKeyVariant, mdiConsole, mdiKeyboardOutline, mdiCloudDownloadOutline, mdiChartLine, mdiHarddisk, mdiFolderOutline, mdiEngine, mdiPalette, mdiShieldKeyOutline, mdiCertificateOutline } from "@mdi/js";
+import { mdiLanConnect, mdiServerOutline, mdiCodeBraces, mdiChartBoxOutline, mdiShieldCheckOutline, mdiAccountCircleOutline, mdiAccountGroup, mdiClockStarFourPointsOutline, mdiShieldAccountOutline, mdiDomain, mdiCreationOutline, mdiKeyVariant, mdiConsole, mdiKeyboardOutline, mdiCloudDownloadOutline, mdiChartLine, mdiHarddisk, mdiFolderOutline, mdiEngine, mdiPalette, mdiShieldKeyOutline, mdiCertificateOutline } from "@mdi/js";
 import { lazy } from "react";
 import { Permission } from "@/common/utils/permissions.js";
 
@@ -6,6 +6,7 @@ const Account = lazy(() => import("@/pages/Settings/pages/Account"));
 const Appearance = lazy(() => import("@/pages/Settings/pages/Appearance"));
 const Terminal = lazy(() => import("@/pages/Settings/pages/Terminal"));
 const FileManager = lazy(() => import("@/pages/Settings/pages/FileManager"));
+const Connections = lazy(() => import("@/pages/Settings/pages/Connections"));
 const Keymaps = lazy(() => import("@/pages/Settings/pages/Keymaps"));
 const Identities = lazy(() => import("@/pages/Settings/pages/Identities"));
 const TrustedCertificates = lazy(() => import("@/pages/Settings/pages/TrustedCertificates"));
@@ -32,6 +33,7 @@ export const getSettingsUserPages = t => [
     { title: t("settings.pages.appearance"), key: "appearance", icon: mdiPalette, content: <Appearance /> },
     { title: t("settings.pages.terminal"), key: "terminal", icon: mdiConsole, content: <Terminal /> },
     { title: t("settings.pages.fileManager"), key: "fileManager", icon: mdiFolderOutline, content: <FileManager /> },
+    { title: t("settings.pages.connections"), key: "connections", icon: mdiLanConnect, content: <Connections /> },
     { title: t("settings.pages.keymaps"), key: "keymaps", icon: mdiKeyboardOutline, content: <Keymaps /> },
     { title: t("settings.pages.identities"), key: "identities", icon: mdiKeyVariant, content: <Identities /> },
     { title: t("settings.pages.trustedCertificates"), key: "trustedCertificates", icon: mdiCertificateOutline, content: <TrustedCertificates /> },
