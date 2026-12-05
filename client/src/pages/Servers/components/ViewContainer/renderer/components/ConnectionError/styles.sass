@@ -2,106 +2,119 @@
 
 .connection-error
   position: absolute
-  top: 0
-  left: 0
-  width: 100%
-  height: 100%
-  background: colors.$background
+  inset: 0
+  z-index: 100
+  display: flex
+  justify-content: center
+  align-items: safe center
+  padding: clamp(0.75rem, 4%, 2rem)
+  box-sizing: border-box
+  overflow-y: auto
+  container-type: inline-size
+  background: colors.$dialog-background
+  -webkit-backdrop-filter: blur(0.3rem)
+  backdrop-filter: blur(0.3rem)
+  cursor: default
+  animation: connectionErrorFade 0.2s ease-out
+
+  @supports not (backdrop-filter: blur(0.3rem))
+    background: colors.$overlay-fallback
+
+.connection-error__card
   display: flex
   flex-direction: column
-  justify-content: center
-  align-items: center
-  gap: 2rem
-  z-index: 100
-  padding: 2rem
-  cursor: default
-
-.connection-error__bar
-  position: absolute
-  top: 0
-  left: 0
+  gap: 1.25rem
   width: 100%
-  height: 2px
-  background: colors.$error
-  box-shadow: 0 0 8px colors.$error, 0 0 4px colors.$error
+  max-width: 26rem
+  padding: 1.25rem
+  box-sizing: border-box
+  background: colors.$lighter-background
+  border: 1px solid colors.$border
+  border-radius: 1rem
+  box-shadow: colors.$shadow-xl
+  animation: connectionErrorRise 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)
 
-.connection-error__visual
+.connection-error__summary
   display: flex
-  justify-content: center
-  align-items: center
-  gap: 1.75rem
+  align-items: flex-start
+  gap: 0.9rem
+  min-width: 0
 
-.connection-error__device
-  display: flex
-  justify-content: center
-  align-items: center
-
-.connection-error__device-icon
-  width: 3.5rem
-  height: 3.5rem
-  color: colors.$subtext
-
-.connection-error__link
-  display: flex
-  align-items: center
-  gap: 0.6rem
-
-.connection-error__link-line
-  width: 2rem
-  height: 2px
-  background: colors.$dark-gray
-  border-radius: 1px
-
-.connection-error__link-badge
+.connection-error__icon
   display: flex
   align-items: center
   justify-content: center
+  flex-shrink: 0
+  width: 2.5rem
+  height: 2.5rem
+  border-radius: 0.75rem
+  background: colors.$error-opacity
+  color: colors.$error
 
   svg
-    width: 2rem
-    height: 2rem
-    color: colors.$error
+    width: 1.35rem
+    height: 1.35rem
+
+  .connection-error--ended &
+    background: colors.$primary-opacity
+    color: colors.$primary
 
 .connection-error__text
   display: flex
   flex-direction: column
-  align-items: center
-  gap: 0.55rem
-  max-width: 34rem
-  text-align: center
-
-.connection-error__title
-  margin: 0
-  font-size: 1.4rem
-  font-weight: 600
-  color: colors.$white
-
-.connection-error__message
-  margin: 0
-  font-size: 1rem
-  color: colors.$subtext
-  line-height: 1.5
-  word-break: break-word
-
-.connection-error__countdown
-  display: flex
-  flex-direction: column
-  align-items: center
   gap: 0.25rem
-  text-align: center
+  min-width: 0
 
-.connection-error__countdown-text
-  font-size: 1rem
-  font-weight: 500
-  color: colors.$white
+  h2
+    margin: 0
+    font-size: 1.05rem
+    font-weight: 600
+    line-height: 1.3
+    color: colors.$white
 
-.connection-error__countdown-attempt
-  font-size: 0.85rem
-  color: colors.$subtext
+  p
+    margin: 0
+    font-size: 0.9rem
+    line-height: 1.5
+    color: colors.$subtext
+    word-break: break-word
+    user-select: text
+
+  .connection-error__status
+    margin-top: 0.35rem
+    font-size: 0.8rem
+    font-variant-numeric: tabular-nums
+    user-select: none
+
+.connection-error__footer
+  display: flex
+  justify-content: flex-end
 
 .connection-error__actions
   display: flex
   align-items: center
-  justify-content: center
-  flex-wrap: wrap
-  gap: 0.75rem
+  gap: 0.5rem
+
+@container (max-width: 22rem)
+  .connection-error__card
+    gap: 1rem
+    padding: 1rem
+
+  .connection-error__actions
+    flex: 1
+
+    .btn
+      flex: 1
+
+@keyframes connectionErrorFade
+  from
+    opacity: 0
+
+@keyframes connectionErrorRise
+  from
+    opacity: 0
+    transform: translateY(0.4rem) scale(0.98)
+
+@media (prefers-reduced-motion: reduce)
+  .connection-error, .connection-error__card
+    animation: none
