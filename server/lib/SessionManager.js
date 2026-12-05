@@ -78,6 +78,7 @@ module.exports.getAll = (accountId, tabId = undefined, browserId = undefined) =>
     const results = [];
     for (const session of sessions.values()) {
         if (session.accountId !== accountId) continue;
+        if (session._removing) continue;
         if (session.isHibernated || session.automated) {
             results.push(session);
             continue;
@@ -182,15 +183,15 @@ module.exports.clearTrustChallenge = (sessionId) => {
     if (!session?.trustChallenge) return null;
     const challenge = session.trustChallenge;
     session.trustChallenge = null;
+    require("./controlPlane/ControlPlaneServer").clearTrustFailure(sessionId);
     return challenge;
 };
 
 module.exports.getConnection = (sessionId) => module.exports.get(sessionId)?.masterConnection || null;
 
-module.exports.hasAttachedClients = (sessionId) => {
+module.exports.isAlive = (sessionId) => {
     const session = module.exports.get(sessionId);
-    if (!session?.masterConnection) return false;
-    return session.connectedWs.size + session.sharedWs.size > 0;
+    return Boolean(session?.masterConnection) && !session._removing && !session.trustChallenge;
 };
 
 module.exports.onMasterConnectionClosed = (sessionId, reason = "closed") => {
@@ -410,7 +411,7 @@ module.exports.removeWebSocket = (sessionId, ws, isShared = false) => {
     if (!session) return;
     if (isShared) session.sharedWs.delete(ws);
     else session.connectedWs.delete(ws);
-    if (session.activeWs === ws) session.activeWs = null;
+    if (session.activeWs === ws) session.activeWs = [...session.connectedWs].at(-1) || null;
     if (session.connectedWs.size + session.sharedWs.size === 0) session.lastActivity = new Date();
 
     const participant = session.participants.get(ws);
@@ -453,13 +454,7 @@ module.exports.clearFailedReason = (sessionId) => {
     failedSessions.delete(sessionId);
 };
 
-module.exports.consumeFailedReason = (sessionId) => {
-    const entry = failedSessions.get(sessionId);
-    if (!entry) return null;
-    clearTimeout(entry.timeout);
-    failedSessions.delete(sessionId);
-    return entry.reason;
-};
+module.exports.getFailedReason = (sessionId) => failedSessions.get(sessionId)?.reason || null;
 
 module.exports.hibernate = (sessionId) => {
     const session = module.exports.get(sessionId);
@@ -571,7 +566,7 @@ module.exports.stopSharing = (sessionId) => {
     if (!session?.shareId) return false;
     shareIndex.delete(session.shareId);
     for (const ws of session.sharedWs) {
-        if (session.activeWs === ws) session.activeWs = null;
+        if (session.activeWs === ws) session.activeWs = [...session.connectedWs].at(-1) || null;
         try { ws.close(4016, "Sharing stopped"); } catch {}
     }
     session.sharedWs.clear();

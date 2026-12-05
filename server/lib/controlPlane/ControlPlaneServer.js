@@ -132,6 +132,7 @@ class ControlPlaneServer extends EventEmitter {
     }
 
     closeSessionAndWait(sessionId, engineId = null, timeoutMs = 5000) {
+        if (!engineId && !this._sessionEngineMap.has(sessionId)) return Promise.resolve(false);
         const engine = this._resolveEngineForSession(sessionId, engineId);
         if (!engine) return Promise.resolve(false);
 
@@ -244,6 +245,11 @@ class ControlPlaneServer extends EventEmitter {
 
     isTrustFailure(sessionId) {
         return this._trustFailures.has(sessionId);
+    }
+
+    clearTrustFailure(sessionId) {
+        clearTimeout(this._trustFailures.get(sessionId));
+        this._trustFailures.delete(sessionId);
     }
 
     hasEngine() {

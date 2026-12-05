@@ -20,12 +20,16 @@ const closedSessions = new Map();
 const CLOSED_SESSION_TTL = 10 * 60 * 1000;
 const SESSION_CLOSED = { code: 410, message: "Session was closed", errorCode: "SESSION_CLOSED" };
 
-const wasClosed = (sessionId) => {
+const closedKey = (accountId, sessionId) => `${accountId}:${sessionId}`;
+
+const markClosed = (accountId, sessionId) => closedSessions.set(closedKey(accountId, sessionId), Date.now());
+
+const wasClosed = (accountId, sessionId) => {
     const now = Date.now();
-    for (const [id, closedAt] of closedSessions) {
-        if (now - closedAt > CLOSED_SESSION_TTL) closedSessions.delete(id);
+    for (const [key, closedAt] of closedSessions) {
+        if (now - closedAt > CLOSED_SESSION_TTL) closedSessions.delete(key);
     }
-    return closedSessions.has(sessionId);
+    return closedSessions.has(closedKey(accountId, sessionId));
 };
 
 const ENTRY_TYPE_TO_AUDIT_ACTION = {
@@ -197,6 +201,7 @@ const startConnection = (sessionId, accountId) => {
     createConnectionForSession(sessionId, accountId)
         .then(() => {
             logger.info("Session connection established", { sessionId });
+            stateBroadcaster.broadcast("CONNECTIONS", { accountId });
         })
         .catch((error) => {
             if (SessionManager.isTrustPending(sessionId)) return;
@@ -234,7 +239,7 @@ const answerTrustChallenge = async (accountId, sessionId, { fingerprint, accept 
     if (!accept) {
         await audit(AUDIT_ACTIONS.TRUST_REJECT, { status: challenge.view.status });
         SessionManager.remove(sessionId);
-        closedSessions.set(sessionId, Date.now());
+        markClosed(accountId, sessionId);
         return { message: "Connection cancelled" };
     }
 
@@ -263,7 +268,7 @@ const reconnectSession = ({ accountId, sessionId, ...options }) => {
     const operation = (async () => {
         const expectedGeneration = options.connectionGeneration ?? 0;
         const existing = SessionManager.get(sessionId);
-        if (!existing && wasClosed(sessionId)) return SESSION_CLOSED;
+        if (wasClosed(accountId, sessionId)) return SESSION_CLOSED;
         if (existing?.accountId !== undefined && existing.accountId !== accountId) {
             return { code: 403, message: "Access denied" };
         }
@@ -276,8 +281,7 @@ const reconnectSession = ({ accountId, sessionId, ...options }) => {
         if (existing && existing.entryId !== options.entryId) {
             return { code: 400, message: "Session entry cannot be changed" };
         }
-        // Other clients are still on this session, so the caller rejoins it instead of tearing it down for everyone
-        if (existing && SessionManager.hasAttachedClients(sessionId)) {
+        if (SessionManager.isAlive(sessionId)) {
             return { sessionId, connectionGeneration: existing.connectionGeneration };
         }
 
@@ -291,6 +295,10 @@ const reconnectSession = ({ accountId, sessionId, ...options }) => {
             broadcast: false,
             connectionGeneration: expectedGeneration + 1,
         });
+        if (wasClosed(accountId, sessionId)) {
+            await SessionManager.remove(sessionId);
+            return SESSION_CLOSED;
+        }
         const current = SessionManager.get(sessionId);
         const organizationId = current?.organizationId || existing?.organizationId;
 
@@ -353,6 +361,7 @@ const getSessions = async (accountId, tabId = null, browserId = null) => {
             automated: session.automated,
             origin: session.origin || null,
             trustChallenge: session.trustChallenge?.view || null,
+            established: Boolean(session.masterConnection),
         };
     });
 };
@@ -378,14 +387,12 @@ const resumeSession = (accountId, sessionId, tabId = null, browserId = null) => 
 };
 
 const deleteSession = (accountId, sessionId) => {
-    const { error } = validateSessionOwnership(accountId, sessionId);
-    if (error) return error;
-    const success = SessionManager.remove(sessionId);
-    if (success) {
-        closedSessions.set(sessionId, Date.now());
-        return { message: "Session deleted" };
-    }
-    return { code: 404, message: "Session not found" };
+    const session = SessionManager.get(sessionId);
+    if (session && session.accountId !== accountId) return { code: 403, message: "Access denied" };
+    markClosed(accountId, sessionId);
+    if (!session) return { code: 404, message: "Session not found" };
+    SessionManager.remove(sessionId);
+    return { message: "Session deleted" };
 };
 
 const getSession = async (accountId, sessionId) => {

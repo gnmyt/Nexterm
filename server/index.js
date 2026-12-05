@@ -139,7 +139,7 @@ db.authenticate()
             if (reason === "connection lost") {
                 SessionManager.remove(sessionId, { code: 4017, reason: "Connection lost" });
             } else {
-                SessionManager.remove(sessionId);
+                SessionManager.remove(sessionId, { reason: "Session ended" });
             }
         });
 

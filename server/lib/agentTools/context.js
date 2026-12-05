@@ -103,7 +103,7 @@ const createToolContext = ({
     ctx.requireSession = (sessionId) => {
         const session = SessionManager.get(sessionId);
         if (!session) {
-            const failedReason = SessionManager.consumeFailedReason(sessionId);
+            const failedReason = SessionManager.getFailedReason(sessionId);
             throw new ToolError(failedReason ? `Session ended: ${failedReason}` : "Session not found", "session_not_found");
         }
         if (session.accountId !== accountId) throw new ToolError("Session belongs to another account", "forbidden");
@@ -131,7 +131,7 @@ const createToolContext = ({
         while (Date.now() - start < timeoutMs) {
             const session = SessionManager.get(sessionId);
             if (!session) {
-                const failedReason = SessionManager.consumeFailedReason(sessionId);
+                const failedReason = SessionManager.getFailedReason(sessionId);
                 throw new ToolError(failedReason ? `Connection failed: ${failedReason}` : "Session was closed before it connected", "connection_failed");
             }
             const conn = SessionManager.getConnection(sessionId);

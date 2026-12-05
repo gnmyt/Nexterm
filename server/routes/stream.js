@@ -16,7 +16,7 @@ module.exports = async (ws, req) => {
     SessionManager.resume(serverSession.sessionId);
     const session = SessionManager.get(serverSession.sessionId);
     if (!session) {
-        const failedReason = SessionManager.consumeFailedReason(serverSession.sessionId);
+        const failedReason = SessionManager.getFailedReason(serverSession.sessionId);
         if (failedReason) return ws.close(4017, failedReason);
         return ws.close(4007, "Session not found");
     }
@@ -27,7 +27,7 @@ module.exports = async (ws, req) => {
         } catch {
             if (SessionManager.get(serverSession.sessionId)?.trustChallenge)
                 return ws.close(TRUST_CLOSE_CODE, TRUST_CLOSE_REASON);
-            const failedReason = SessionManager.consumeFailedReason(serverSession.sessionId);
+            const failedReason = SessionManager.getFailedReason(serverSession.sessionId);
             if (failedReason) return ws.close(4017, failedReason);
             return ws.close(4014, "Display not prepared");
         }
