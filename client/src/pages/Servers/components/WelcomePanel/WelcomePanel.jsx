@@ -88,7 +88,7 @@ export const WelcomePanel = ({
         accept: "server",
         drop: (item) => {
             const droppedServer = getServerById(item.id);
-            if (droppedServer) connectToServer(droppedServer.id, droppedServer.identities?.[0]);
+            if (droppedServer) connectToServer(droppedServer.id);
             return { handled: true };
         },
         collect: (monitor) => ({ isServerOver: monitor.isOver() }),

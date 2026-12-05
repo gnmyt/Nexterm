@@ -33,6 +33,12 @@ const makeReconnectKey = () => {
 
 const getConnectionVersion = (session) => session?.connectionVersion ?? 0;
 
+const MISSING_SESSION_GRACE = 2000;
+
+const defaultIdentity = (server) => server.identities?.length ? { id: server.identities[0] } : null;
+
+const isLocalSession = (session) => session.type === "notes" || session.isJoined;
+
 const upsertSession = (sessions, session) => {
     const index = sessions.findIndex(current => current.id === session.id);
     if (index === -1) return [...sessions, session];
@@ -73,7 +79,12 @@ export const Servers = () => {
     const navigate = useNavigate();
 
     const [hibernatedSessions, setHibernatedSessions] = useState([]);
-    const closingSessionsRef = useRef(new Set());
+    const dismissedSessionsRef = useRef(new Map());
+    const removalRequestsRef = useRef(new Set());
+    const missingSinceRef = useRef(new Map());
+    const missingTimerRef = useRef(null);
+    const latestConnectionsRef = useRef(null);
+    const connectionsHandlerRef = useRef(null);
     const erroredSessionsRef = useRef(new Map());
     const autoReconnectRef = useRef(null);
     const activeSessionsRef = useRef(activeSessions);
@@ -91,6 +102,7 @@ export const Servers = () => {
 
     const markSessionErrored = useCallback((sessionId, message, {
         autoReconnect: shouldAutoReconnect = true,
+        ended = false,
         connectionVersion = null,
     } = {}) => {
         const session = activeSessionsRef.current.find(current => current.id === sessionId);
@@ -104,16 +116,25 @@ export const Servers = () => {
         if (erroredSessionsRef.current.has(sessionId)) return;
         erroredSessionsRef.current.set(sessionId, {
             message,
+            ended,
             autoReconnect: shouldAutoReconnect,
         });
         if (shouldAutoReconnect) autoReconnectRef.current?.handleSessionErrored(sessionId);
     }, []);
 
-    const getSessionError = useCallback((sessionId) => {
-        return erroredSessionsRef.current.get(sessionId)?.message || null;
+    const clearSessionError = useCallback((sessionId) => {
+        erroredSessionsRef.current.delete(sessionId);
     }, []);
 
-    const getSessionErrorInfo = useCallback((sessionId) => {
+    const requestSessionRemoval = useCallback((sessionId) => {
+        if (removalRequestsRef.current.has(sessionId)) return;
+        removalRequestsRef.current.add(sessionId);
+        deleteRequest(`/connections/${sessionId}`)
+            .catch(error => console.debug("Session deletion request failed:", error))
+            .finally(() => removalRequestsRef.current.delete(sessionId));
+    }, []);
+
+    const getSessionError = useCallback((sessionId) => {
         return erroredSessionsRef.current.get(sessionId) || null;
     }, []);
 
@@ -134,7 +155,7 @@ export const Servers = () => {
         const mappedSessions = sessions.map(session => {
             const server = getServerById(session.entryId);
             if (!server) return null;
-            if (session.trustChallenge) erroredSessionsRef.current.delete(session.sessionId);
+            if (session.trustChallenge) clearSessionError(session.sessionId);
             return {
                 id: session.sessionId,
                 connectionGeneration: session.connectionGeneration ?? 0,
@@ -154,47 +175,86 @@ export const Servers = () => {
                 automated: session.automated === true,
                 origin: session.origin || null,
                 trustChallenge: session.trustChallenge || null,
+                established: session.established === true,
             };
         }).filter(Boolean);
 
-        const closingSessions = closingSessionsRef.current;
-        const activeMapped = mappedSessions.filter(s => !s.isHibernated && !closingSessions.has(s.id));
-        const hibernatedMapped = mappedSessions.filter(s => s.isHibernated);
-        
-        const serverSessionIds = new Set(sessions.map(s => s.sessionId));
-        closingSessions.forEach(id => {
-            if (!serverSessionIds.has(id)) {
-                closingSessions.delete(id);
-            }
+        latestConnectionsRef.current = sessions;
+        const dismissedSessions = dismissedSessionsRef.current;
+        const listedIds = new Set(sessions.map(s => s.sessionId));
+        dismissedSessions.forEach((dismissal, id) => {
+            if (!listedIds.has(id)) dismissedSessions.delete(id);
+            else if (dismissal.remove) requestSessionRemoval(id);
         });
-        
-        const newActiveIds = new Set(activeMapped.map(s => s.id));
+
+        const activeMapped = mappedSessions.filter(s => !s.isHibernated && !dismissedSessions.has(s.id));
+        const hibernatedMapped = mappedSessions.filter(s => s.isHibernated);
+        const hibernatedIds = new Set(hibernatedMapped.map(s => s.id));
+        const now = Date.now();
         let mergedSessions = [];
 
+        const reconnectedElsewhere = new Set(activeMapped.filter(update => {
+            const existing = activeSessionsRef.current.find(current => current.id === update.id);
+            return existing
+                && erroredSessionsRef.current.has(update.id)
+                && !reconnectingKeysRef.current.has(existing.reconnectKey)
+                && update.connectionGeneration > (existing.connectionGeneration ?? 0);
+        }).map(update => update.id));
+        reconnectedElsewhere.forEach(clearSessionError);
+
         setActiveSessions(prev => {
-            const prevMap = new Map(prev.map(s => [s.id, s]));
-            const localOnly = prev.filter(s => s.type === "notes" || s.isJoined);
-            const merged = activeMapped.map(newSession => {
-                const existing = prevMap.get(newSession.id);
-                const reconnectKey = existing?.reconnectKey || makeReconnectKey();
-                return existing
-                    ? { ...newSession, reconnectKey, connectionVersion: existing.connectionVersion || 0, scriptId: existing.scriptId || newSession.scriptId, scriptName: existing.scriptName, osName: newSession.osName || existing.osName }
-                    : { ...newSession, reconnectKey };
-            });
-            const mergedIds = new Set(merged.map(s => s.id));
-            const erroredPinned = prev.filter(s =>
-                erroredSessionsRef.current.has(s.id) && !mergedIds.has(s.id) && s.type !== "notes"
-            );
-            mergedSessions = [...merged, ...erroredPinned, ...localOnly];
-            return mergedSessions;
+            const listed = new Map(activeMapped.map(s => [s.id, s]));
+            const merged = [];
+            for (const existing of prev) {
+                const update = listed.get(existing.id);
+                if (update) {
+                    listed.delete(existing.id);
+                    missingSinceRef.current.delete(existing.id);
+                    merged.push({
+                        ...update,
+                        reconnectKey: existing.reconnectKey,
+                        connectionVersion: (existing.connectionVersion || 0) + (reconnectedElsewhere.has(existing.id) ? 1 : 0),
+                        scriptId: existing.scriptId || update.scriptId,
+                        scriptName: existing.scriptName,
+                        osName: update.osName || existing.osName,
+                        established: existing.established || update.established,
+                    });
+                    continue;
+                }
+                if (isLocalSession(existing) || erroredSessionsRef.current.has(existing.id)) {
+                    merged.push(existing);
+                    continue;
+                }
+                if (hibernatedIds.has(existing.id)) continue;
+                const missingSince = missingSinceRef.current.get(existing.id) ?? now;
+                missingSinceRef.current.set(existing.id, missingSince);
+                if (now - missingSince >= MISSING_SESSION_GRACE) {
+                    missingSinceRef.current.delete(existing.id);
+                    continue;
+                }
+                merged.push(existing);
+                missingTimerRef.current ??= setTimeout(() => {
+                    missingTimerRef.current = null;
+                    if (latestConnectionsRef.current) connectionsHandlerRef.current?.(latestConnectionsRef.current);
+                }, MISSING_SESSION_GRACE);
+            }
+            for (const added of listed.values()) merged.push({ ...added, reconnectKey: makeReconnectKey() });
+            mergedSessions = merged;
+            return merged;
         });
         setHibernatedSessions(hibernatedMapped);
 
         setActiveSessionId(prev => {
-            if (prev && (newActiveIds.has(prev) || mergedSessions.some(s => s.id === prev))) return prev;
+            if (prev && mergedSessions.some(s => s.id === prev)) return prev;
             return mergedSessions.at(-1)?.id || null;
         });
-    }, [servers, getServerById, setActiveSessions, setActiveSessionId]);
+    }, [servers, getServerById, setActiveSessions, setActiveSessionId, clearSessionError, requestSessionRemoval]);
+
+    useEffect(() => {
+        connectionsHandlerRef.current = handleConnectionsUpdate;
+    }, [handleConnectionsUpdate]);
+
+    useEffect(() => () => clearTimeout(missingTimerRef.current), []);
 
     useEffect(() => {
         if (servers) return registerHandler(STATE_TYPES.CONNECTIONS, handleConnectionsUpdate);
@@ -224,6 +284,7 @@ export const Servers = () => {
     const connectToServer = async (serverId, identity, overrideRenderer, placement = null) => {
         const server = getServerById(serverId);
         if (!server) return;
+        identity ??= defaultIdentity(server);
 
         const hibernated = hibernatedSessions.find(s => s.server.id === serverId && s.identity === identity?.id);
         if (hibernated) {
@@ -243,7 +304,7 @@ export const Servers = () => {
     const connectFromDrop = (serverId, placement) => {
         const server = getServerById(serverId);
         if (!server) return;
-        connectToServer(server.id, server.identities?.[0], undefined, placement);
+        connectToServer(server.id, null, undefined, placement);
     };
 
     useEffect(() => {
@@ -336,12 +397,17 @@ export const Servers = () => {
             };
 
             if (reconnectSessionId) {
-                erroredSessionsRef.current.delete(reconnectSessionId);
+                if (!activeSessionsRef.current.some(current => current.id === reconnectSessionId)) {
+                    requestSessionRemoval(session.sessionId);
+                    return false;
+                }
+                clearSessionError(reconnectSessionId);
                 setActiveSessions(prevSessions => upsertSession(prevSessions, sessionData));
-            } else {
-                sessionLayout.placeSession(session.sessionId, placement);
-                setActiveSessions(prevSessions => upsertSession(prevSessions, sessionData));
+                return true;
             }
+
+            sessionLayout.placeSession(session.sessionId, placement);
+            setActiveSessions(prevSessions => upsertSession(prevSessions, sessionData));
             setActiveSessionId(session.sessionId);
             return true;
         } catch (error) {
@@ -379,6 +445,7 @@ export const Servers = () => {
     };
 
     const resumeConnection = async (sessionId) => {
+        dismissedSessionsRef.current.delete(sessionId);
         try {
             await postRequest(`/connections/${sessionId}/resume`, {
                 tabId: getTabId(),
@@ -423,7 +490,11 @@ export const Servers = () => {
             if (targetVersion !== undefined) reconnectingKeysRef.current.delete(session.reconnectKey);
         }
 
-        erroredSessionsRef.current.delete(sessionId);
+        if (session && !isLocalSession(session) && !dismissedSessionsRef.current.has(sessionId)) {
+            dismissedSessionsRef.current.set(sessionId, { remove: false });
+        }
+        missingSinceRef.current.delete(sessionId);
+        clearSessionError(sessionId);
         setActiveSessions(prev => {
             const newSessions = prev.filter(session => session.id !== sessionId);
             setActiveSessionId(currentActiveId => {
@@ -433,18 +504,16 @@ export const Servers = () => {
             });
             return newSessions;
         });
-    }, [setActiveSessions, setActiveSessionId]);
+    }, [setActiveSessions, setActiveSessionId, clearSessionError]);
 
-    const closeSession = (sessionId) => {
-        const session = activeSessions.find(s => s.id === sessionId);
-        if (session?.type !== "notes" && !session?.isJoined) {
-            closingSessionsRef.current.add(sessionId);
-            deleteRequest(`/connections/${sessionId}`).catch(error => {
-                console.debug("Session deletion request failed:", error);
-            });
+    const closeSession = useCallback((sessionId) => {
+        const session = activeSessionsRef.current.find(s => s.id === sessionId);
+        if (session && !isLocalSession(session)) {
+            dismissedSessionsRef.current.set(sessionId, { remove: true });
+            requestSessionRemoval(sessionId);
         }
         disconnectFromServer(sessionId, { force: true });
-    };
+    }, [disconnectFromServer, requestSessionRemoval]);
 
     const reconnectSession = async (sessionId) => {
         const session = activeSessionsRef.current.find(s => s.id === sessionId);
@@ -486,7 +555,7 @@ export const Servers = () => {
     const autoReconnectApi = useAutoReconnect({
         activeSessions,
         reconnectSession,
-        getSessionErrorInfo,
+        getSessionErrorInfo: getSessionError,
         enabled: autoReconnect,
         serverConnected: isConnected,
     });
@@ -648,7 +717,7 @@ export const Servers = () => {
                 const server = getServerById(connectId);
 
                 if (server && canConnectWithoutPrompt(server)) {
-                    initiateConnection({ server, identity: server.identities?.[0] ?? null });
+                    initiateConnection({ server, identity: defaultIdentity(server) });
                 }
             };
 

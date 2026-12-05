@@ -7,6 +7,17 @@ export const STREAM_STATUS = Object.freeze({
     SESSION_CLOSED: 0x020B,
 });
 
+const SESSION_ENDED_CODES = new Set([1000, 4016]);
+const SESSION_GONE_CODES = new Set([4007, 4014]);
+const CONNECTION_LOST = "Connection lost";
+const REMOTE_END_REASON = "Session ended";
+
+export const classifySessionClose = (code, reason) => {
+    if (SESSION_ENDED_CODES.has(code)) return { ended: true, byRemote: reason === REMOTE_END_REASON, reason: null };
+    const described = code >= 4000 && !SESSION_GONE_CODES.has(code) && reason;
+    return { ended: false, reason: described ? reason : CONNECTION_LOST };
+};
+
 const RDP_TERMINAL_STATUSES = new Set([
     STREAM_STATUS.SESSION_CONFLICT,
     STREAM_STATUS.SESSION_TIMEOUT,
@@ -30,6 +41,12 @@ const isRdpServerDisconnectMessage = (message) => [
     "manually disconnected",
     "manually logged off",
 ].some(fragment => message.includes(fragment));
+
+const isRdpUserEnd = ({ protocol, rawMessage }) => {
+    const message = String(rawMessage || "").toLowerCase();
+    return normalizeProtocol(protocol) === "rdp"
+        && (message.includes("manually disconnected") || message.includes("manually logged off"));
+};
 
 export const shouldAutoReconnect = ({ protocol, statusCode, rawMessage }) => {
     if (normalizeProtocol(protocol) !== "rdp") return true;
@@ -65,6 +82,7 @@ export const mapConnectionError = (rawMessage, t, statusCode = null, protocol = 
         return t("common.errors.connection.rdpSessionClosed");
     }
     if (!cleaned) return t("common.errors.connection.failed");
+    if (msg === CONNECTION_LOST.toLowerCase()) return t("common.errors.connection.interrupted");
     if (msg.includes("connection not available") || msg.includes("not available")) {
         return t("common.errors.connection.hostUnreachable");
     }
@@ -93,4 +111,5 @@ export const mapConnectionError = (rawMessage, t, statusCode = null, protocol = 
 export const classifyConnectionError = ({ rawMessage, statusCode = null, protocol = null, t }) => ({
     message: mapConnectionError(rawMessage, t, statusCode, protocol),
     autoReconnect: shouldAutoReconnect({ protocol, statusCode, rawMessage }),
+    endedByUser: isRdpUserEnd({ protocol, rawMessage }),
 });
