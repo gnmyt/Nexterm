@@ -205,19 +205,22 @@
       "qrCodeExpired": "انتهت صلاحية رمز الاستجابة السريعة. يرجى المحاولة مرة أخرى.",
       "connection": {
         "title": "فشل الاتصال",
+        "lostTitle": "Connection lost",
+        "endedTitle": "Session ended",
+        "endedDescription": "The session was ended on the remote host.",
+        "interrupted": "The connection to the server was interrupted.",
         "close": "علامة تبويب الإغلاق",
         "reconnect": "إعادة الاتصال",
-        "reconnectNow": "إعادة الاتصال",
+        "reconnectNow": "Reconnect now",
         "reconnecting": "إعادة توصيل…",
         "reconnectingIn": "إعادة الاتصال في {{seconds}}ثانية",
-        "reconnectAttempt": "محاولة {{count}} من {{max}}",
+        "reconnectAttempt": "Attempt {{count}} of {{max}}",
         "hostUnreachable": "يتعذر الوصول إلى المضيف البعيد",
         "refused": "تم رفض الاتصال من قبل المضيف البعيد",
         "timeout": "انتهت مهلة الاتصال",
         "authenticationFailed": "فشل المصادقة",
         "permissionDenied": "تم رفض الإذن",
         "failed": "فشل الاتصال",
-        "closedUnexpectedly": "تم إغلاق الاتصال بشكل غير متوقع",
         "error": "حدث خطأ في الاتصال",
         "scriptClosedUnexpectedly": "تم إغلاق اتصال البرنامج النصي بشكل غير متوقع",
         "scriptError": "حدث خطأ في اتصال البرنامج النصي",
@@ -669,6 +672,7 @@
       "appearance": "المظهر",
       "terminal": "الطرفية",
       "fileManager": "مدير الملفات",
+      "connections": "Connections",
       "keymaps": "خرائط المفاتيح",
       "identities": "الهويات",
       "sessions": "الجلسات",
@@ -772,7 +776,6 @@
       "sessionSyncAcrossDevicesDesc": "ستكون الجلسات متاحة عبر الأجهزة ومزامنتها",
       "sessionSyncSameBrowserDesc": "ستتم مزامنة الجلسات لجلسة المستخدم الحالية",
       "sessionSyncSameTabDesc": "ستتم مزامنة الجلسات داخل علامة تبويب المتصفح الخاص بك",
-      "showAgentSessionsDesc": "عرض الجلسات التي فتحها المساعد الذكي أو وكلاء MCP كعلامات تبويب للقراءة فقط",
       "twoFactorDialog": {
         "title": "تمكين 2FA",
         "description": "امسح الرمز ... <span class=\"totp-code\">{{secret}}</span> ...",
@@ -825,13 +828,7 @@
         "neverUsed": "لم تُستخدم قط",
         "expires": "تاريخ انتهاء الصلاحية {{date}}",
         "delete": "حذف"
-      },
-      "remoteDesktop": "سطح المكتب البعيد",
-      "remoteDesktopDescription": "مقياس العرض الافتراضي لجلسات سطح المكتب البعيد. يمكن للاتصالات تجاوز هذا الإعداد، ويتم حفظ المقياس الذي يتم اختياره أثناء الجلسة على ذلك الجهاز.",
-      "remoteDesktopScale": "مقياس العرض",
-      "remoteDesktopScaleAuto": "تلقائي (مطابقة الجهاز)",
-      "remoteDesktopSyncEnabled": "ستتم الآن مزامنة إعدادات سطح المكتب البعيد عبر الأجهزة المختلفة",
-      "remoteDesktopSyncDisabled": "يتم الآن حفظ إعدادات سطح المكتب البعيد على هذا الجهاز فقط"
+      }
     },
     "passwordChange": {
       "title": "تغيير كلمة المرور",
@@ -1095,7 +1092,6 @@
         "copyPasteBehaviorMouseKeyboard": "الماوس/لوحة المفاتيح",
         "copyPasteBehaviorMouseKeyboardHint": "يتيح استخدام كل من وضع الماوس ووضع لوحة المفاتيح.",
         "passwordPromptDetection": "الكشف عن إدخال كلمة المرور",
-        "autoReconnect": "إعادة الاتصال التلقائي",
         "enabled": "ممكّن",
         "disabled": "ذوو الإعاقة",
         "syncEnabled": "ستتم الآن مزامنة إعدادات الإدخال مع حسابك",
@@ -1109,6 +1105,54 @@
       },
       "preview": {
         "text": "$ echo 'مرحباً، نيكسترِم!'\nمرحباً، نيكسترِم!\n$ "
+      }
+    },
+    "connections": {
+      "syncLoginRequired": "Please log in to sync connection settings",
+      "connections": {
+        "title": "Session behavior",
+        "syncEnabled": "Connection settings will now sync to your account",
+        "syncDisabled": "Connection settings will no longer sync"
+      },
+      "autoReconnect": {
+        "description": "Reconnect on its own when a connection is lost unexpectedly.",
+        "enabled": "Reconnect automatically",
+        "disabled": "Ask before reconnecting"
+      },
+      "sessionEnd": {
+        "description": "What happens to the tab when a session is ended on the remote host, for example with exit or by signing out.",
+        "close": "Close the tab",
+        "keep": "Keep the tab open"
+      },
+      "agentSessions": {
+        "title": "Agent sessions",
+        "description": "Show sessions opened by the AI assistant or MCP agents as view-only tabs.",
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "remoteDesktop": {
+        "title": "Remote Desktop",
+        "description": "Default display scale for remote desktop sessions. Connections can override it, and a scale picked during a session is remembered on that device.",
+        "scaleAuto": "Automatic (match device)",
+        "syncEnabled": "Remote desktop settings will now sync across devices",
+        "syncDisabled": "Remote desktop settings are now saved on this device only"
+      },
+      "sharedDrive": {
+        "title": "Shared Drive",
+        "description": "What remote desktops can see of this computer through their shared drive. Changes apply to new connections.",
+        "mode": {
+          "folder": "One folder",
+          "disk": "Entire disk",
+          "off": "Nothing",
+          "diskWarning": "Remote desktops can read, change and delete every file on this computer."
+        },
+        "folder": {
+          "title": "Shared folder",
+          "default": "Nexterm Shared in your home folder",
+          "choose": "Choose folder",
+          "reset": "Use default"
+        },
+        "folderError": "The shared folder could not be prepared"
       }
     },
     "fileManager": {
@@ -1183,24 +1227,6 @@
         "single": "نقرة واحدة",
         "double": "انقر نقرًا مزدوجًا",
         "label": "البنود المفتوحة مع"
-      },
-      "sharedDrive": {
-        "title": "محرك الأقراص المشترك",
-        "description": "ما يمكن لأجهزة الكمبيوتر المكتبية البعيدة رؤيته من هذا الكمبيوتر عبر محرك الأقراص المشترك. تُطبق التغييرات على الاتصالات الجديدة.",
-        "mode": {
-          "title": "مشاركة",
-          "folder": "مجلد واحد",
-          "disk": "القرص بأكمله",
-          "off": "لا شيء",
-          "diskWarning": "يمكن لأجهزة الكمبيوتر المكتبية البعيدة قراءة كل ملف موجود على هذا الكمبيوتر وتعديله وحذفه."
-        },
-        "folder": {
-          "title": "مجلد مشترك",
-          "default": "Nexterm تمت مشاركتها في مجلدك الرئيسي",
-          "choose": "اختر مجلدًا",
-          "reset": "استخدام الإعدادات الافتراضية"
-        },
-        "folderError": "تعذر تجهيز المجلد المشترك"
       }
     },
     "authentication": {
