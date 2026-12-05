@@ -205,19 +205,22 @@
       "qrCodeExpired": "Platnost QR kódu vypršela. Zkuste to prosím znovu.",
       "connection": {
         "title": "Připojení se nezdařilo",
+        "lostTitle": "Connection lost",
+        "endedTitle": "Session ended",
+        "endedDescription": "The session was ended on the remote host.",
+        "interrupted": "The connection to the server was interrupted.",
         "close": "Zavřít kartu",
         "reconnect": "Znovu se připojit",
-        "reconnectNow": "Znovu se připojit",
+        "reconnectNow": "Reconnect now",
         "reconnecting": "Obnovení připojení…",
         "reconnectingIn": "Obnovení spojení v {{seconds}}s",
-        "reconnectAttempt": "pokus {{count}} o {{max}}",
+        "reconnectAttempt": "Attempt {{count}} of {{max}}",
         "hostUnreachable": "Vzdálený hostitel je nedostupný",
         "refused": "Připojení odmítnuto vzdáleným hostitelem",
         "timeout": "Připojení vypršelo",
         "authenticationFailed": "Ověření se nezdařilo",
         "permissionDenied": "Povolení zamítnuto",
         "failed": "Připojení se nezdařilo",
-        "closedUnexpectedly": "Připojení se neočekávaně uzavřelo",
         "error": "Došlo k chybě připojení",
         "scriptClosedUnexpectedly": "Připojení skriptu se neočekávaně uzavřelo",
         "scriptError": "Došlo k chybě připojení skriptu",
@@ -669,6 +672,7 @@
       "appearance": "Vzhled",
       "terminal": "Terminál",
       "fileManager": "Správce souborů",
+      "connections": "Connections",
       "keymaps": "Klávesové zkratky",
       "identities": "Identity",
       "sessions": "Relace",
@@ -772,7 +776,6 @@
       "sessionSyncAcrossDevicesDesc": "Relace budou dostupné a synchronizované mezi zařízeními",
       "sessionSyncSameBrowserDesc": "Relace budou synchronizovány pro aktuální uživatelskou relaci",
       "sessionSyncSameTabDesc": "Relace budou synchronizovány uvnitř vaší karty prohlížeče",
-      "showAgentSessionsDesc": "Zobrazit relace otevřené asistentem AI nebo agenty MCP jako karty pouze pro prohlížení",
       "twoFactorDialog": {
         "title": "Povolit 2FA",
         "description": "Naskenujte kód svou autentifikační aplikací nebo zadejte <span class=\"totp-code\">{{secret}}</span> ručně.",
@@ -825,13 +828,7 @@
         "neverUsed": "Nikdy nepoužívané",
         "expires": "Platnost končí {{date}}",
         "delete": "Odstranit"
-      },
-      "remoteDesktop": "Vzdálená plocha",
-      "remoteDesktopDescription": "Výchozí měřítko zobrazení pro relace vzdálené plochy. Připojení mohou toto nastavení přepsat a měřítko zvolené během relace se na daném zařízení uloží.",
-      "remoteDesktopScale": "Měřítko zobrazení",
-      "remoteDesktopScaleAuto": "Automaticky (podle zařízení)",
-      "remoteDesktopSyncEnabled": "Nastavení vzdálené plochy se nyní budou synchronizovat napříč zařízeními",
-      "remoteDesktopSyncDisabled": "Nastavení vzdálené plochy se nyní ukládají pouze na tomto zařízení"
+      }
     },
     "passwordChange": {
       "title": "Změnit heslo",
@@ -1095,7 +1092,6 @@
         "copyPasteBehaviorMouseKeyboard": "Myš/klávesnice",
         "copyPasteBehaviorMouseKeyboardHint": "Aktivuje režimy myši i klávesnice.",
         "passwordPromptDetection": "Detekce zadávání hesla",
-        "autoReconnect": "Automatické opětovné připojení",
         "enabled": "Zapnuto",
         "disabled": "Znevýhodnění",
         "syncEnabled": "Nastavení vstupů se nyní synchronizují s vaším účtem",
@@ -1109,6 +1105,54 @@
       },
       "preview": {
         "text": "$ echo 'Ahoj, Nexterm!'\nAhoj, Nexterm!\n$ "
+      }
+    },
+    "connections": {
+      "syncLoginRequired": "Please log in to sync connection settings",
+      "connections": {
+        "title": "Session behavior",
+        "syncEnabled": "Connection settings will now sync to your account",
+        "syncDisabled": "Connection settings will no longer sync"
+      },
+      "autoReconnect": {
+        "description": "Reconnect on its own when a connection is lost unexpectedly.",
+        "enabled": "Reconnect automatically",
+        "disabled": "Ask before reconnecting"
+      },
+      "sessionEnd": {
+        "description": "What happens to the tab when a session is ended on the remote host, for example with exit or by signing out.",
+        "close": "Close the tab",
+        "keep": "Keep the tab open"
+      },
+      "agentSessions": {
+        "title": "Agent sessions",
+        "description": "Show sessions opened by the AI assistant or MCP agents as view-only tabs.",
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "remoteDesktop": {
+        "title": "Remote Desktop",
+        "description": "Default display scale for remote desktop sessions. Connections can override it, and a scale picked during a session is remembered on that device.",
+        "scaleAuto": "Automatic (match device)",
+        "syncEnabled": "Remote desktop settings will now sync across devices",
+        "syncDisabled": "Remote desktop settings are now saved on this device only"
+      },
+      "sharedDrive": {
+        "title": "Shared Drive",
+        "description": "What remote desktops can see of this computer through their shared drive. Changes apply to new connections.",
+        "mode": {
+          "folder": "One folder",
+          "disk": "Entire disk",
+          "off": "Nothing",
+          "diskWarning": "Remote desktops can read, change and delete every file on this computer."
+        },
+        "folder": {
+          "title": "Shared folder",
+          "default": "Nexterm Shared in your home folder",
+          "choose": "Choose folder",
+          "reset": "Use default"
+        },
+        "folderError": "The shared folder could not be prepared"
       }
     },
     "fileManager": {
@@ -1183,24 +1227,6 @@
         "single": "Jedním kliknutím",
         "double": "Dvojité kliknutí",
         "label": "Otevřené položky s"
-      },
-      "sharedDrive": {
-        "title": "Sdílený disk",
-        "description": "Co mohou vzdálené pracovní plochy vidět z tohoto počítače prostřednictvím sdíleného disku. Změny se projeví až u nových připojení.",
-        "mode": {
-          "title": "Sdílet",
-          "folder": "Jedna složka",
-          "disk": "Celý disk",
-          "off": "Nic",
-          "diskWarning": "Vzdálené pracovní plochy mohou číst, měnit a mazat všechny soubory v tomto počítači."
-        },
-        "folder": {
-          "title": "Sdílená složka",
-          "default": "Nexterm – sdíleno ve vaší domovské složce",
-          "choose": "Vyberte složku",
-          "reset": "Použít výchozí nastavení"
-        },
-        "folderError": "Sdílenou složku se nepodařilo připravit"
       }
     },
     "authentication": {
