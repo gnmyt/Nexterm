@@ -31,7 +31,7 @@
     "chart.js": "^4.6.2",
     "flatbuffers": "^25.9.23",
     "fuse.js": "^7.5.0",
-    "i18next": "^27.2.10",
+    "i18next": "^27.2.11",
     "i18next-browser-languagedetector": "^8.3.1",
     "i18next-http-backend": "^4.1.2",
     "marked": "^18.4.0",
