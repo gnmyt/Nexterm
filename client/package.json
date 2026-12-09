@@ -44,7 +44,7 @@
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
     "react-router-dom": "^7.18.7",
-    "simple-icons": "^16.39.0",
+    "simple-icons": "^16.40.0",
     "ua-parser-js": "^2.0.10"
   },
   "devDependencies": {
