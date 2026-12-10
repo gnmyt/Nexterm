@@ -205,19 +205,22 @@
       "qrCodeExpired": "Срок действия QR-кода истек. Пожалуйста, попробуй еще раз.",
       "connection": {
         "title": "Не удалось установить соединение",
+        "lostTitle": "Connection lost",
+        "endedTitle": "Session ended",
+        "endedDescription": "The session was ended on the remote host.",
+        "interrupted": "The connection to the server was interrupted.",
         "close": "Закрыть вкладку",
         "reconnect": "Переподключиться",
-        "reconnectNow": "Восстановить соединение",
+        "reconnectNow": "Reconnect now",
         "reconnecting": "Повторное подключение к…",
         "reconnectingIn": "Восстановление связи через {{seconds}}секунд",
-        "reconnectAttempt": "попробуй {{count}} из {{max}}",
+        "reconnectAttempt": "Attempt {{count}} of {{max}}",
         "hostUnreachable": "Удаленный хост недоступен",
         "refused": "Удаленный хост отказал в подключении",
         "timeout": "Соединение прервалось по таймеру",
         "authenticationFailed": "Аутентификация не удалась",
         "permissionDenied": "Разрешение отклонено",
         "failed": "Не удалось установить соединение",
-        "closedUnexpectedly": "Соединение неожиданно закрылось",
         "error": "Произошла ошибка подключения",
         "scriptClosedUnexpectedly": "Неожиданно закрылось соединение со сценарием",
         "scriptError": "Произошла ошибка подключения к сценарию",
@@ -550,11 +553,11 @@
           "noData": "Нет данных о системе"
         },
         "memory": {
-          "title": "Memory",
-          "summary": "{{used}} of {{total}} ({{percent}}%)",
-          "used": "Used",
-          "cache": "Buffers / Cache",
-          "free": "Free"
+          "title": "Память",
+          "summary": "{{used}} из {{total}} ({{percent}}%)",
+          "used": "Б/у",
+          "cache": "Буферы / Кэш",
+          "free": "Бесплатно"
         },
         "performance": {
           "title": "Метрики производительности",
@@ -669,6 +672,7 @@
       "appearance": "Внешний вид",
       "terminal": "Терминал",
       "fileManager": "Файловый менеджер",
+      "connections": "Connections",
       "keymaps": "Горячие клавиши",
       "identities": "Учётные данные",
       "sessions": "Сессии",
@@ -772,7 +776,6 @@
       "sessionSyncAcrossDevicesDesc": "Сессии будут доступны на всех устройствах и синхронизироваться",
       "sessionSyncSameBrowserDesc": "Сессии будут синхронизироваться в рамках текущей сессии пользователя",
       "sessionSyncSameTabDesc": "Сессии будут синхронизироваться только внутри текущей вкладки",
-      "showAgentSessionsDesc": "Показывать сеансы, открытые ИИ-помощником или агентами MCP, в виде вкладок только для просмотра",
       "twoFactorDialog": {
         "title": "Включить 2FA",
         "description": "Отсканируйте QR-код в приложении-аутентификаторе или введите <span class=\"totp-code\">{{secret}}</span> вручную.",
@@ -825,13 +828,7 @@
         "neverUsed": "Никогда не пользовался",
         "expires": "Срок действия истекает {{date}}",
         "delete": "Удалить"
-      },
-      "remoteDesktop": "Удаленный рабочий стол",
-      "remoteDesktopDescription": "Масштаб отображения по умолчанию для сеансов удалённого рабочего стола. При подключении его можно переопределить, а масштаб, выбранный во время сеанса, сохраняется на этом устройстве.",
-      "remoteDesktopScale": "Масштаб отображения",
-      "remoteDesktopScaleAuto": "Автоматический (подбор по устройству)",
-      "remoteDesktopSyncEnabled": "Настройки удалённого рабочего стола теперь будут синхронизироваться между устройствами",
-      "remoteDesktopSyncDisabled": "Настройки удалённого рабочего стола теперь сохраняются только на этом устройстве"
+      }
     },
     "passwordChange": {
       "title": "Изменить пароль",
@@ -851,6 +848,7 @@
       "noOrganizations": "У вас пока нет организаций.",
       "noOrganizationsDescription": "Создайте одну, чтобы начать совместную работу с командой.",
       "invite": "Пригласить",
+      "edit": "Edit",
       "delete": "Удалить",
       "leave": "Покинуть",
       "members": "Участники",
@@ -898,6 +896,7 @@
       "leaveConfirmation": "Вы уверены, что хотите покинуть эту организацию?",
       "dialog": {
         "title": "Создать организацию",
+        "editTitle": "Edit Organization",
         "fields": {
           "name": "Название",
           "namePlaceholder": "Название организации",
@@ -906,12 +905,15 @@
         },
         "actions": {
           "cancel": "Отмена",
-          "create": "Создать"
+          "create": "Создать",
+          "save": "Save"
         },
         "messages": {
           "nameRequired": "Название организации обязательно",
           "createSuccess": "Организация успешно создана",
-          "createFailed": "Не удалось создать организацию"
+          "createFailed": "Не удалось создать организацию",
+          "updateSuccess": "Organization updated successfully",
+          "updateFailed": "Failed to update organization"
         }
       },
       "sessionSettings": {
@@ -1028,6 +1030,14 @@
         "pasteidentitypassword": {
           "title": "Вставьте идентификационный пароль",
           "description": "Вставь пароль идентификатора текущего SSH-соединения."
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
+        },
+        "terminalsearch": {
+          "title": "Terminal Search",
+          "description": "Search the scrollback of the current terminal"
         }
       },
       "recorder": {
@@ -1082,7 +1092,6 @@
         "copyPasteBehaviorMouseKeyboard": "Мышь/клавиатура",
         "copyPasteBehaviorMouseKeyboardHint": "Включает режимы как мыши, так и клавиатуры.",
         "passwordPromptDetection": "Обнаружение ввода пароля",
-        "autoReconnect": "Автоматическое восстановление соединения",
         "enabled": "Включено",
         "disabled": "Отключено",
         "syncEnabled": "Настройки ввода теперь будут синхронизироваться с твоей учетной записью",
@@ -1096,6 +1105,54 @@
       },
       "preview": {
         "text": "$ echo 'Привет, Nexterm!'\nПривет, Nexterm!\n$ "
+      }
+    },
+    "connections": {
+      "syncLoginRequired": "Please log in to sync connection settings",
+      "connections": {
+        "title": "Session behavior",
+        "syncEnabled": "Connection settings will now sync to your account",
+        "syncDisabled": "Connection settings will no longer sync"
+      },
+      "autoReconnect": {
+        "description": "Reconnect on its own when a connection is lost unexpectedly.",
+        "enabled": "Reconnect automatically",
+        "disabled": "Ask before reconnecting"
+      },
+      "sessionEnd": {
+        "description": "What happens to the tab when a session is ended on the remote host, for example with exit or by signing out.",
+        "close": "Close the tab",
+        "keep": "Keep the tab open"
+      },
+      "agentSessions": {
+        "title": "Agent sessions",
+        "description": "Show sessions opened by the AI assistant or MCP agents as view-only tabs.",
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "remoteDesktop": {
+        "title": "Remote Desktop",
+        "description": "Default display scale for remote desktop sessions. Connections can override it, and a scale picked during a session is remembered on that device.",
+        "scaleAuto": "Automatic (match device)",
+        "syncEnabled": "Remote desktop settings will now sync across devices",
+        "syncDisabled": "Remote desktop settings are now saved on this device only"
+      },
+      "sharedDrive": {
+        "title": "Shared Drive",
+        "description": "What remote desktops can see of this computer through their shared drive. Changes apply to new connections.",
+        "mode": {
+          "folder": "One folder",
+          "disk": "Entire disk",
+          "off": "Nothing",
+          "diskWarning": "Remote desktops can read, change and delete every file on this computer."
+        },
+        "folder": {
+          "title": "Shared folder",
+          "default": "Nexterm Shared in your home folder",
+          "choose": "Choose folder",
+          "reset": "Use default"
+        },
+        "folderError": "The shared folder could not be prepared"
       }
     },
     "fileManager": {
@@ -1170,24 +1227,6 @@
         "single": "Один клик",
         "double": "Двойной щелчок",
         "label": "Открытые позиции с"
-      },
-      "sharedDrive": {
-        "title": "Общий диск",
-        "description": "Какую информацию об этом компьютере могут видеть удалённые пользователи через общий диск. Изменения вступают в силу при новых подключениях.",
-        "mode": {
-          "title": "Поделиться",
-          "folder": "Одна папка",
-          "disk": "Весь диск",
-          "off": "Ничего",
-          "diskWarning": "Удаленные пользователи могут просматривать, изменять и удалять любой файл на этом компьютере."
-        },
-        "folder": {
-          "title": "Общая папка",
-          "default": "Nexterm — в твоей домашней папке",
-          "choose": "Выбери папку",
-          "reset": "Использовать настройки по умолчанию"
-        },
-        "folderError": "Не удалось подготовить общую папку"
       }
     },
     "authentication": {
@@ -1774,19 +1813,23 @@
       "createFolder": "Создать папку",
       "deleteFolder": "Удалить папку",
       "renameFolder": "Переименовать папку",
+      "renameOrganization": "Rename Organization",
       "folderSettings": "Настройки папки",
-      "new": "Новый",
-      "sshServer": "SSH-сервер",
-      "telnetServer": "Telnet-сервер",
-      "rdpServer": "RDP-сервер",
-      "vncServer": "VNC-сервер",
-      "demoServer": "Демо-подключение",
-      "sftpServer": "SFTP-сервер",
-      "ftpServer": "FTP-сервер",
-      "ftpsServer": "FTPS-сервер",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
+      "rustdesk": "RustDesk",
       "createServer": "Создать сервер",
       "import": "Импорт",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH-Config",
       "syncIntegration": "Синхронизировать сейчас",
       "syncSuccess": "Интеграция синхронизирована",
@@ -1841,7 +1884,8 @@
         "zoomReset": "Сбросить масштаб",
         "displayScale": "Масштаб отображения ({{scale}}%)",
         "displayScaleAuto": "Автоматический ({{scale}}%)",
-        "displayScaleReset": "Использовать значения по умолчанию"
+        "displayScaleReset": "Использовать значения по умолчанию",
+        "quality": "Quality"
       },
       "enableSplitView": "Включить режим «Разделенный экран»",
       "disableSplitView": "Отключить режим «Разделенный экран»",
@@ -1873,13 +1917,15 @@
         "icon": "Иконка",
         "serverIp": "Хозяин",
         "port": "Порт",
+        "rustdeskId": "RustDesk ID",
         "protocol": "Протокол",
         "username": "Имя пользователя",
         "password": "Пароль",
         "host": "Хост",
         "macAddress": "MAC-адрес",
         "wolBroadcastAddress": "Адрес широковещательной рассылки",
-        "engine": "Двигатель"
+        "engine": "Двигатель",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "Название сервера",
@@ -1919,7 +1965,6 @@
         "display": {
           "title": "Настройки дисплея",
           "description": "Настрой глубины цвета, поведения при изменении размера и масштабирования удалённого экрана",
-          "colorDepth": "Глубина цвета",
           "resizeMethod": "Метод изменения размера",
           "displayScale": "Масштаб отображения",
           "displayScaleAuto": "Автоматически (подбирать по этому устройству)",
@@ -1951,6 +1996,10 @@
           "backspace": "Backspace",
           "delete": "Удалить",
           "functionKeys": "Функциональные клавиши"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
@@ -2247,14 +2296,34 @@
       "address": "Адрес",
       "addressPlaceholder": "Введи адрес"
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms",
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "Перетащи файлы, чтобы загрузить их на удаленный сервер",
       "toast": {
         "uploadedSingle": "Загрузил файл «{{name}}» на удалённый диск",
         "uploadedMultiple": "Загрузил файлы с {{count}} на удалённый диск",
         "uploadFailed": "{{count}} Не удалось загрузить файл(ы)",
-        "uploadPartial": "{{failed}} Файл(ы) не удалось загрузить, {{succeeded}} загрузился успешно",
-        "downloaded": "Скачал «{{name}}» с удаленного сервера"
+        "uploadPartial": "{{failed}} Файл(ы) не удалось загрузить, {{succeeded}} загрузился успешно"
       }
     },
     "automatedSession": {
@@ -2358,6 +2427,16 @@
         "ask_user": "Вопрос"
       }
     },
+    "terminalSearch": {
+      "open": "Search",
+      "placeholder": "Find",
+      "noResults": "No results",
+      "previous": "Previous match",
+      "next": "Next match",
+      "caseSensitive": "Match case",
+      "wholeWord": "Match whole word",
+      "regex": "Use regular expression"
+    },
     "commandSuggestion": {
       "open": "Команда «Generate»",
       "placeholder": "Опиши эту команду...",
@@ -2447,9 +2526,13 @@
     "title": "Получи поддержку",
     "subtitle": "Нужна помощь или хочешь внести свой вклад?",
     "footer": "Спасибо, что используешь Nexterm!",
+    "bug": {
+      "title": "Сообщить об ошибке",
+      "description": "Откроет заявку об ошибке, в которой уже будет указана твоя версия."
+    },
     "issues": {
-      "title": "Сообщить о проблеме",
-      "description": "Обнаружил ошибку или хочешь сделать что-то новое?"
+      "title": "Просмотреть выпуски",
+      "description": "Поищи готовые отчёты или оставь запрос на добавление новой функции."
     },
     "discord": {
       "title": "Присоединяйся к Discord",
