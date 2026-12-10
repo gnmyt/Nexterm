@@ -33,7 +33,7 @@
     "joi-to-swagger": "^6.2.0",
     "js-yaml": "^5.5.1",
     "ldapts": "^9.3.6",
-    "mysql2": "^3.26.0",
+    "mysql2": "^3.26.1",
     "openid-client": "^6.9.1",
     "selfsigned": "^5.5.0",
     "sequelize": "^6.37.8",
