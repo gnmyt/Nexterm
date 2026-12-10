@@ -16,7 +16,7 @@
     "@ai-sdk/anthropic": "^4.0.115",
     "@ai-sdk/openai": "^4.0.130",
     "@ai-sdk/openai-compatible": "^3.0.100",
-    "@inquirer/password": "^5.3.2",
+    "@inquirer/password": "^6.0.0",
     "@modelcontextprotocol/sdk": "^1.32.1",
     "@napi-rs/canvas": "npm:@nexterm/canvas@1.2.1",
     "@simplewebauthn/server": "^14.1.0",
