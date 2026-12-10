@@ -310,7 +310,7 @@ jobs:
           update: true
 
       - name: Cache FreeRDP
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: engine/third_party/freerdp/build/dist
           key: freerdp-windows-x64-${{ hashFiles('scripts/build-engine-windows.sh') }}
