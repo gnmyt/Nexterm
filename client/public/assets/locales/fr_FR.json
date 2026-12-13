@@ -205,19 +205,22 @@
       "qrCodeExpired": "Le code QR a expiré. Essaie à nouveau.",
       "connection": {
         "title": "La connexion a échoué",
+        "lostTitle": "Connection lost",
+        "endedTitle": "Session ended",
+        "endedDescription": "The session was ended on the remote host.",
+        "interrupted": "The connection to the server was interrupted.",
         "close": "Fermer l'onglet",
         "reconnect": "Se reconnecter",
-        "reconnectNow": "Se reconnecter",
+        "reconnectNow": "Reconnect now",
         "reconnecting": "Se reconnecter à…",
         "reconnectingIn": "Se reconnecter sur {{seconds}}s",
-        "reconnectAttempt": "tente {{count}} de {{max}}",
+        "reconnectAttempt": "Attempt {{count}} of {{max}}",
         "hostUnreachable": "Hôte distant inaccessible",
         "refused": "Connexion refusée par l'hôte distant",
         "timeout": "La connexion a expiré",
         "authenticationFailed": "L'authentification a échoué",
         "permissionDenied": "Permission refusée",
         "failed": "La connexion a échoué",
-        "closedUnexpectedly": "La connexion est fermée de façon inattendue",
         "error": "Une erreur de connexion s'est produite",
         "scriptClosedUnexpectedly": "La connexion au script s'est fermée de manière inattendue",
         "scriptError": "Une erreur de connexion au script s'est produite",
@@ -550,11 +553,11 @@
           "noData": "Aucune information sur le système n'est disponible"
         },
         "memory": {
-          "title": "Memory",
-          "summary": "{{used}} of {{total}} ({{percent}}%)",
-          "used": "Used",
-          "cache": "Buffers / Cache",
-          "free": "Free"
+          "title": "Mémoire",
+          "summary": "{{used}} de {{total}} ({{percent}}%)",
+          "used": "D'occasion",
+          "cache": "Mémoires tampons / Cache",
+          "free": "Gratuit"
         },
         "performance": {
           "title": "Métriques de Performance",
@@ -669,6 +672,7 @@
       "appearance": "Apparence",
       "terminal": "Terminal",
       "fileManager": "Gestionnaire de fichiers",
+      "connections": "Connections",
       "keymaps": "Raccourcis",
       "identities": "Identités",
       "sessions": "Sessions",
@@ -772,7 +776,6 @@
       "sessionSyncAcrossDevicesDesc": "Les sessions seront disponibles sur tous les appareils et synchronisées.",
       "sessionSyncSameBrowserDesc": "Les sessions se synchroniseront pour la session de l'utilisateur actuel.",
       "sessionSyncSameTabDesc": "Les sessions se synchroniseront dans l'onglet de ton navigateur",
-      "showAgentSessionsDesc": "Afficher les sessions ouvertes par l'assistant IA ou les agents MCP sous forme d'onglets en lecture seule",
       "twoFactorDialog": {
         "title": "Activer 2FA",
         "description": "Scannez le code avec votre application d'authentification ou saisissez <span class=\"totp-code\">{{secret}}</span> manuellement.",
@@ -825,13 +828,7 @@
         "neverUsed": "Jamais utilisé",
         "expires": "Date d'expiration {{date}}",
         "delete": "Supprimer"
-      },
-      "remoteDesktop": "Bureau à distance",
-      "remoteDesktopDescription": "Échelle d'affichage par défaut pour les sessions de bureau à distance. Les connexions peuvent la remplacer, et l'échelle choisie pendant une session est mémorisée sur cet appareil.",
-      "remoteDesktopScale": "Échelle d'affichage",
-      "remoteDesktopScaleAuto": "Automatique (selon l'appareil)",
-      "remoteDesktopSyncEnabled": "Les paramètres du bureau à distance vont désormais se synchroniser sur tous les appareils",
-      "remoteDesktopSyncDisabled": "Les paramètres du bureau à distance sont désormais enregistrés uniquement sur cet appareil"
+      }
     },
     "passwordChange": {
       "title": "Modifier le mot de passe",
@@ -851,6 +848,7 @@
       "noOrganizations": "Vous n'avez pas encore d'organisation.",
       "noOrganizationsDescription": "Créez en un pour commencer à collaborer avec votre équipe.",
       "invite": "Invitation",
+      "edit": "Edit",
       "delete": "Effacer",
       "leave": "Quitter",
       "members": "Membres",
@@ -898,6 +896,7 @@
       "leaveConfirmation": "Êtes-vous sûr de vouloir quitter cette organisation ?",
       "dialog": {
         "title": "Créer une organisation",
+        "editTitle": "Edit Organization",
         "fields": {
           "name": "Nom",
           "namePlaceholder": "Nom de l'organisation",
@@ -906,12 +905,15 @@
         },
         "actions": {
           "cancel": "Annuler",
-          "create": "Créer"
+          "create": "Créer",
+          "save": "Save"
         },
         "messages": {
           "nameRequired": "Le nom de l'organisation est obligatoire",
           "createSuccess": "Organisation créée avec succès",
-          "createFailed": "Échec de la création d'une organisation"
+          "createFailed": "Échec de la création d'une organisation",
+          "updateSuccess": "Organization updated successfully",
+          "updateFailed": "Failed to update organization"
         }
       },
       "sessionSettings": {
@@ -1028,6 +1030,14 @@
         "pasteidentitypassword": {
           "title": "Coller le mot de passe de l'identité",
           "description": "Colle le mot de passe de l'identité de la connexion SSH actuelle."
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
+        },
+        "terminalsearch": {
+          "title": "Terminal Search",
+          "description": "Search the scrollback of the current terminal"
         }
       },
       "recorder": {
@@ -1082,7 +1092,6 @@
         "copyPasteBehaviorMouseKeyboard": "Souris/Clavier",
         "copyPasteBehaviorMouseKeyboardHint": "Active à la fois le mode souris et le mode clavier.",
         "passwordPromptDetection": "Détection de la saisie d'un mot de passe",
-        "autoReconnect": "Reconnexion automatique",
         "enabled": "Activé",
         "disabled": "Désactivé",
         "syncEnabled": "Les paramètres de saisie vont désormais se synchroniser avec ton compte",
@@ -1096,6 +1105,54 @@
       },
       "preview": {
         "text": "$ echo 'Hi, Nexterm!'\nBonjour, Nexterm !\n$ "
+      }
+    },
+    "connections": {
+      "syncLoginRequired": "Please log in to sync connection settings",
+      "connections": {
+        "title": "Session behavior",
+        "syncEnabled": "Connection settings will now sync to your account",
+        "syncDisabled": "Connection settings will no longer sync"
+      },
+      "autoReconnect": {
+        "description": "Reconnect on its own when a connection is lost unexpectedly.",
+        "enabled": "Reconnect automatically",
+        "disabled": "Ask before reconnecting"
+      },
+      "sessionEnd": {
+        "description": "What happens to the tab when a session is ended on the remote host, for example with exit or by signing out.",
+        "close": "Close the tab",
+        "keep": "Keep the tab open"
+      },
+      "agentSessions": {
+        "title": "Agent sessions",
+        "description": "Show sessions opened by the AI assistant or MCP agents as view-only tabs.",
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "remoteDesktop": {
+        "title": "Remote Desktop",
+        "description": "Default display scale for remote desktop sessions. Connections can override it, and a scale picked during a session is remembered on that device.",
+        "scaleAuto": "Automatic (match device)",
+        "syncEnabled": "Remote desktop settings will now sync across devices",
+        "syncDisabled": "Remote desktop settings are now saved on this device only"
+      },
+      "sharedDrive": {
+        "title": "Shared Drive",
+        "description": "What remote desktops can see of this computer through their shared drive. Changes apply to new connections.",
+        "mode": {
+          "folder": "One folder",
+          "disk": "Entire disk",
+          "off": "Nothing",
+          "diskWarning": "Remote desktops can read, change and delete every file on this computer."
+        },
+        "folder": {
+          "title": "Shared folder",
+          "default": "Nexterm Shared in your home folder",
+          "choose": "Choose folder",
+          "reset": "Use default"
+        },
+        "folderError": "The shared folder could not be prepared"
       }
     },
     "fileManager": {
@@ -1170,24 +1227,6 @@
         "single": "Un seul clic",
         "double": "Double-clique",
         "label": "Postes non soldés avec"
-      },
-      "sharedDrive": {
-        "title": "Disque partagé",
-        "description": "Ce que les postes de travail distants peuvent voir de cet ordinateur via leur lecteur partagé. Les modifications s'appliquent aux nouvelles connexions.",
-        "mode": {
-          "title": "Partager",
-          "folder": "Un dossier",
-          "disk": "Disque entier",
-          "off": "Rien",
-          "diskWarning": "Les postes de travail à distance peuvent lire, modifier et supprimer tous les fichiers présents sur cet ordinateur."
-        },
-        "folder": {
-          "title": "Dossier partagé",
-          "default": "Nexterm Partagé dans ton dossier personnel",
-          "choose": "Choisis un dossier",
-          "reset": "Utiliser les paramètres par défaut"
-        },
-        "folderError": "Impossible de préparer le dossier partagé"
       }
     },
     "authentication": {
@@ -1774,19 +1813,23 @@
       "createFolder": "Créer un dossier",
       "deleteFolder": "Supprimer le dossier",
       "renameFolder": "Renommer un dossier",
+      "renameOrganization": "Rename Organization",
       "folderSettings": "Paramètres du dossier",
-      "new": "Nouveau",
-      "sshServer": "Serveur SSH",
-      "telnetServer": "Serveur Telnet",
-      "rdpServer": "Serveur RDP",
-      "vncServer": "Serveur VNC",
-      "demoServer": "Connexion à la démo",
-      "sftpServer": "Serveur SFTP",
-      "ftpServer": "Serveur FTP",
-      "ftpsServer": "Serveur FTPS",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
+      "rustdesk": "RustDesk",
       "createServer": "Créer un serveur",
       "import": "Importation",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH-Config",
       "syncIntegration": "Synchroniser maintenant",
       "syncSuccess": "Intégration synchronisée",
@@ -1841,7 +1884,8 @@
         "zoomReset": "Réinitialiser le zoom",
         "displayScale": "Échelle d'affichage ({{scale}}%)",
         "displayScaleAuto": "Automatique ({{scale}}%)",
-        "displayScaleReset": "Utiliser les paramètres par défaut"
+        "displayScaleReset": "Utiliser les paramètres par défaut",
+        "quality": "Quality"
       },
       "enableSplitView": "Activer le mode « Split View »",
       "disableSplitView": "Désactiver le mode « Split View »",
@@ -1873,13 +1917,15 @@
         "icon": "Icône",
         "serverIp": "Hôte",
         "port": "Port",
+        "rustdeskId": "RustDesk ID",
         "protocol": "Protocole",
         "username": "Nom d'utilisateur",
         "password": "Mot de passe",
         "host": "Hôte",
         "macAddress": "Adresse MAC",
         "wolBroadcastAddress": "Adresse de diffusion",
-        "engine": "Moteur"
+        "engine": "Moteur",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "Nom du serveur",
@@ -1919,7 +1965,6 @@
         "display": {
           "title": "Paramètres d'affichage",
           "description": "Configurer la profondeur de couleur, le comportement de redimensionnement et la mise à l'échelle de l'écran distant",
-          "colorDepth": "Profondeur couleur",
           "resizeMethod": "Méthode de redimensionnement",
           "displayScale": "Échelle d'affichage",
           "displayScaleAuto": "Automatique (adapter à cet appareil)",
@@ -1951,6 +1996,10 @@
           "backspace": "Retour en arrière",
           "delete": "Effacer",
           "functionKeys": "Touches de fonction"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
@@ -2247,14 +2296,34 @@
       "address": "Adresse",
       "addressPlaceholder": "Saisis une adresse"
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms",
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "Glisse-dépose les fichiers que tu veux transférer sur le serveur distant",
       "toast": {
         "uploadedSingle": "J'ai mis en ligne «{{name}}» sur le disque distant",
         "uploadedMultiple": "J'ai transféré les fichiers « {{count}} » sur le disque distant",
         "uploadFailed": "{{count}} Le téléchargement du ou des fichiers a échoué",
-        "uploadPartial": "{{failed}} Le(s) fichier(s) n'a(ont) pas pu être téléchargé(s), {{succeeded}} a réussi",
-        "downloaded": "J'ai téléchargé «{{name}}» depuis un serveur distant"
+        "uploadPartial": "{{failed}} Le(s) fichier(s) n'a(ont) pas pu être téléchargé(s), {{succeeded}} a réussi"
       }
     },
     "automatedSession": {
@@ -2358,6 +2427,16 @@
         "ask_user": "Question"
       }
     },
+    "terminalSearch": {
+      "open": "Search",
+      "placeholder": "Find",
+      "noResults": "No results",
+      "previous": "Previous match",
+      "next": "Next match",
+      "caseSensitive": "Match case",
+      "wholeWord": "Match whole word",
+      "regex": "Use regular expression"
+    },
     "commandSuggestion": {
       "open": "Commande « Générer »",
       "placeholder": "Décris la commande...",
@@ -2447,9 +2526,13 @@
     "title": "Obtenir de l'aide",
     "subtitle": "Tu as besoin d'aide ou tu veux contribuer ?",
     "footer": "Merci d'utiliser Nexterm !",
+    "bug": {
+      "title": "Signaler un bug",
+      "description": "Ça ouvre un rapport de bug avec ta version déjà indiquée."
+    },
     "issues": {
-      "title": "Signaler un problème",
-      "description": "Tu as trouvé un bogue ou tu as une demande de fonctionnalité ?"
+      "title": "Parcourir les numéros",
+      "description": "Recherche parmi les rapports existants ou demande une fonctionnalité."
     },
     "discord": {
       "title": "Rejoindre Discord",

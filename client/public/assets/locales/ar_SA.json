@@ -205,19 +205,22 @@
       "qrCodeExpired": "انتهت صلاحية رمز الاستجابة السريعة. يرجى المحاولة مرة أخرى.",
       "connection": {
         "title": "فشل الاتصال",
+        "lostTitle": "Connection lost",
+        "endedTitle": "Session ended",
+        "endedDescription": "The session was ended on the remote host.",
+        "interrupted": "The connection to the server was interrupted.",
         "close": "علامة تبويب الإغلاق",
         "reconnect": "إعادة الاتصال",
-        "reconnectNow": "إعادة الاتصال",
+        "reconnectNow": "Reconnect now",
         "reconnecting": "إعادة توصيل…",
         "reconnectingIn": "إعادة الاتصال في {{seconds}}ثانية",
-        "reconnectAttempt": "محاولة {{count}} من {{max}}",
+        "reconnectAttempt": "Attempt {{count}} of {{max}}",
         "hostUnreachable": "يتعذر الوصول إلى المضيف البعيد",
         "refused": "تم رفض الاتصال من قبل المضيف البعيد",
         "timeout": "انتهت مهلة الاتصال",
         "authenticationFailed": "فشل المصادقة",
         "permissionDenied": "تم رفض الإذن",
         "failed": "فشل الاتصال",
-        "closedUnexpectedly": "تم إغلاق الاتصال بشكل غير متوقع",
         "error": "حدث خطأ في الاتصال",
         "scriptClosedUnexpectedly": "تم إغلاق اتصال البرنامج النصي بشكل غير متوقع",
         "scriptError": "حدث خطأ في اتصال البرنامج النصي",
@@ -550,11 +553,11 @@
           "noData": "لا توجد معلومات نظام متاحة"
         },
         "memory": {
-          "title": "Memory",
-          "summary": "{{used}} of {{total}} ({{percent}}%)",
-          "used": "Used",
-          "cache": "Buffers / Cache",
-          "free": "Free"
+          "title": "الذاكرة",
+          "summary": "{{used}} من موقع {{total}} ({{percent}}٪)",
+          "used": "مستعمل",
+          "cache": "الذاكرة المؤقتة / ذاكرة التخزين المؤقت",
+          "free": "مجاني"
         },
         "performance": {
           "title": "مقاييس الأداء",
@@ -669,6 +672,7 @@
       "appearance": "المظهر",
       "terminal": "الطرفية",
       "fileManager": "مدير الملفات",
+      "connections": "Connections",
       "keymaps": "خرائط المفاتيح",
       "identities": "الهويات",
       "sessions": "الجلسات",
@@ -772,7 +776,6 @@
       "sessionSyncAcrossDevicesDesc": "ستكون الجلسات متاحة عبر الأجهزة ومزامنتها",
       "sessionSyncSameBrowserDesc": "ستتم مزامنة الجلسات لجلسة المستخدم الحالية",
       "sessionSyncSameTabDesc": "ستتم مزامنة الجلسات داخل علامة تبويب المتصفح الخاص بك",
-      "showAgentSessionsDesc": "عرض الجلسات التي فتحها المساعد الذكي أو وكلاء MCP كعلامات تبويب للقراءة فقط",
       "twoFactorDialog": {
         "title": "تمكين 2FA",
         "description": "امسح الرمز ... <span class=\"totp-code\">{{secret}}</span> ...",
@@ -825,13 +828,7 @@
         "neverUsed": "لم تُستخدم قط",
         "expires": "تاريخ انتهاء الصلاحية {{date}}",
         "delete": "حذف"
-      },
-      "remoteDesktop": "سطح المكتب البعيد",
-      "remoteDesktopDescription": "مقياس العرض الافتراضي لجلسات سطح المكتب البعيد. يمكن للاتصالات تجاوز هذا الإعداد، ويتم حفظ المقياس الذي يتم اختياره أثناء الجلسة على ذلك الجهاز.",
-      "remoteDesktopScale": "مقياس العرض",
-      "remoteDesktopScaleAuto": "تلقائي (مطابقة الجهاز)",
-      "remoteDesktopSyncEnabled": "ستتم الآن مزامنة إعدادات سطح المكتب البعيد عبر الأجهزة المختلفة",
-      "remoteDesktopSyncDisabled": "يتم الآن حفظ إعدادات سطح المكتب البعيد على هذا الجهاز فقط"
+      }
     },
     "passwordChange": {
       "title": "تغيير كلمة المرور",
@@ -851,6 +848,7 @@
       "noOrganizations": "ليس لديك أي مؤسسات بعد.",
       "noOrganizationsDescription": "أنشئ واحدة لبدء التعاون مع فريقك.",
       "invite": "دعوة",
+      "edit": "Edit",
       "delete": "حذف",
       "leave": "مغادرة",
       "members": "الأعضاء",
@@ -898,6 +896,7 @@
       "leaveConfirmation": "هل أنت متأكد من رغبتك في مغادرة هذه المؤسسة؟",
       "dialog": {
         "title": "إنشاء مؤسسة",
+        "editTitle": "Edit Organization",
         "fields": {
           "name": "الاسم",
           "namePlaceholder": "اسم المؤسسة",
@@ -906,12 +905,15 @@
         },
         "actions": {
           "cancel": "إلغاء",
-          "create": "إنشاء"
+          "create": "إنشاء",
+          "save": "Save"
         },
         "messages": {
           "nameRequired": "اسم المؤسسة مطلوب",
           "createSuccess": "تم إنشاء المؤسسة بنجاح",
-          "createFailed": "فشل في إنشاء المؤسسة"
+          "createFailed": "فشل في إنشاء المؤسسة",
+          "updateSuccess": "Organization updated successfully",
+          "updateFailed": "Failed to update organization"
         }
       },
       "sessionSettings": {
@@ -1028,6 +1030,14 @@
         "pasteidentitypassword": {
           "title": "لصق كلمة مرور الهوية",
           "description": "لصق كلمة المرور الخاصة بهوية اتصال SSH الحالية"
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
+        },
+        "terminalsearch": {
+          "title": "Terminal Search",
+          "description": "Search the scrollback of the current terminal"
         }
       },
       "recorder": {
@@ -1082,7 +1092,6 @@
         "copyPasteBehaviorMouseKeyboard": "الماوس/لوحة المفاتيح",
         "copyPasteBehaviorMouseKeyboardHint": "يتيح استخدام كل من وضع الماوس ووضع لوحة المفاتيح.",
         "passwordPromptDetection": "الكشف عن إدخال كلمة المرور",
-        "autoReconnect": "إعادة الاتصال التلقائي",
         "enabled": "ممكّن",
         "disabled": "ذوو الإعاقة",
         "syncEnabled": "ستتم الآن مزامنة إعدادات الإدخال مع حسابك",
@@ -1096,6 +1105,54 @@
       },
       "preview": {
         "text": "$ echo 'مرحباً، نيكسترِم!'\nمرحباً، نيكسترِم!\n$ "
+      }
+    },
+    "connections": {
+      "syncLoginRequired": "Please log in to sync connection settings",
+      "connections": {
+        "title": "Session behavior",
+        "syncEnabled": "Connection settings will now sync to your account",
+        "syncDisabled": "Connection settings will no longer sync"
+      },
+      "autoReconnect": {
+        "description": "Reconnect on its own when a connection is lost unexpectedly.",
+        "enabled": "Reconnect automatically",
+        "disabled": "Ask before reconnecting"
+      },
+      "sessionEnd": {
+        "description": "What happens to the tab when a session is ended on the remote host, for example with exit or by signing out.",
+        "close": "Close the tab",
+        "keep": "Keep the tab open"
+      },
+      "agentSessions": {
+        "title": "Agent sessions",
+        "description": "Show sessions opened by the AI assistant or MCP agents as view-only tabs.",
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "remoteDesktop": {
+        "title": "Remote Desktop",
+        "description": "Default display scale for remote desktop sessions. Connections can override it, and a scale picked during a session is remembered on that device.",
+        "scaleAuto": "Automatic (match device)",
+        "syncEnabled": "Remote desktop settings will now sync across devices",
+        "syncDisabled": "Remote desktop settings are now saved on this device only"
+      },
+      "sharedDrive": {
+        "title": "Shared Drive",
+        "description": "What remote desktops can see of this computer through their shared drive. Changes apply to new connections.",
+        "mode": {
+          "folder": "One folder",
+          "disk": "Entire disk",
+          "off": "Nothing",
+          "diskWarning": "Remote desktops can read, change and delete every file on this computer."
+        },
+        "folder": {
+          "title": "Shared folder",
+          "default": "Nexterm Shared in your home folder",
+          "choose": "Choose folder",
+          "reset": "Use default"
+        },
+        "folderError": "The shared folder could not be prepared"
       }
     },
     "fileManager": {
@@ -1170,24 +1227,6 @@
         "single": "نقرة واحدة",
         "double": "انقر نقرًا مزدوجًا",
         "label": "البنود المفتوحة مع"
-      },
-      "sharedDrive": {
-        "title": "محرك الأقراص المشترك",
-        "description": "ما يمكن لأجهزة الكمبيوتر المكتبية البعيدة رؤيته من هذا الكمبيوتر عبر محرك الأقراص المشترك. تُطبق التغييرات على الاتصالات الجديدة.",
-        "mode": {
-          "title": "مشاركة",
-          "folder": "مجلد واحد",
-          "disk": "القرص بأكمله",
-          "off": "لا شيء",
-          "diskWarning": "يمكن لأجهزة الكمبيوتر المكتبية البعيدة قراءة كل ملف موجود على هذا الكمبيوتر وتعديله وحذفه."
-        },
-        "folder": {
-          "title": "مجلد مشترك",
-          "default": "Nexterm تمت مشاركتها في مجلدك الرئيسي",
-          "choose": "اختر مجلدًا",
-          "reset": "استخدام الإعدادات الافتراضية"
-        },
-        "folderError": "تعذر تجهيز المجلد المشترك"
       }
     },
     "authentication": {
@@ -1774,19 +1813,23 @@
       "createFolder": "إنشاء مجلد",
       "deleteFolder": "حذف المجلد",
       "renameFolder": "إعادة تسمية المجلد",
+      "renameOrganization": "Rename Organization",
       "folderSettings": "إعدادات المجلد",
-      "new": "جديد",
-      "sshServer": "خادم SSH",
-      "telnetServer": "خادم Telnet",
-      "rdpServer": "خادم RDP",
-      "vncServer": "خادم VNC",
-      "demoServer": "اتصال تجريبي",
-      "sftpServer": "خادم SFTP",
-      "ftpServer": "خادم FTP",
-      "ftpsServer": "خادم FTPS",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
+      "rustdesk": "RustDesk",
       "createServer": "إنشاء خادم",
       "import": "استيراد",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH-كونفيج",
       "syncIntegration": "المزامنة الآن",
       "syncSuccess": "تمت مزامنة التكامل",
@@ -1841,7 +1884,8 @@
         "zoomReset": "إعادة ضبط مستوى التكبير/التصغير",
         "displayScale": "مقياس العرض ({{scale}}%)",
         "displayScaleAuto": "تلقائي ({{scale}}٪)",
-        "displayScaleReset": "استخدام الإعداد الافتراضي"
+        "displayScaleReset": "استخدام الإعداد الافتراضي",
+        "quality": "Quality"
       },
       "enableSplitView": "تمكين وضع العرض المقسم",
       "disableSplitView": "تعطيل وضع العرض المقسم",
@@ -1873,13 +1917,15 @@
         "icon": "الأيقونة",
         "serverIp": "المضيف",
         "port": "المنفذ",
+        "rustdeskId": "RustDesk ID",
         "protocol": "البروتوكول",
         "username": "اسم المستخدم",
         "password": "كلمة المرور",
         "host": "المضيف",
         "macAddress": "عنوان MAC",
         "wolBroadcastAddress": "عنوان البث",
-        "engine": "المحرك"
+        "engine": "المحرك",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "اسم الخادم",
@@ -1919,7 +1965,6 @@
         "display": {
           "title": "إعدادات العرض",
           "description": "ضبط عمق الألوان، وسلوك تغيير الحجم، وتغيير النسب للشاشة البعيدة",
-          "colorDepth": "عمق اللون",
           "resizeMethod": "طريقة تغيير الحجم",
           "displayScale": "مقياس العرض",
           "displayScaleAuto": "تلقائي (مطابقة هذا الجهاز)",
@@ -1951,6 +1996,10 @@
           "backspace": "مسافة للخلف",
           "delete": "حذف",
           "functionKeys": "مفاتيح الوظائف"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
@@ -2247,14 +2296,34 @@
       "address": "العنوان",
       "addressPlaceholder": "أدخل عنوانًا"
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms",
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "اسحب الملفات لتحميلها إلى الخادم البعيد",
       "toast": {
         "uploadedSingle": "تم تحميل ملف «{{name}}» إلى محرك الأقراص البعيد",
         "uploadedMultiple": "تم تحميل ملفات {{count}} إلى محرك الأقراص البعيد",
         "uploadFailed": "{{count}} فشل تحميل الملف (الملفات)",
-        "uploadPartial": "{{failed}} فشل تحميل الملف (الملفات)، {{succeeded}} تم بنجاح",
-        "downloaded": "تم تنزيل ملف «{{name}}» من جهاز بعيد"
+        "uploadPartial": "{{failed}} فشل تحميل الملف (الملفات)، {{succeeded}} تم بنجاح"
       }
     },
     "automatedSession": {
@@ -2358,6 +2427,16 @@
         "ask_user": "سؤال"
       }
     },
+    "terminalSearch": {
+      "open": "Search",
+      "placeholder": "Find",
+      "noResults": "No results",
+      "previous": "Previous match",
+      "next": "Next match",
+      "caseSensitive": "Match case",
+      "wholeWord": "Match whole word",
+      "regex": "Use regular expression"
+    },
     "commandSuggestion": {
       "open": "إنشاء أمر",
       "placeholder": "صف الأمر...",
@@ -2447,9 +2526,13 @@
     "title": "احصل على الدعم",
     "subtitle": "هل تحتاج إلى مساعدة أو ترغب في المساهمة؟",
     "footer": "شكراً لاستخدامك \"نيكستيرم\"!",
+    "bug": {
+      "title": "الإبلاغ عن خطأ",
+      "description": "يفتح تقريرًا عن الخلل مع إدخال رقم إصدارك تلقائيًّا."
+    },
     "issues": {
-      "title": "الإبلاغ عن مشكلة",
-      "description": "هل عثرت على خطأ أو لديك طلب ميزة؟"
+      "title": "تصفح الأعداد",
+      "description": "ابحث في التقارير الموجودة أو اطلب إضافة ميزة."
     },
     "discord": {
       "title": "انضم إلى ديسكورد",

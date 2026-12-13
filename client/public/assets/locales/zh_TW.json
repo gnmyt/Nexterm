@@ -205,19 +205,22 @@
       "qrCodeExpired": "QR 代碼已過期。請再試一次。",
       "connection": {
         "title": "連線失敗",
+        "lostTitle": "Connection lost",
+        "endedTitle": "Session ended",
+        "endedDescription": "The session was ended on the remote host.",
+        "interrupted": "The connection to the server was interrupted.",
         "close": "關閉標籤",
         "reconnect": "重新連線",
-        "reconnectNow": "重新連線",
+        "reconnectNow": "Reconnect now",
         "reconnecting": "重新連線至…",
         "reconnectingIn": "將於 {{seconds}}秒後重新連線",
-        "reconnectAttempt": "嘗試 {{count}} 的 {{max}}",
+        "reconnectAttempt": "Attempt {{count}} of {{max}}",
         "hostUnreachable": "遠端主機無法連線",
         "refused": "遠端主機拒絕連線",
         "timeout": "連線超時",
         "authenticationFailed": "驗證失敗",
         "permissionDenied": "拒絕許可",
         "failed": "連線失敗",
-        "closedUnexpectedly": "連線意外關閉",
         "error": "發生連線錯誤",
         "scriptClosedUnexpectedly": "腳本連線意外關閉",
         "scriptError": "發生腳本連線錯誤",
@@ -550,11 +553,11 @@
           "noData": "無系統資訊"
         },
         "memory": {
-          "title": "Memory",
-          "summary": "{{used}} of {{total}} ({{percent}}%)",
-          "used": "Used",
-          "cache": "Buffers / Cache",
-          "free": "Free"
+          "title": "記憶",
+          "summary": "{{used}} 來自 {{total}} ({{percent}}%)",
+          "used": "二手",
+          "cache": "緩衝區／快取",
+          "free": "免費"
         },
         "performance": {
           "title": "績效指標",
@@ -669,6 +672,7 @@
       "appearance": "外觀",
       "terminal": "終端",
       "fileManager": "檔案管理員",
+      "connections": "Connections",
       "keymaps": "關鍵圖",
       "identities": "身份",
       "sessions": "會議",
@@ -772,7 +776,6 @@
       "sessionSyncAcrossDevicesDesc": "會話可跨裝置使用並同步處理",
       "sessionSyncSameBrowserDesc": "會話將同步處理目前使用者的會話",
       "sessionSyncSameTabDesc": "會話會同步顯示在您的瀏覽器標籤中",
-      "showAgentSessionsDesc": "將由 AI 助理或 MCP 代理所開啟的會話以唯讀分頁顯示",
       "twoFactorDialog": {
         "title": "啟用 2FA",
         "description": "使用驗證器應用程式掃描驗證碼或手動輸入 <span class=\"totp-code\">{{secret}}</span>手動輸入。",
@@ -825,13 +828,7 @@
         "neverUsed": "從未使用過",
         "expires": "有效期至 {{date}}",
         "delete": "刪除"
-      },
-      "remoteDesktop": "遠端桌面",
-      "remoteDesktopDescription": "遠端桌面連線的預設顯示比例。連線可覆寫此設定，且在連線期間選用的比例會儲存在該裝置上。",
-      "remoteDesktopScale": "顯示比例",
-      "remoteDesktopScaleAuto": "自動（匹配裝置）",
-      "remoteDesktopSyncEnabled": "遠端桌面設定現在將在各裝置間同步",
-      "remoteDesktopSyncDisabled": "遠端桌面設定現僅儲存於此裝置上"
+      }
     },
     "passwordChange": {
       "title": "變更密碼",
@@ -851,6 +848,7 @@
       "noOrganizations": "您還沒有任何組織。",
       "noOrganizationsDescription": "建立一個，開始與您的團隊合作。",
       "invite": "邀請",
+      "edit": "編輯",
       "delete": "刪除",
       "leave": "離開",
       "members": "會員",
@@ -898,6 +896,7 @@
       "leaveConfirmation": "您確定要離開這個組織嗎？",
       "dialog": {
         "title": "建立組織",
+        "editTitle": "編輯組織",
         "fields": {
           "name": "名稱",
           "namePlaceholder": "組織名稱",
@@ -906,12 +905,15 @@
         },
         "actions": {
           "cancel": "取消",
-          "create": "建立"
+          "create": "建立",
+          "save": "儲存"
         },
         "messages": {
           "nameRequired": "必須填寫組織名稱",
           "createSuccess": "成功建立組織",
-          "createFailed": "建立組織失敗"
+          "createFailed": "建立組織失敗",
+          "updateSuccess": "組織更新成功",
+          "updateFailed": "無法更新組織"
         }
       },
       "sessionSettings": {
@@ -1028,6 +1030,14 @@
         "pasteidentitypassword": {
           "title": "貼上身份密碼",
           "description": "貼上目前 SSH 連線身份之密碼"
+        },
+        "streamstats": {
+          "title": "Stream Statistics",
+          "description": "Show live statistics for the current remote desktop session"
+        },
+        "terminalsearch": {
+          "title": "Terminal Search",
+          "description": "Search the scrollback of the current terminal"
         }
       },
       "recorder": {
@@ -1082,7 +1092,6 @@
         "copyPasteBehaviorMouseKeyboard": "滑鼠／鍵盤",
         "copyPasteBehaviorMouseKeyboardHint": "同時啟用滑鼠和鍵盤模式。",
         "passwordPromptDetection": "密碼輸入偵測",
-        "autoReconnect": "自動重新連線",
         "enabled": "已啟用",
         "disabled": "已停用",
         "syncEnabled": "輸入設定現在將同步至您的帳戶",
@@ -1096,6 +1105,54 @@
       },
       "preview": {
         "text": "$ echo 'Hi, Nexterm!\n嗨，Nexterm\n$ "
+      }
+    },
+    "connections": {
+      "syncLoginRequired": "Please log in to sync connection settings",
+      "connections": {
+        "title": "Session behavior",
+        "syncEnabled": "Connection settings will now sync to your account",
+        "syncDisabled": "Connection settings will no longer sync"
+      },
+      "autoReconnect": {
+        "description": "Reconnect on its own when a connection is lost unexpectedly.",
+        "enabled": "Reconnect automatically",
+        "disabled": "Ask before reconnecting"
+      },
+      "sessionEnd": {
+        "description": "What happens to the tab when a session is ended on the remote host, for example with exit or by signing out.",
+        "close": "Close the tab",
+        "keep": "Keep the tab open"
+      },
+      "agentSessions": {
+        "title": "Agent sessions",
+        "description": "Show sessions opened by the AI assistant or MCP agents as view-only tabs.",
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "remoteDesktop": {
+        "title": "Remote Desktop",
+        "description": "Default display scale for remote desktop sessions. Connections can override it, and a scale picked during a session is remembered on that device.",
+        "scaleAuto": "Automatic (match device)",
+        "syncEnabled": "Remote desktop settings will now sync across devices",
+        "syncDisabled": "Remote desktop settings are now saved on this device only"
+      },
+      "sharedDrive": {
+        "title": "Shared Drive",
+        "description": "What remote desktops can see of this computer through their shared drive. Changes apply to new connections.",
+        "mode": {
+          "folder": "One folder",
+          "disk": "Entire disk",
+          "off": "Nothing",
+          "diskWarning": "Remote desktops can read, change and delete every file on this computer."
+        },
+        "folder": {
+          "title": "Shared folder",
+          "default": "Nexterm Shared in your home folder",
+          "choose": "Choose folder",
+          "reset": "Use default"
+        },
+        "folderError": "The shared folder could not be prepared"
       }
     },
     "fileManager": {
@@ -1170,24 +1227,6 @@
         "single": "單擊",
         "double": "雙擊",
         "label": "未結項目包含"
-      },
-      "sharedDrive": {
-        "title": "共用磁碟機",
-        "description": "遠端桌面可透過共用磁碟機查看這台電腦的哪些內容。變更將套用至新的連線。",
-        "mode": {
-          "title": "分享",
-          "folder": "一個資料夾",
-          "disk": "整個磁碟",
-          "off": "沒有什麼",
-          "diskWarning": "遠端桌面可以讀取、修改及刪除這台電腦上的所有檔案。"
-        },
-        "folder": {
-          "title": "共用資料夾",
-          "default": "Nexterm 已分享至您的主資料夾",
-          "choose": "選擇資料夾",
-          "reset": "使用預設值"
-        },
-        "folderError": "無法準備共用資料夾"
       }
     },
     "authentication": {
@@ -1774,19 +1813,23 @@
       "createFolder": "建立資料夾",
       "deleteFolder": "刪除資料夾",
       "renameFolder": "重新命名資料夾",
+      "renameOrganization": "重新命名組織",
       "folderSettings": "資料夾設定",
-      "new": "新款",
-      "sshServer": "SSH 伺服器",
-      "telnetServer": "Telnet 伺服器",
-      "rdpServer": "RDP 伺服器",
-      "vncServer": "VNC 伺服器",
-      "demoServer": "示範連線",
-      "sftpServer": "SFTP 伺服器",
-      "ftpServer": "FTP 伺服器",
-      "ftpsServer": "FTPS 伺服器",
+      "newServer": "New Server",
+      "newPc": "New PC",
+      "ssh": "SSH",
+      "telnet": "Telnet",
+      "rdp": "RDP",
+      "vnc": "VNC",
+      "sftp": "SFTP",
+      "ftp": "FTP",
+      "ftps": "FTPS",
+      "pve": "Proxmox VE",
+      "demo": "Demo",
+      "moonlight": "Moonlight",
+      "rustdesk": "RustDesk",
       "createServer": "建立伺服器",
       "import": "進口",
-      "pve": "Proxmox VE",
       "sshConfig": "SSH-Config",
       "syncIntegration": "立即同步",
       "syncSuccess": "整合已同步",
@@ -1841,7 +1884,8 @@
         "zoomReset": "重設縮放比例",
         "displayScale": "顯示比例 ({{scale}}%)",
         "displayScaleAuto": "自動 ({{scale}}%)",
-        "displayScaleReset": "使用預設值"
+        "displayScaleReset": "使用預設值",
+        "quality": "Quality"
       },
       "enableSplitView": "啟用分屏檢視",
       "disableSplitView": "停用分屏檢視",
@@ -1873,13 +1917,15 @@
         "icon": "圖示",
         "serverIp": "主機",
         "port": "港口",
+        "rustdeskId": "RustDesk ID",
         "protocol": "規範",
         "username": "使用者名稱",
         "password": "密碼",
         "host": "主機",
         "macAddress": "MAC 位址",
         "wolBroadcastAddress": "廣播地址",
-        "engine": "引擎"
+        "engine": "引擎",
+        "streamApp": "Application"
       },
       "placeholders": {
         "serverName": "伺服器名稱",
@@ -1919,7 +1965,6 @@
         "display": {
           "title": "顯示器設定",
           "description": "設定遠端顯示器的色彩深度、尺寸調整行為及縮放比例",
-          "colorDepth": "色彩深度",
           "resizeMethod": "調整大小方法",
           "displayScale": "顯示比例",
           "displayScaleAuto": "自動（與此裝置配對）",
@@ -1951,6 +1996,10 @@
           "backspace": "退格",
           "delete": "刪除",
           "functionKeys": "功能鍵"
+        },
+        "relativeMouse": {
+          "title": "Capture Mouse",
+          "description": "Lock the pointer to the stream, useful for games"
         }
       },
       "identities": {
@@ -2247,14 +2296,34 @@
       "address": "地址",
       "addressPlaceholder": "輸入地址"
     },
+    "stream": {
+      "unsupported": "This display stream can only be decoded over HTTPS.",
+      "stats": {
+        "title": "Stream",
+        "video": "Video",
+        "patches": "Patches",
+        "frameRate": "Frame rate",
+        "bitrate": "Bitrate",
+        "latency": "Capture to screen",
+        "latencyChart": "Latency",
+        "network": "Network",
+        "roundTrip": "Round trip",
+        "decode": "decode {{value}}",
+        "fps": "fps",
+        "kbps": "kbit/s",
+        "mbps": "Mbit/s",
+        "ms": "ms",
+        "polling": "Long polling",
+        "streaming": "HTTP streaming"
+      }
+    },
     "remoteDesktop": {
       "dropOverlay": "將檔案拖放至此處以上傳至遠端",
       "toast": {
         "uploadedSingle": "已將「{{name}}」上傳至遠端磁碟機",
         "uploadedMultiple": "已將 {{count}} 個檔案上傳至遠端磁碟機",
         "uploadFailed": "{{count}} 無法上傳檔案",
-        "uploadPartial": "{{failed}} 檔案上傳失敗， {{succeeded}} 上傳成功",
-        "downloaded": "從遠端下載了「{{name}}」"
+        "uploadPartial": "{{failed}} 檔案上傳失敗， {{succeeded}} 上傳成功"
       }
     },
     "automatedSession": {
@@ -2358,6 +2427,16 @@
         "ask_user": "問題"
       }
     },
+    "terminalSearch": {
+      "open": "Search",
+      "placeholder": "Find",
+      "noResults": "No results",
+      "previous": "Previous match",
+      "next": "Next match",
+      "caseSensitive": "Match case",
+      "wholeWord": "Match whole word",
+      "regex": "Use regular expression"
+    },
     "commandSuggestion": {
       "open": "產生指令",
       "placeholder": "請說明該指令……",
@@ -2447,9 +2526,13 @@
     "title": "取得支援",
     "subtitle": "需要協助或想要貢獻心力？",
     "footer": "感謝您使用 Nexterm！",
+    "bug": {
+      "title": "回報錯誤",
+      "description": "開啟一份已填入您所使用版本的錯誤回報。"
+    },
     "issues": {
-      "title": "報告問題",
-      "description": "發現錯誤或有功能需求？"
+      "title": "瀏覽各期",
+      "description": "搜尋現有報告或提出功能需求。"
     },
     "discord": {
       "title": "加入討論區",
