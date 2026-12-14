@@ -3391,10 +3391,10 @@ mute-stream@^4.0.0:
   resolved "https://registry.yarnpkg.com/mute-stream/-/mute-stream-4.0.0.tgz#3b04c237748aa7a2c93d8b5093cb001eaca1fbeb"
   integrity sha512-gSrprq0fJ3EiOErzjdIZrjysVVmJ4uu1QWfCDss5LypA5OXvrMje5Ym5z6V6RLyJ2eF87lasX7t6a0AnFvZblg==
 
-mysql2@^3.26.1:
-  version "3.26.1"
-  resolved "https://registry.yarnpkg.com/mysql2/-/mysql2-3.26.1.tgz#cf975916a7f65aae023c1067a6c317a51c32cf93"
-  integrity sha512-oaKGziozCVXn3/UQyGIvtSqdWyjbPx04+7/p9QAWOmPkUVSirQpzYaiT6stQys2dOeakrHvM4q46YUXpmUkt8w==
+mysql2@^3.26.6:
+  version "3.26.6"
+  resolved "https://registry.yarnpkg.com/mysql2/-/mysql2-3.26.6.tgz#423a1040eef97920d8d0072e04158b0937e908b0"
+  integrity sha512-Yspjv8EiJ/L5e7F4I/bOGyMBr46WMRlEwouEBQPmZmGoYVwbAPLcgJC8ebULQ9kmTguLoB9YwKWGCTfJeDPg7g==
   dependencies:
     aws-ssl-profiles "^1.1.2"
     generate-function "^2.3.1"
