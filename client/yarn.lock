@@ -537,10 +537,10 @@
   resolved "https://registry.yarnpkg.com/@rolldown/pluginutils/-/pluginutils-1.1.1.tgz#bdb13954851dc43ef5b03992618e0ed5e03c0598"
   integrity sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==
 
-"@simplewebauthn/browser@^14.0.0":
-  version "14.0.0"
-  resolved "https://registry.yarnpkg.com/@simplewebauthn/browser/-/browser-14.0.0.tgz#4b65e1d1c9d4dbe37b15a97897d797fe6b1b8d68"
-  integrity sha512-1odWVqeEBTl7lJ9zMKLEsmTlnyrDO5iRcTvfMKKk1WThUnp/i8JJdffdj2icP+tty159s4PgwE3BiMoEW9NFow==
+"@simplewebauthn/browser@^14.2.0":
+  version "14.2.0"
+  resolved "https://registry.yarnpkg.com/@simplewebauthn/browser/-/browser-14.2.0.tgz#a12bf3b8fe8c3ee0d8daa09cc3d70964d6b6dc4f"
+  integrity sha512-NQlI3PqGBCJ6HN/VdEltGWr4fqPawbDftgULgMJKd9H84rcJ/I7u11zXjCz7hBHf3/RlhOhXIeuPJo7jbJhu7w==
 
 "@tauri-apps/api@^2", "@tauri-apps/api@^2.12.0":
   version "2.12.5"
