@@ -19,7 +19,7 @@
     "@inquirer/password": "^6.0.0",
     "@modelcontextprotocol/sdk": "^1.32.1",
     "@napi-rs/canvas": "npm:@nexterm/canvas@1.2.1",
-    "@simplewebauthn/server": "^14.1.0",
+    "@simplewebauthn/server": "^14.2.0",
     "ai": "^7.1.4",
     "archiver": "^8.0.0",
     "bcrypt": "^6.0.0",
