@@ -30,8 +30,8 @@ importers:
         specifier: ^7.18.7
         version: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       sass:
-        specifier: ^1.108.2
-        version: 1.108.2
+        specifier: ^1.109.0
+        version: 1.109.0
     devDependencies:
       '@types/react':
         specifier: ^19.3.3
@@ -41,7 +41,7 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
         specifier: ^6.3.1
-        version: 6.3.1(vite@8.4.2(esbuild@0.27.2)(sass@1.108.2))
+        version: 6.3.1(vite@8.4.2(esbuild@0.27.2)(sass@1.109.0))
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(supports-color@7.2.0)
@@ -56,7 +56,7 @@ importers:
         version: 0.5.8(eslint@10.17.0(supports-color@7.2.0))
       vite:
         specifier: ^8.4.2
-        version: 8.4.2(esbuild@0.27.2)(sass@1.108.2)
+        version: 8.4.2(esbuild@0.27.2)(sass@1.109.0)
 
 packages:
 
@@ -1326,10 +1326,6 @@ packages:
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
-  picomatch@4.0.3:
-    resolution: {integrity: sha512-5gTmgEY/sqK6gFXLIsQNH19lWb4ebPDLA4SdLP7dsWkIXHWlG66oPuVvXSGFPppYZz8ZDZq0dYYrbHfBCVUb1Q==}
-    engines: {node: '>=12'}
-
   picomatch@4.0.7:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
@@ -1422,8 +1418,8 @@ packages:
     resolution: {integrity: sha512-x/+Cz4YrimQxQccJf5mKEbIa1NzeCRNI5Ecl/ekmlYaampdNLPalVyIcCZNNH3MvmqBugV5TMYZXv0ljslUlaw==}
     engines: {node: '>= 0.4'}
 
-  sass@1.108.2:
-    resolution: {integrity: sha512-kugK8djotnG9HQRPTOf36asKYlxg8rWWsNLYHOgWDIVOiZQqlRfKBgF4XXM6kfw146kIDMvm57B4GIkvDSyTzA==}
+  sass@1.109.0:
+    resolution: {integrity: sha512-tjCm9Z8mutJQqosjpjrupwdUNo47XyH7l4oqvURS/Gyz1WlBeEV+Jo0ZOyhlIZrmFi+2Zz196Sa/bkX8l1lPRw==}
     engines: {node: '>=20.19.0'}
     hasBin: true
 
@@ -1472,10 +1468,6 @@ packages:
   side-channel@1.1.0:
     resolution: {integrity: sha512-ZX99e6tRweoUXqR+VBrslhda51Nh5MTQwou5tnUDgbtyM0dBgmhEDtWGP/xbKn6hqfPRHujUNwz5fy/wbbhnpw==}
     engines: {node: '>= 0.4'}
-
-  source-map-js@1.2.1:
-    resolution: {integrity: sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA==}
-    engines: {node: '>=0.10.0'}
 
   source-map-js@1.3.0:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
@@ -1965,7 +1957,7 @@ snapshots:
       detect-libc: 2.1.2
       is-glob: 4.0.3
       node-addon-api: 7.1.1
-      picomatch: 4.0.3
+      picomatch: 4.0.7
     optionalDependencies:
       '@parcel/watcher-android-arm64': 2.5.4
       '@parcel/watcher-darwin-arm64': 2.5.4
@@ -2046,10 +2038,10 @@ snapshots:
     dependencies:
       csstype: 3.2.3
 
-  '@vitejs/plugin-react@6.3.1(vite@8.4.2(esbuild@0.27.2)(sass@1.108.2))':
+  '@vitejs/plugin-react@6.3.1(vite@8.4.2(esbuild@0.27.2)(sass@1.109.0))':
     dependencies:
       '@rolldown/pluginutils': 1.1.1
-      vite: 8.4.2(esbuild@0.27.2)(sass@1.108.2)
+      vite: 8.4.2(esbuild@0.27.2)(sass@1.109.0)
 
   acorn-jsx@5.3.2(acorn@8.19.0):
     dependencies:
@@ -2910,9 +2902,6 @@ snapshots:
 
   picocolors@1.1.1: {}
 
-  picomatch@4.0.3:
-    optional: true
-
   picomatch@4.0.7: {}
 
   possible-typed-array-names@1.1.0: {}
@@ -3032,11 +3021,11 @@ snapshots:
       es-errors: 1.3.0
       is-regex: 1.2.1
 
-  sass@1.108.2:
+  sass@1.109.0:
     dependencies:
       chokidar: 5.0.0
       immutable: 5.2.1
-      source-map-js: 1.2.1
+      source-map-js: 1.3.0
     optionalDependencies:
       '@parcel/watcher': 2.5.4
 
@@ -3101,8 +3090,6 @@ snapshots:
       side-channel-list: 1.0.0
       side-channel-map: 1.0.1
       side-channel-weakmap: 1.0.2
-
-  source-map-js@1.2.1: {}
 
   source-map-js@1.3.0: {}
 
@@ -3221,7 +3208,7 @@ snapshots:
     dependencies:
       punycode: 2.3.1
 
-  vite@8.4.2(esbuild@0.27.2)(sass@1.108.2):
+  vite@8.4.2(esbuild@0.27.2)(sass@1.109.0):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -3232,7 +3219,7 @@ snapshots:
       esbuild: 0.27.2
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
-      sass: 1.108.2
+      sass: 1.109.0
 
   which-boxed-primitive@1.1.1:
     dependencies:
