@@ -58,6 +58,6 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
     "sass-embedded": "^1.109.0",
-    "vite": "^8.4.2"
+    "vite": "^8.4.3"
   }
 }
