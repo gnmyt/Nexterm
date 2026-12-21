@@ -1239,10 +1239,10 @@
   resolved "https://registry.yarnpkg.com/@shikijs/vscode-textmate/-/vscode-textmate-10.0.2.tgz#a90ab31d0cc1dfb54c66a69e515bf624fa7b2224"
   integrity sha512-83yeghZ2xxin3Nj8z1NMd/NCuca+gsYXswywDy5bHvwlWL8tpTQmzGeUuHd9FC3E/SBEMvzJRwWEOz5gGes9Qg==
 
-"@simplewebauthn/server@^14.2.0":
-  version "14.2.0"
-  resolved "https://registry.yarnpkg.com/@simplewebauthn/server/-/server-14.2.0.tgz#8d73fe93ea3a2604e9a0c4d1d5ce4dd01c6fb4c6"
-  integrity sha512-PxdSgEtVECr8UVuPMuH5h8dfbywrd8uw+daU/q8mx/Aoxr2dLmd/PIIuXmf9t4gKBKlDn6hX4DfsBTsVF03AjQ==
+"@simplewebauthn/server@^14.2.1":
+  version "14.2.1"
+  resolved "https://registry.yarnpkg.com/@simplewebauthn/server/-/server-14.2.1.tgz#0ff1bcdf0520300dfaaf2dc1dcfcbdb2318674bf"
+  integrity sha512-SXV9oOVsVoS22waxI5QvOVjUSZ+n7BTIbbMkl2MoAJ2D+EoCLaTUOVm454wVScLDmu//H3SpNfvDWrwZfsM2eA==
   dependencies:
     "@hexagon/base64" "^1.1.27"
     "@levischuck/tiny-cbor" "^0.2.2"
