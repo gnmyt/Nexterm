@@ -10,14 +10,14 @@
     "@ai-sdk/provider" "4.0.43"
     "@ai-sdk/provider-utils" "5.0.96"
 
-"@ai-sdk/gateway@4.0.175":
-  version "4.0.175"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/gateway/-/gateway-4.0.175.tgz#9f2f63582fc0851848f90cb5724f61f90ed6b184"
-  integrity sha512-2vp2xuRxAwXhM9xt3MI5ZW0btXgLO35NQuSbtHw20OBoCy7e5Eiv6zYD6BY26EQL9zEE4alCm8arZnVlpj5SnA==
+"@ai-sdk/gateway@4.0.176":
+  version "4.0.176"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/gateway/-/gateway-4.0.176.tgz#55ab1d8ce8b1c07a261cd5652ac66af2aa7216ff"
+  integrity sha512-Z2lARnYzucflgIe3i3GT3XxhKbqgiU/J4u8H0YZujcFEinDbxNYENKBbQZTvUlThDuW5A8VLadaE6K78h2U8Rg==
   dependencies:
     "@ai-sdk/provider" "4.0.43"
     "@ai-sdk/provider-utils" "5.0.96"
-    "@vercel/oidc" "6.0.3"
+    "@vercel/oidc" "6.0.4"
 
 "@ai-sdk/openai-compatible@^3.0.109":
   version "3.0.109"
@@ -27,10 +27,10 @@
     "@ai-sdk/provider" "4.0.43"
     "@ai-sdk/provider-utils" "5.0.96"
 
-"@ai-sdk/openai@^4.0.140":
-  version "4.0.140"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/openai/-/openai-4.0.140.tgz#6b17140238694e01d04002a7498a94770db825e5"
-  integrity sha512-mfNSxGOuOhqcFXrHISWZTGFn05h+/TT8wL2K6oO3oBopyFC/9dqkZpdhcXsZaMAwl1Dk+KTGwZQqkxwR8AWlVw==
+"@ai-sdk/openai@^4.0.141":
+  version "4.0.141"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/openai/-/openai-4.0.141.tgz#d0d599bd61ad55dcb638b5b2d3f75bfdec99e932"
+  integrity sha512-Oh/jFnxa+fnmUE31w4chXuFZdPXYjMWFRHiWMIem4ZGPdGcvXJhZ8j0T8SWH7piUiZgfogQltXr2zl0G4AOXiw==
   dependencies:
     "@ai-sdk/provider" "4.0.43"
     "@ai-sdk/provider-utils" "5.0.96"
@@ -1388,10 +1388,10 @@
   dependencies:
     execa "5.1.1"
 
-"@vercel/oidc@6.0.3":
-  version "6.0.3"
-  resolved "https://registry.yarnpkg.com/@vercel/oidc/-/oidc-6.0.3.tgz#93bb2f7f6ec1d37a466130d8afa739fa3f78e5cc"
-  integrity sha512-fZ1vuZwhE7QKQgMJyyS4gb/cE8nWrQx1GdANKe6IoflYa0LwzC6PvUW2F3tWQkWMgKoEQ31ouZP6ZugBhKVsaA==
+"@vercel/oidc@6.0.4":
+  version "6.0.4"
+  resolved "https://registry.yarnpkg.com/@vercel/oidc/-/oidc-6.0.4.tgz#adc42d63d89ff6b2412a5f9ed21cbda8a979efd8"
+  integrity sha512-hB5/ECra9GkJ4hVlw4aAglLe5B6HTMBcRAJqGUmWD3SoEuSksrKwjajAmnWguNPxMMioMuXN2H6rFlahV4AcaQ==
   dependencies:
     "@vercel/cli-config" "0.6.1"
     "@vercel/cli-exec" "2.0.2"
@@ -1612,12 +1612,12 @@ agent-base@^7.1.0, agent-base@^7.1.2:
   resolved "https://registry.yarnpkg.com/agent-base/-/agent-base-7.1.4.tgz#e3cd76d4c548ee895d3c3fd8dc1f6c5b9032e7a8"
   integrity sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==
 
-ai@^7.1.14:
-  version "7.1.14"
-  resolved "https://registry.yarnpkg.com/ai/-/ai-7.1.14.tgz#67a9b8ced350142b650deacb4b92b5a58078478d"
-  integrity sha512-2TSXDKTcXNNyoxPfvHw+5u1ujneTTbfisU/uP3T3sqdUJBJ7bG7JQI/uoR5u3rK4TIyj6s20zTzYHHgRf0wpBg==
+ai@^7.1.15:
+  version "7.1.15"
+  resolved "https://registry.yarnpkg.com/ai/-/ai-7.1.15.tgz#0549a06874146b3fce59aee77dee1ee26440e5b5"
+  integrity sha512-HLesnufbVRwzNT0BFhS1sZubuep7PKMVPPs0ddCelZsyXExlLLNzMaRWVYYrtyAfJVM0TxwB/iAHklPQy+319A==
   dependencies:
-    "@ai-sdk/gateway" "4.0.175"
+    "@ai-sdk/gateway" "4.0.176"
     "@ai-sdk/provider" "4.0.43"
     "@ai-sdk/provider-utils" "5.0.96"
 
