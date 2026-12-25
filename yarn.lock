@@ -2,43 +2,43 @@
 # yarn lockfile v1
 
 
-"@ai-sdk/anthropic@^4.0.125":
-  version "4.0.125"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/anthropic/-/anthropic-4.0.125.tgz#9660ffa9cfc71b04edf4fe216335b02d4885be45"
-  integrity sha512-MfGkL2sMb5poZo0ih4/mEGmOL3B6mDG0NsE9RyKaE3CysPRaNs1k3dD3wFOTwGApSKHonM3sLQgBWUSTLriAjw==
+"@ai-sdk/anthropic@^4.0.127":
+  version "4.0.127"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/anthropic/-/anthropic-4.0.127.tgz#367e9b163a7e5886e2ac593f0db78ce3bafe32f7"
+  integrity sha512-xo74LjBLk4HirzCS8GmQSqngZv8+CXQ9MEsYVFlfAFew2y8PQhFnmNdmtSDC+ehcxWWMBj2l41c5lsy+c5GSdg==
   dependencies:
     "@ai-sdk/provider" "4.0.43"
-    "@ai-sdk/provider-utils" "5.0.96"
+    "@ai-sdk/provider-utils" "5.0.98"
 
-"@ai-sdk/gateway@4.0.176":
-  version "4.0.176"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/gateway/-/gateway-4.0.176.tgz#55ab1d8ce8b1c07a261cd5652ac66af2aa7216ff"
-  integrity sha512-Z2lARnYzucflgIe3i3GT3XxhKbqgiU/J4u8H0YZujcFEinDbxNYENKBbQZTvUlThDuW5A8VLadaE6K78h2U8Rg==
+"@ai-sdk/gateway@4.0.178":
+  version "4.0.178"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/gateway/-/gateway-4.0.178.tgz#18a786cb2e0c26e2f40cd54a36974e7c93bc074e"
+  integrity sha512-vswGthV9Yi+uTmKbtbJkNUqkcBG/aCAQfvZc1dz9roMldNLKuwDLRq/AA1Ud4g8pjVl06HhcPGhK9/pjNXaqHQ==
   dependencies:
     "@ai-sdk/provider" "4.0.43"
-    "@ai-sdk/provider-utils" "5.0.96"
+    "@ai-sdk/provider-utils" "5.0.98"
     "@vercel/oidc" "6.0.4"
 
-"@ai-sdk/openai-compatible@^3.0.109":
-  version "3.0.109"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/openai-compatible/-/openai-compatible-3.0.109.tgz#29f29734804bc74da51201074871a55cf649aa31"
-  integrity sha512-mU9jaxRbq1NYT077a7jiOVl4/OR78X0j45xFFy0lJtCfQTj/ijW6yZxq9L55uSurWBAIAJq19WZjFACiR2Zn0g==
+"@ai-sdk/openai-compatible@^3.0.111":
+  version "3.0.111"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/openai-compatible/-/openai-compatible-3.0.111.tgz#bb0ae3dd9ebaf4b593c9950c876caa91d5e73358"
+  integrity sha512-5VyBdjLO/aXru/p0n9HOFM8l8n9dbAQeLkL+9a2XDDbBLu+WF3AAmasakmuKcrbE6CJEsE16pG3AXC//B/WNLw==
   dependencies:
     "@ai-sdk/provider" "4.0.43"
-    "@ai-sdk/provider-utils" "5.0.96"
+    "@ai-sdk/provider-utils" "5.0.98"
 
-"@ai-sdk/openai@^4.0.141":
-  version "4.0.141"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/openai/-/openai-4.0.141.tgz#d0d599bd61ad55dcb638b5b2d3f75bfdec99e932"
-  integrity sha512-Oh/jFnxa+fnmUE31w4chXuFZdPXYjMWFRHiWMIem4ZGPdGcvXJhZ8j0T8SWH7piUiZgfogQltXr2zl0G4AOXiw==
+"@ai-sdk/openai@^4.0.143":
+  version "4.0.143"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/openai/-/openai-4.0.143.tgz#a94f8040288ededb47b08afd3ac8c813df733795"
+  integrity sha512-oOTeHQ2GNw4BoIvi8KbvrLWt6AsnB+n5cZnilH+XemARfMCUSQ/nutO6H2RVrDGc+DMAH0OAQT//9hBpRR9Buw==
   dependencies:
     "@ai-sdk/provider" "4.0.43"
-    "@ai-sdk/provider-utils" "5.0.96"
+    "@ai-sdk/provider-utils" "5.0.98"
 
-"@ai-sdk/provider-utils@5.0.96":
-  version "5.0.96"
-  resolved "https://registry.yarnpkg.com/@ai-sdk/provider-utils/-/provider-utils-5.0.96.tgz#8661978ed575d0a54ea220250056819624692b8f"
-  integrity sha512-/Yj9xAWB2n/hC5PGYnQZJwahxo0Q5/oTbyX59AC8bscProOFbJ9flhFHHy0iaY/bWifKSziaeZYeimqn0EY5Rg==
+"@ai-sdk/provider-utils@5.0.98":
+  version "5.0.98"
+  resolved "https://registry.yarnpkg.com/@ai-sdk/provider-utils/-/provider-utils-5.0.98.tgz#03cf8a4a3e76617ad1b2c3b6512ef5e92bf17914"
+  integrity sha512-p2vDkPKt9n/8OuP7LNnZWuNHKADkmEvkCZC0mZStFFduf4wdiAzKjBEogJfzYRzHQeLnmJVM5sV8Gn7ln/O1dw==
   dependencies:
     "@ai-sdk/provider" "4.0.43"
     "@standard-schema/spec" "^1.1.0"
@@ -1612,14 +1612,14 @@ agent-base@^7.1.0, agent-base@^7.1.2:
   resolved "https://registry.yarnpkg.com/agent-base/-/agent-base-7.1.4.tgz#e3cd76d4c548ee895d3c3fd8dc1f6c5b9032e7a8"
   integrity sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==
 
-ai@^7.1.15:
-  version "7.1.15"
-  resolved "https://registry.yarnpkg.com/ai/-/ai-7.1.15.tgz#0549a06874146b3fce59aee77dee1ee26440e5b5"
-  integrity sha512-HLesnufbVRwzNT0BFhS1sZubuep7PKMVPPs0ddCelZsyXExlLLNzMaRWVYYrtyAfJVM0TxwB/iAHklPQy+319A==
+ai@^7.1.17:
+  version "7.1.17"
+  resolved "https://registry.yarnpkg.com/ai/-/ai-7.1.17.tgz#8cbafda3e0ffe35d63bf52940ad3ffabe3ef9b39"
+  integrity sha512-tGMZeaK50RtHaPkBnIdps2TqA7wHp6TmFT7fppwlxpXz/6MO6b/LBRLUdfpCjFtuLCH5JKmdLNUSZkS3mkBvnw==
   dependencies:
-    "@ai-sdk/gateway" "4.0.176"
+    "@ai-sdk/gateway" "4.0.178"
     "@ai-sdk/provider" "4.0.43"
-    "@ai-sdk/provider-utils" "5.0.96"
+    "@ai-sdk/provider-utils" "5.0.98"
 
 ajv-formats@^3.0.1:
   version "3.0.1"
