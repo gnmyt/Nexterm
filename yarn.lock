@@ -4791,10 +4791,10 @@ web-streams-polyfill@^3.0.3:
   resolved "https://registry.yarnpkg.com/web-streams-polyfill/-/web-streams-polyfill-3.3.3.tgz#2073b91a2fdb1fbfbd401e7de0ac9f8214cecb4b"
   integrity sha512-d2JWLCivmZYTSIoge9MsgFCZrt571BikcWGYkjC1khllbTeDlGqZ2D8vD8E/lJa8WGWbb7Plm8/XJYV7IJHZZw==
 
-webdav@^5.12.0:
-  version "5.12.0"
-  resolved "https://registry.yarnpkg.com/webdav/-/webdav-5.12.0.tgz#950130d570381ecb3439bd966003e200368de1db"
-  integrity sha512-xwWtYNRaOS1fu7tenc0liSmuEemwydzyFCxwnBxcWThIqQ6SldT6XNhaJAWewIz6uBIA84GdR402fCEe/ZfuzA==
+webdav@^5.12.1:
+  version "5.12.1"
+  resolved "https://registry.yarnpkg.com/webdav/-/webdav-5.12.1.tgz#6aa28a8aeaaa6ef2f4fc9fe67001aa0f7a4a74cd"
+  integrity sha512-ogJD2PvqWf7FjAv7jyfmJlOqQUfEa5iXw4v8L0lfVSkCaLNHoE756ZcIzfqoPCCmXBi3cR87f88B0N+24W5Baw==
   dependencies:
     "@buttercup/fetch" "^0.2.1"
     "@nodable/entities" "^3.0.0"
