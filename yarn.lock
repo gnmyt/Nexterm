@@ -3166,10 +3166,10 @@ lazystream@^1.0.0:
   dependencies:
     readable-stream "^2.0.5"
 
-ldapts@^9.3.6:
-  version "9.3.6"
-  resolved "https://registry.yarnpkg.com/ldapts/-/ldapts-9.3.6.tgz#39ebaf19988a767d517845d74b23e523736a1cd0"
-  integrity sha512-ioiqQpJbirNCI7KOEsJbfV5t84Fi95rpcwZxwRrEUWNWDixKAbB5l8yx1LN70VnnHCNuw4GPbAxSvIOcjfR4og==
+ldapts@^9.3.11:
+  version "9.3.11"
+  resolved "https://registry.yarnpkg.com/ldapts/-/ldapts-9.3.11.tgz#008294ffea96ad271e8fa23627d21095cbd299b3"
+  integrity sha512-uc0DQcwQvYVgYJCAlhhzxeI7Ltw7kqskbCUF2+QCTowYonjZm7HkXx2oluooQoCx+VwngqJ1WMQA+FYdSO+p7A==
   dependencies:
     strict-event-emitter-types "2.0.0"
 
