@@ -88,6 +88,7 @@ set(ENGINE_SOURCES
     src/control/stream_session.c
     src/protocols/ssh/ssh.c
     src/protocols/ssh/ssh_common.c
+    src/protocols/ssh/ssh_auth.c
     src/protocols/sftp/sftp.c
     src/protocols/ftp/ftp.c
     src/protocols/sftp/file_proto.c
